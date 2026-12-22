@@ -1,8 +1,10 @@
-<p align="center"><img src=".github/assets/argus-banner.webp" alt="Argus: unattended phase driver for coding-agent pipelines" width="100%"></p>
+<p align="center"><img src="docs/assets/banner.jpg" alt="Args" width="100%"></p>
 
-# Argus
+# Args
 
 Argus is an unattended phase driver for developers who run coding-agent pipelines without a person at the keyboard. A tick selects one work item, reserves it on the shared Git board, launches the pipeline in tmux, watches the run, and publishes the result.
+
+<p><img src="docs/assets/demo.gif" alt="Terminal: make example-check prints the Argus readiness report; the next_phase and coordination self-tests pass." width="816"></p>
 
 A blocked or failed run writes a halt marker, and a later tick checks published work before it starts more. When a phase's remedy loop runs out of rounds with findings still open, that run ends `remedy_escalated`, records the open findings for a person, and releases its claim, so the line continues to the next phase.
 
