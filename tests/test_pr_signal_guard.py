@@ -4,6 +4,7 @@
 
 import copy
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -102,6 +103,28 @@ def test_refuses_when_the_host_reply_check_command_is_malformed(
     assert out["state"] == "REFUSED"
     assert "could not run" in out["reasons"][0]
     assert posts == []
+
+
+@pytest.mark.parametrize(("exit_code", "state"), [(0, "POSTED"), (1, "REFUSED")])
+def test_the_exit_code_decides_when_the_check_prints_bytes_outside_utf_8(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, exit_code: int, state: str
+) -> None:
+    record(tmp_path, {"10": comment(10)})
+    posts = spy_gh(monkeypatch)
+    script = (
+        "import sys; sys.stdout.buffer.write(bytes([255])); "
+        f"sys.stderr.buffer.write(bytes([255])); sys.exit({exit_code})"
+    )
+    command = shlex.join([sys.executable, "-I", "-c", script])
+    previous = conventions.override({"commands.reply-check": command})
+    try:
+        out = reply_to_comment(
+            tmp_path, REF, 10, text="Done.", fetch=fresh({"10": comment(10)})
+        )
+    finally:
+        conventions.configure(previous)
+    assert out["state"] == state
+    assert len(posts) == (1 if state == "POSTED" else 0)
 
 
 def _configured(tmp_path: Path, **commands: str) -> Path:

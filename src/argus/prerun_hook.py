@@ -23,6 +23,12 @@ from typing import cast
 
 import yaml
 
+if __name__ == "__main__":
+    # The driver runs this file as a script, so the package is not on the path yet.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from argus.process_group import process_group  # noqa: E402
+
 POINT = "pre_run"
 HOOK_TIMEOUT_S = 300.0
 ACTION = "action: fix the pre_run hook so it exits 0, then run --check again"
@@ -108,27 +114,27 @@ def main(argv: list[str] | None = None) -> int:
         "GLIDE_STATE": "starting",
     }
     try:
-        result = subprocess.run(  # noqa: S603 - argument list, never a shell string
-            list(command),
+        with process_group(
+            list(command),  # an argument list, never a shell string
             cwd=Path.cwd(),
             env=env,
-            capture_output=True,
-            text=True,
             stdin=subprocess.DEVNULL,
-            timeout=HOOK_TIMEOUT_S,
-            check=False,
-        )
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+        ) as proc:
+            _, stderr = proc.communicate(timeout=HOOK_TIMEOUT_S)
     except subprocess.TimeoutExpired:
         print(refusal(f"exceeded its {HOOK_TIMEOUT_S:.0f} second deadline"))
         return 1
     except OSError as exc:
         print(refusal(f"could not start: {exc.strerror or exc}"))
         return 1
-    if result.returncode != 0:
-        stderr = result.stderr or ""
+    if proc.returncode != 0:
         lines = [line for line in stderr.splitlines() if line.strip()]
         first = lines[0].strip() if lines else "no message on stderr"
-        print(refusal(f"exit {result.returncode}: {first}"))
+        print(refusal(f"exit {proc.returncode}: {first}"))
         return 1
     print(f"{POINT} hook: accepted (exit 0)")
     return 0

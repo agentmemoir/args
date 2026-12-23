@@ -177,6 +177,8 @@ STOP_ALLOWLIST = r"""
     gitsync/fence.py	ok_false	fn:_refusal|"ok": False,#1
     gitsync/fence.py	raise_fenced	fn:phase_fence|raise ReservationFenced(held) from None#1
     gitsync/git.py	raise_config	fn:git|raise ConfigError("git is not on PATH") from exc#1
+    gitsync/git.py	raise_config	fn:git|raise ConfigError(f"commands.git cannot run: {exc.strerror}") from exc#1
+    gitsync/git.py	raise_config	fn:git|raise ConfigError(f"git {args[0]} wrote output that is not UTF-8") from exc#1
     gitsync/git.py	blocked_call	fn:blocked|def blocked(info: dict[str, Any], reason: str, **extra: Any) -> dict[str, Any]:#1
     gitsync/group_body.py	ok_false	fn:update_group_pull_request|"ok": False,#1
     gitsync/group_publication.py	raise_config	fn:_declared_group|raise ConfigError(#1

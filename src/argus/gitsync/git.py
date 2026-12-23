@@ -96,6 +96,10 @@ def git(
         )
     except FileNotFoundError as exc:
         raise ConfigError("git is not on PATH") from exc
+    except OSError as exc:
+        raise ConfigError(f"commands.git cannot run: {exc.strerror}") from exc
+    except UnicodeDecodeError as exc:
+        raise ConfigError(f"git {args[0]} wrote output that is not UTF-8") from exc
     except subprocess.TimeoutExpired:
         note = f"git {' '.join(args)} timed out after {timeout}s"
         return 124, "", redact_userinfo(note)

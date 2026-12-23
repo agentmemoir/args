@@ -1,0 +1,1 @@
+A git command that cannot start, or that writes output that is not UTF-8, is now a one-line configuration error, not a traceback. The clean sweep and the repair listing report it and do not skip their folders.

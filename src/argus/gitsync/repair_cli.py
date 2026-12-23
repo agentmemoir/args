@@ -144,7 +144,11 @@ def issue_pull_requests(
         number = int(match.group(1))
         try:
             branch = issue_branch(number, issue_scope(root, number)[1][1])
-        except (ConfigError, CoordinationError):
+        except ConfigError as exc:
+            if isinstance(exc.__cause__, (OSError, UnicodeDecodeError)):
+                raise  # git itself failed: an empty listing would read as no work
+            continue
+        except CoordinationError:
             continue
         count = None if now is None else issue_read_fault.record_path(root, number)
         if count is not None and issue_read_fault.damaged(count):
