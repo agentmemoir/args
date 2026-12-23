@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -186,6 +187,23 @@ FALSE_RESIZE_CLAIMS = (
 )
 
 
+def _text_files(root: Path) -> list[Path]:
+    """The text files under `root`, without the build tree `src/target`.
+
+    Self-tests in parallel pytest workers create and delete folders under
+    `src/target` during a run. The walk never enters that folder.
+    """
+    build_tree = REPO / "src" / "target"
+    found: list[Path] = []
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [name for name in dirs if Path(folder, name) != build_tree]
+        for name in names:
+            path = Path(folder, name)
+            if path.suffix in {".md", ".jsonc", ".sh", ".py"} and path.is_file():
+                found.append(path)
+    return found
+
+
 def test_no_text_says_an_attached_display_cannot_resize_a_window() -> None:
     roots = [
         REPO / "README.md",
@@ -199,11 +217,7 @@ def test_no_text_says_an_attached_display_cannot_resize_a_window() -> None:
         if root.is_file():
             files.append(root)
         elif root.is_dir():
-            files.extend(
-                path
-                for path in root.rglob("*")
-                if path.is_file() and path.suffix in {".md", ".jsonc", ".sh", ".py"}
-            )
+            files.extend(_text_files(root))
     hits = [
         f"{path.relative_to(REPO)}: {phrase}"
         for path in files
@@ -211,3 +225,29 @@ def test_no_text_says_an_attached_display_cannot_resize_a_window() -> None:
         if phrase in path.read_text(encoding="utf-8")
     ]
     assert hits == []
+
+
+def test_the_text_walk_never_enters_the_build_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A self-test folder under src/target that is removed during the walk is never reached."""
+    build_tree = tmp_path / "src" / "target"
+    gone = build_tree / "argus-selftest-race"
+    (gone / "deep").mkdir(parents=True)
+    (gone / "deep" / "seed.md").write_text("ok", encoding="utf-8")
+    real_is_file = Path.is_file
+    reached: list[Path] = []
+
+    def removing_is_file(self: Path) -> bool:
+        # The walk tests each entry it yields. A parallel self-test removes its
+        # folder as the walk reaches it.
+        if self.is_relative_to(build_tree):
+            reached.append(self)
+        if self == gone and gone.exists():
+            shutil.rmtree(gone)
+        return real_is_file(self)
+
+    monkeypatch.setattr(Path, "is_file", removing_is_file)
+    monkeypatch.setattr(sys.modules[__name__], "REPO", tmp_path)
+    test_no_text_says_an_attached_display_cannot_resize_a_window()
+    assert reached == []
