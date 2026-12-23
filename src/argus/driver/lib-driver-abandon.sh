@@ -17,11 +17,12 @@
 # check can run the writer against confirmed `noexec` storage, with the
 # executable stubs kept elsewhere.
 abandon_residue_write() {   # <number> <rel> <run_dir> <state> <reason> <id> <gen>
-  local tmp="$3/abandoned.json.tmp.$$"
-  "$PYTHON" - "$tmp" "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$(ts)" \
+  local tmp="$3/abandoned.json.tmp.$$.$RANDOM$RANDOM"
+  "$PYTHON" -P - "$tmp" "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$(ts)" \
     "$3/abandoned.json.pending" <<'PY'
 import json, os, sys
 # argv[10] is the staged file; the temp file beside it is replaced in one step.
+# Mode "x" refuses a name that exists, so a link there is never written through.
 residue = {
     "version": 1,
     "phase": sys.argv[2],
@@ -33,7 +34,7 @@ residue = {
     "generation": sys.argv[8],
     "abandoned_at": sys.argv[9],
 }
-with open(sys.argv[1], "w", encoding="utf-8") as handle:
+with open(sys.argv[1], "x", encoding="utf-8") as handle:
     json.dump(residue, handle, indent=2, sort_keys=True)
     handle.write("\n")
     handle.flush()
@@ -44,7 +45,7 @@ PY
 
 # Park the phase: move the staged residue into place in one step.
 abandon_residue_commit() {   # <run_dir>
-  "$PYTHON" -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' \
+  "$PYTHON" -P -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' \
     "$1/abandoned.json.pending" "$1/abandoned.json"
 }
 
@@ -71,7 +72,7 @@ abandon_board_reason() {   # <number>
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
     --repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID" \
     2>"$RUN_DIR/abandon-scan-$1.err")" || return 1
-  printf '%s' "$out" | "$PYTHON" -c '
+  printf '%s' "$out" | "$PYTHON" -P -c '
 import json, sys
 data = json.load(sys.stdin)
 if data["state"] != "OK":
@@ -93,7 +94,7 @@ abandon_park_reserve() {   # <number>
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
     --repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID" --status running \
     2>"$RUN_DIR/abandon-park-$1.err")" || return 1
-  printf '%s' "$out" | "$PYTHON" -c '
+  printf '%s' "$out" | "$PYTHON" -P -c '
 import json, sys
 reservation = json.load(sys.stdin)["reservation"]
 print(reservation["reservation_id"], reservation["generation"])

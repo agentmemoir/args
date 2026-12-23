@@ -157,6 +157,27 @@ def test_a_phase_branch_refusal_notifies_on_the_third_attempt(tmp_path: Path) ->
     assert fourth.count("notify=branch-refused") == 1, fourth
 
 
+@pytest.mark.parametrize(
+    ("recorded", "after"),
+    [
+        ("23 x[$(touch${IFS}ran)]", "23 1"),
+        ("23 -1", "23 1"),
+        ("23", "23 1"),
+        ("22 2", "23 1"),
+        ("23 08", "23 9"),
+    ],
+)
+def test_the_recorded_refusals_are_read_as_digits_only(
+    tmp_path: Path, recorded: str, after: str
+) -> None:
+    state = tmp_path / "run/branch-refused"
+    state.parent.mkdir()
+    state.write_text(recorded, encoding="utf-8")
+    events, _ = cut_branch(tmp_path, "phase", released=True)
+    assert not (tmp_path / "ran").exists()
+    assert state.read_text(encoding="utf-8") == after, events
+
+
 @pytest.mark.parametrize("kind", ["phase", "issue"])
 def test_a_crashed_branch_cut_never_launches(tmp_path: Path, kind: str) -> None:
     events, calls = cut_branch(tmp_path, kind, released=True, tool_source=CRASHING_TOOL)

@@ -42,8 +42,10 @@ def test_build_visibility_reads_trust_without_an_issue_source(tmp_path: Path) ->
     )
     try:
         visibility = build_visibility(tmp_path)
-        member = {"author_association": "NONE", "user": {"login": "reviewer"}}
-        outsider = {"author_association": "NONE", "user": {"login": "outsider"}}
+        member, outsider = (
+            {"author_association": "NONE", "user": {"login": login, "type": "User"}}
+            for login in ("reviewer", "outsider")
+        )
         assert visibility.allowed(member) is True
         assert visibility.allowed(outsider) is False
     finally:

@@ -45,8 +45,8 @@ ABSOLUTE_PATH = re.compile(r"(?<![\w.:/-])(?:~|/[\w.-]+)/")
 def publishable(reason: str, machine: str) -> bool:
     """Whether the agent's reason may go on a public issue.
 
-    The token scan already ran on it, and it matches token shapes only. The host's
-    ``commands.reply-check`` is what knows the host's names, so a host with no check
+    The secret scan already ran on it, and it knows secrets by their shape only. The
+    host's ``commands.reply-check`` is what knows the host's names, so a host with no check
     posts no reason. This code adds no list of names. It refuses any absolute path,
     and this machine's own id, host name, and home folder name.
     """
@@ -179,9 +179,7 @@ def close_no_change(
             return _failed(number, attempts, record, "the issue is not open")
         digest = hashlib.sha256(str(held["reservation_id"]).encode()).hexdigest()
         marker = f"<!-- argus-no-change:issue={number}:sha256={digest} -->"
-        posted = any(
-            str(c.get("body", "")).endswith(marker) for c in client.comments(number)
-        )
+        posted = client.comments(number).holds(lambda body: body.endswith(marker))
     except IssuesUnavailable as exc:
         return _failed(number, attempts, record, exc.reason)
     except (CoordinationError, ValueError, KeyError, TypeError):

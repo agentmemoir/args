@@ -20,11 +20,11 @@ BODY = """
 . "$TEST_DRIVER/lib-driver-halt-record.sh"
 . "$TEST_DRIVER/lib-driver-abandon.sh"
 python_transport() {
-  case "$1" in
-    */board/reservations.py) log RELEASE; return 0 ;;
-    -) [ "$FAIL" = stage ] && return 1; "$TEST_PYTHON" "$@" ;;
-    -c)
-      case "$3:$FAIL" in *abandoned.json.pending:commit) return 1 ;; esac
+  case "$1:$2" in
+    */board/reservations.py:*) log RELEASE; return 0 ;;
+    -P:-) [ "$FAIL" = stage ] && return 1; "$TEST_PYTHON" "$@" ;;
+    -P:-c)
+      case "$4:$FAIL" in *abandoned.json.pending:commit) return 1 ;; esac
       "$TEST_PYTHON" "$@" ;;
     *) "$TEST_PYTHON" "$@" ;;
   esac

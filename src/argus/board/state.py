@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.board.core import (
     COORDINATION_VERSION,
     ISSUE_KEY_RE,
@@ -165,9 +166,7 @@ def _write_state_file(path: Path, state: object, *, issues: bool = False) -> Non
     if issues:
         _validate_state(state, issues=True)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
-    temporary.replace(path)
+    replace_text(path, json.dumps(state, indent=2, sort_keys=True) + "\n")
 
 
 def _receipt_of(record: dict[str, Any]) -> dict[str, Any]:

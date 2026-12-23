@@ -18,6 +18,7 @@ from issues_fixture import (
     GROUPS,
     SENTINEL,
     argv,
+    comment_row,
     fake_gh,
     fixture_update,
     issue,
@@ -168,54 +169,20 @@ def test_inert_normalization_and_delimiters(configured: Configured) -> None:
 
 def test_comment_caps_and_byte_omissions_are_explicit(configured: Configured) -> None:
     repo, _ = configured
-    comments = [
-        {
-            "id": n,
-            "body": f"comment {n}",
-            "author": {"login": "maintainer"},
-            "authorAssociation": "OWNER",
-            "createdAt": "2026-01-01T12:00:00Z",
-        }
-        for n in range(4)
-    ]
-    row = issue(comments=comments, commentsCount=6, difficulty="difficulty:easy")
-    fixture_update(
-        repo,
-        pages=[
-            [
-                {
-                    **c,
-                    "user": c["author"],
-                    "author_association": "OWNER",
-                    "created_at": c["createdAt"],
-                }
-                for c in comments
-            ]
-        ],
-    )
+    row = issue(difficulty="difficulty:easy")
+    fixture_update(repo, pages=[[comment_row(n, f"comment {n}") for n in range(4)]])
     conventions.override({"issues.max-comments": 1, "issues.max-text-bytes": 8})
     text = render(row, IssueClient(), Trust(repo, IssueClient()), GROUPS, "newest")
     assert "comment-0" in text and "comment-3" in text and "comment-1" not in text
-    assert "2 comments not read; 2 carried" in text
+    assert "2 comments omitted" in text and "not read" not in text
     assert "bytes omitted from this span" in text
-    assert argv(repo)[-1]["argv"][-2:] == ["--paginate", "--slurp"]
 
 
 def test_untrusted_comments_default_to_ignore(configured: Configured) -> None:
     repo, _ = configured
-    row = issue(
-        comments=[
-            {
-                "id": 1,
-                "body": "EVIL",
-                "author": {"login": "outsider"},
-                "authorAssociation": "NONE",
-                "createdAt": "2026-01-01T12:00:00Z",
-            }
-        ],
-        commentsCount=1,
-        difficulty="difficulty:easy",
-    )
+    row = issue(difficulty="difficulty:easy")
+    outsider = comment_row(1, "EVIL", "outsider", association="NONE")
+    fixture_update(repo, pages=[[outsider]])
     text = render(row, IssueClient(), Trust(repo, IssueClient()), GROUPS, "newest")
     assert "EVIL" not in text and "1 untrusted comments ignored" in text
     conventions.override({"issues.untrusted-comments": "data-only"})

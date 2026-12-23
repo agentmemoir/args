@@ -162,7 +162,7 @@ selftest_case_reasons() {
   # same resolution the selector performs, and the expected entry is computed by a
   # separate program reading the answer the selector really wrote, so the case
   # cannot agree with a wrong cut by using the code under test to check itself.
-  cut_base="$("$PYTHON" - "$tmp/cut-probe" <<'PY' 2>/dev/null || echo 0
+  cut_base="$("$PYTHON" -P - "$tmp/cut-probe" <<'PY' 2>/dev/null || echo 0
 import pathlib, sys
 # The sentence the store puts in front of the path it could not use, and the
 # resolved path plus the slash that starts the first folder name.
@@ -239,7 +239,7 @@ PY
     drive >"$RUN_DIR/dry-cut-reason.out" 2>/dev/null || true
     DRY_RUN=0
     load_fixture_config "$selftest_config"
-    cut_probe="$("$PYTHON" - "$RUN_DIR/coordination-selection.dry-run.json" \
+    cut_probe="$("$PYTHON" -P - "$RUN_DIR/coordination-selection.dry-run.json" \
         "$RUN_DIR/coordination-selection.dry-run.json" <<'PY' 2>&1 || true
 import json, sys
 try:

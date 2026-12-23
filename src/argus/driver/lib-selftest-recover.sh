@@ -55,7 +55,7 @@ selftest_fixture_bases() {
   fi
   local helper="$ARGUS/exec_tempdir.py" bases=""
   if [ -f "$helper" ]; then
-    bases="$("$PYTHON" - "$helper" <<'PY' 2>/dev/null
+    bases="$("$PYTHON" -P - "$helper" <<'PY' 2>/dev/null
 import os
 import sys
 

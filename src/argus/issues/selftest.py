@@ -40,8 +40,6 @@ def _checks(repo: Path) -> None:
         "authorAssociation": "OWNER",
         "labels": [{"name": "bug"}, {"name": "difficulty:easy"}],
         "isPullRequest": False,
-        "comments": [],
-        "commentsCount": 0,
         "createdAt": "2026-01-01T12:00:00Z",
         "updatedAt": "2026-01-01T12:00:00Z",
         "blockedBy": {"nodes": [], "totalCount": 0},
@@ -54,8 +52,10 @@ def _checks(repo: Path) -> None:
         "import json, sys\n"
         "from pathlib import Path\n"
         "row = json.loads((Path(__file__).parent / 'github.json').read_text())\n"
-        "pulls = '/pulls?' in sys.argv[-1]\n"
-        "print(json.dumps([row] if sys.argv[1] == 'search' else [[]] if pulls else row))\n",
+        "if '/comments?' in sys.argv[-1]: row = []\n"
+        "elif '/pulls?' in sys.argv[-1]: row = [[]]\n"
+        "elif sys.argv[1] == 'search': row = [row]\n"
+        "print(json.dumps(row))\n",
         encoding="utf-8",
     )
     gh.chmod(0o755)

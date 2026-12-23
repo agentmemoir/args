@@ -8,11 +8,11 @@ from pathlib import Path
 from argus.board.files import reservation_file
 from argus.gitsync.git import ConfigError, default_remote, git
 from argus.gitsync.issue_paths import issue_branch
-from argus.gitsync.pr_signal_reply import SECRET_PATTERN
 from argus.issues.client import IssueClient
 from argus.issues.evidence import Evidence
 from argus.issues.pulls import history
 from argus.phases.runstate import state_in
+from argus.redact import redact_secrets
 
 
 def pull_request_verdict(number: int, task_name: str) -> str:
@@ -90,7 +90,7 @@ def checked_no_change_reason(
     if dirty is None or dirty.strip():
         return ""
     joined = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
-    if SECRET_PATTERN.search(joined):
+    if redact_secrets(joined) != joined:
         return ""
     cleaned = "".join(" " if unicodedata.category(ch)[0] == "C" else ch for ch in text)
     line = " ".join(cleaned.split())

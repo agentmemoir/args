@@ -103,7 +103,7 @@ def test_fetch_snapshot_normalizes_alerts_and_comments(
 
     def fake_gh(argv: list[str], *_args: object) -> Any:
         calls.append(argv)
-        rows = [[_alert(1)]] if "code-scanning/alerts" in argv[-1] else [[_comment(10)]]
+        rows = [_alert(1)] if "code-scanning/alerts" in argv[-1] else [_comment(10)]
         return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(rows)), ""
 
     monkeypatch.setattr(pr_signal_fetch, "_gh", fake_gh)
@@ -126,6 +126,43 @@ def test_fetch_snapshot_returns_no_snapshot_when_gh_fails(
     snap, why = pr_signal_fetch.fetch_snapshot("example-org", "example-repo", 7)
     assert snap is None
     assert "exited 1" in why
+
+
+def _paged(monkeypatch: pytest.MonkeyPatch, comments: int) -> list[str]:
+    """Answer the alert read with no row, and the comment read page by page."""
+    rows = [_comment(cid) for cid in range(1, comments + 1)]
+    read: list[str] = []
+
+    def fake_gh(argv: list[str], *_args: object) -> Any:
+        path, page = argv[-1].rsplit("&page=", 1)
+        start = (int(page) - 1) * 100
+        found = [] if "code-scanning/alerts" in path else rows[start : start + 100]
+        read.append(argv[-1])
+        return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(found)), ""
+
+    monkeypatch.setattr(pr_signal_fetch, "_gh", fake_gh)
+    return read
+
+
+def test_fetch_snapshot_reads_every_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    read = _paged(monkeypatch, 200)
+    snap, why = pr_signal_fetch.fetch_snapshot("example-org", "example-repo", 7)
+    assert snap is not None and why == ""
+    assert len(snap["comments"]) == 200
+    assert [path[-7:] for path in read] == ["&page=1", "&page=1", "&page=2", "&page=3"]
+
+
+@pytest.mark.parametrize("limit", [{"MAX_PAGES": 2}, {"MAX_BYTES": 1000}])
+def test_a_list_past_a_limit_gives_no_snapshot(
+    monkeypatch: pytest.MonkeyPatch, limit: dict[str, int]
+) -> None:
+    read = _paged(monkeypatch, 1000)
+    for name, value in limit.items():
+        monkeypatch.setattr(pr_signal_fetch, name, value)
+    snap, why = pr_signal_fetch.fetch_snapshot("example-org", "example-repo", 7)
+    assert snap is None
+    assert "more rows than this read allows" in why
+    assert len(read) <= 3
 
 
 def test_watch_keeps_the_last_snapshot_when_the_read_fails(tmp_path: Path) -> None:
@@ -187,15 +224,13 @@ def test_fetch_keeps_comment_text_only_for_trusted_authors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     rows = [
-        [
-            _comment(10, user={"login": "reviewer"}),
-            _comment(11, user={"login": "outsider"}),
-        ]
+        _comment(10, user={"login": "reviewer"}),
+        _comment(11, user={"login": "outsider"}),
     ]
 
     def fake_gh(argv: list[str], *_args: object) -> Any:
         if "code-scanning/alerts" in argv[-1]:
-            return subprocess.CompletedProcess(argv, 0, stdout=json.dumps([[]])), ""
+            return subprocess.CompletedProcess(argv, 0, stdout="[]"), ""
         return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(rows)), ""
 
     monkeypatch.setattr(pr_signal_fetch, "_gh", fake_gh)

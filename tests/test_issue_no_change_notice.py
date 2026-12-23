@@ -189,10 +189,13 @@ def test_a_pull_request_verdict_raises_nothing(checkout: Path, tmp_path: Path) -
     assert _hold(checkout, run, "pull_request", tmp_path) == []
 
 
+@pytest.mark.parametrize(
+    "token", ["ghp_" + "a" * 36, "sk-" + "ant-api03-" + "Ab1_-" * 18, "npm_" + "C" * 36]
+)
 def test_a_token_shaped_reason_gives_the_old_notice(
-    checkout: Path, tmp_path: Path
+    checkout: Path, tmp_path: Path, token: str
 ) -> None:
-    run = _run_folder(tmp_path, f"The key is ghp_{'a' * 36} here.\n")
+    run = _run_folder(tmp_path, f"The key is {token} here.\n")
     assert checked_no_change_reason(checkout, run, 315, TASK) == ""
     assert _hold(checkout, run, "none", tmp_path) == [OLD_TEXT]
 

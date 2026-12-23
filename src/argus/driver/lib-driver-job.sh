@@ -146,7 +146,7 @@ issue_completed_hold() {   # <number> <rel>
 # The agent's reason for a no-change ending, or nothing. The check runs in code here,
 # so the outcome file alone never changes the notice.
 issue_no_change_reason() {   # <number> <task file name> <run folder>
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "$2" "$3" "$CMD_GIT" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "$2" "$3" "$CMD_GIT" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -163,7 +163,7 @@ PY
 # Close a checked no-change issue. Prints closed, waits, or one Needs You line. The
 # tick runs in the checkout, where a relative commands.reply-check path resolves.
 issue_no_change_close() {   # <number> <run folder> <reason>
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "$2" "$3" "$PHASE_MACHINE_ID" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "$2" "$3" "$PHASE_MACHINE_ID" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -180,7 +180,7 @@ PY
 # The verdict for an issue's Argus pull request:`pull_request` or `none`. A read
 # that fails exits non-zero, so the caller reads it as unknown and starts nothing.
 issue_pr_verdict() {   # <number> <task file name>
-  "$PYTHON" - "$ARGUS" "$1" "$2" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$1" "$2" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 import _bootstrap
@@ -203,7 +203,7 @@ failure_residue_write() {   # <number> <rel> <state> <rc> <retries>
     log "job-failed: could not create $dir to record the failure; continuing"
     return 0
   }
-  "$PYTHON" - "$dir/failed.json.tmp.$$" "$1" "$3" "$4" "$5" "$(ts)" \
+  "$PYTHON" -P - "$dir/failed.json.tmp.$$.$RANDOM$RANDOM" "$1" "$3" "$4" "$5" "$(ts)" \
     "$dir/failed.json" <<'PY'
 import json, os, sys
 
@@ -220,7 +220,8 @@ residue = {
     "retries": as_number(sys.argv[5]),
     "failed_at": sys.argv[6],
 }
-with open(sys.argv[1], "w", encoding="utf-8") as handle:
+# Mode "x" refuses a name that exists, so a link there is never written through.
+with open(sys.argv[1], "x", encoding="utf-8") as handle:
     json.dump(residue, handle, indent=2, sort_keys=True)
     handle.write("\n")
 os.replace(sys.argv[1], sys.argv[7])

@@ -170,8 +170,7 @@ def test_winner_view_argv_is_pinned(configured: Configured) -> None:
             "--repo",
             "example/project",
             "--json",
-            "number,title,body,labels,author,createdAt,updatedAt,comments,"
-            "blockedBy,state",
+            "number,title,body,labels,author,createdAt,updatedAt,blockedBy,state",
         ]
     ]
 

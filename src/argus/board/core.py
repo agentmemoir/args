@@ -7,6 +7,8 @@ import json
 import re
 from typing import Any
 
+from argus.redact import redact_userinfo
+
 #: A branch name used only in isolated self-tests.
 SELF_TEST_BRANCH = "fixture-claims"
 
@@ -310,9 +312,7 @@ def _validate_status(status: str) -> str:
 
 def _safe_detail(text: str | None, limit: int = 500) -> str:
     """Keep diagnostics useful without echoing a credential-bearing URL."""
-    text = (text or "").replace("\n", " ").strip()
-    text = re.sub(r"(https?://)[^/@\s]+@", r"\1<redacted>@", text)
-    return text[:limit]
+    return redact_userinfo((text or "").replace("\n", " ").strip())[:limit]
 
 
 def _print_json(value: object) -> None:

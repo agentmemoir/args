@@ -9,8 +9,8 @@ from typing import Any
 
 from argus.board.git import canonical_remote_url
 from argus.conventions import board_repo, setting
-from argus.gitsync.redact import redact_git_text
 from argus.gitsync.summary import summarize
+from argus.redact import redact_userinfo
 
 FETCH_TIMEOUT_S = 180
 GIT_TIMEOUT_S = 60
@@ -98,11 +98,11 @@ def git(
         raise ConfigError("git is not on PATH") from exc
     except subprocess.TimeoutExpired:
         note = f"git {' '.join(args)} timed out after {timeout}s"
-        return 124, "", redact_git_text(note)
+        return 124, "", redact_userinfo(note)
     # Stdout is kept as git wrote it unless the command failed: callers parse
     # successful output, and a failure's output is only ever reported.
-    out = p.stdout if p.returncode == 0 else redact_git_text(p.stdout)
-    err = redact_git_text(p.stderr)
+    out = p.stdout if p.returncode == 0 else redact_userinfo(p.stdout)
+    err = redact_userinfo(p.stderr)
     if raw:
         return p.returncode, out, err
     return p.returncode, out.strip(), err.strip()

@@ -25,6 +25,17 @@ LAUNCHFAULT_PREFIX="launch fault:"
 
 launchfault_now() { date +%s; }
 
+# The attempts that a state file records for one phase or issue, or 0. The file holds
+# `<number> <attempts> ...`. Only digits are read as a count, in base ten, so the
+# caller can calculate with the answer. Any other content counts as no attempt.
+state_attempts() {   # <file> <number>
+  local number="" attempts="" _rest
+  [ -f "$1" ] && read -r number attempts _rest <"$1" || true
+  [ "$number" = "$2" ] || attempts=0
+  case "$attempts" in ''|*[!0-9]*) attempts=0 ;; esac
+  printf '%s' "$((10#$attempts))"
+}
+
 # A failed issue run is a launch fault only when glide's own record shows that
 # its `pre_run` hook refused the run, so no stage started.
 launchfault_is() {   # <rc> <session log> <offset>
@@ -36,9 +47,9 @@ launchfault_is() {   # <rc> <session log> <offset>
 launchfault_halt() {   # <issue> <task file> <run dir> <state> <rc> <session log> <offset> [reason]
   local number="$1" rel="$2" run_dir="$3" state="$4" rc="$5"
   local file="$RUN_DIR/$LAUNCHFAULT_FILE_NAME"
-  local seen="" attempts=0 _next="" notified=0 delay=1200 reason
-  [ -f "$file" ] && read -r seen attempts _next notified <"$file" || true
-  if [ "$seen" != "$number" ]; then attempts=0; notified=0; fi
+  local attempts _seen notified=0 delay=1200 reason
+  attempts="$(state_attempts "$file" "$number")"
+  [ "$attempts" -eq 0 ] || read -r _seen _seen _seen notified <"$file" || true
   attempts=$((attempts + 1))
   [ "$attempts" -ge 2 ] || delay=600
   halt_state_from_session "$6" "$7"
@@ -108,7 +119,7 @@ launchfault_branch_reason() {   # <gitsync error>
 # reads as BLOCKED with the cut's own summary, and a cut that wrote no result
 # says so. The halt then names what was seen, not `unknown` (belief 4).
 launchfault_branch_fields() {   # <phase-branch.json>
-  "$PYTHON" -c 'import json, sys
+  "$PYTHON" -P -c 'import json, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:
         out = json.load(handle)

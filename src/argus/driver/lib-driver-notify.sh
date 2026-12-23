@@ -14,7 +14,7 @@
 # checkout's own entry instead, and the public one is named by its path rather
 # than by position, so the line cannot quietly swap the two.
 branch_state_line() {
-  "$PYTHON" - "$1" "${BOARD_REPO:-}" <<'PY'
+  "$PYTHON" -P - "$1" "${BOARD_REPO:-}" <<'PY'
 import json, sys
 from pathlib import Path
 try:
@@ -38,7 +38,7 @@ PY
 # phase agent is the one who resolves it and a log line naming the files is the
 # difference between a phase that finishes and one that stops to ask.
 resync_state_line() {
-  "$PYTHON" - "$1" "${BOARD_REPO:-}" <<'PY'
+  "$PYTHON" -P - "$1" "${BOARD_REPO:-}" <<'PY'
 import json, sys
 from pathlib import Path
 try:
@@ -81,7 +81,11 @@ notify() {
   # The configured channel is the whole hermes target, `discord:<channel id>` as
   # the sample writes it. Prefixing it again sent every notice to
   # `discord:discord:<id>`, which hermes cannot deliver.
-  local msg="$1" target="$CHANNEL"
+  local msg target="$CHANNEL"
+  # A reason can be text that another program printed. Every notice passes here, so
+  # none is sent or logged with a token in it, whichever caller wrote it.
+  msg="$("$PYTHON" -P "$ARGUS/redact.py" <<<"$1")" \
+    || msg="Argus has a notice, but its text could not be checked for secrets. Check the run folder."
   if [ "$NOTIFY_DEAD" = 1 ]; then
     log "notify skipped (channel unavailable): $msg"
     return 0
@@ -130,7 +134,7 @@ notify_phase() {
     notify "$message"
     return 0
   fi
-  phase_number="$("$PYTHON" - "$ARGUS" "$phase_file" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  phase_number="$("$PYTHON" -P - "$ARGUS" "$phase_file" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])

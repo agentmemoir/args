@@ -5,7 +5,7 @@
 # Settle existing publication receipts without asking the work selector.
 
 pending_review_snapshot() {
-  "$PYTHON" - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import json
 import sys
 
@@ -54,7 +54,7 @@ reconcile_group_ready() {
       # still reads READY. Log only a result that readied one on this tick.
       # The kinds name what was readied: a group's shared pull request, or an
       # issue pull request.
-      newly="$("$PYTHON" -c 'import json, sys
+      newly="$("$PYTHON" -P -c 'import json, sys
 print(" ".join(sorted({r.get("kind", "group") for r in json.load(sys.stdin).get("results", [])
                        if r.get("state") == "READY" and not r.get("skipped")})))' \
         <"$RUN_DIR/group-ready.json" 2>/dev/null || true)"
@@ -66,7 +66,7 @@ print(" ".join(sorted({r.get("kind", "group") for r in json.load(sys.stdin).get(
           if [ "${WORK_SOURCE:-phases}" != issues ]; then
             log "an issue pull request is ready; its checks passed"
           else
-            ready_nums="$("$PYTHON" -c 'import json, sys
+            ready_nums="$("$PYTHON" -P -c 'import json, sys
 for r in json.load(sys.stdin).get("results", []):
     if r.get("kind") == "issue" and r.get("state") == "READY" and not r.get("skipped"):
         print(str(r.get("pull_request", "")).rstrip("/").rsplit("/", 1)[-1])' \

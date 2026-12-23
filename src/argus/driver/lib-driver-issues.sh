@@ -38,7 +38,7 @@ run_dir_of() {   # <number> <rel>
 # path relative to the checkout; prints nothing when the render fails, and the
 # reason goes to stderr.
 issue_rerender() {   # <number>
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -88,7 +88,7 @@ issue_preflight() {
     return 1
   fi
   local reason
-  if ! reason="$("$PYTHON" - "$REPO" "${ISSUES_TASK_DIR:-}" <<'PY'
+  if ! reason="$("$PYTHON" -P - "$REPO" "${ISSUES_TASK_DIR:-}" <<'PY'
 import os
 import sys
 from pathlib import Path
@@ -115,7 +115,7 @@ report_issue_selection() {
   local line
   while IFS= read -r line; do
     log "$line"
-  done < <(printf '%s' "$1" | "$PYTHON" -c '
+  done < <(printf '%s' "$1" | "$PYTHON" -P -c '
 import json, sys
 result = json.load(sys.stdin)
 print("issue selection: preference={} chosen={} sort={} candidates={}".format(

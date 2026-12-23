@@ -115,7 +115,7 @@ _drive_choose_selection() {
             rec="$("$PYTHON" "$ARGUS/board/reservations.py" show \
               "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
               --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" 2>/dev/null)" || rec=""
-            rec_id="$(printf '%s' "$rec" | "$PYTHON" -c '
+            rec_id="$(printf '%s' "$rec" | "$PYTHON" -P -c '
 import json, sys
 try:
     record = (json.load(sys.stdin).get("phases") or {}).get(sys.argv[1]) or {}
@@ -181,9 +181,9 @@ print(record.get("reservation_id", ""), record.get("generation", ""))
             # The takeover fences the old generation and issues a new one. The
             # child driver needs that new fence, not the stale one we matched
             # on, so read it back rather than passing the pre-takeover values.
-            reservation_id="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("reservation",{}).get("reservation_id",""))' \
+            reservation_id="$("$PYTHON" -P -c 'import json,sys; print(json.load(open(sys.argv[1])).get("reservation",{}).get("reservation_id",""))' \
               "$RUN_DIR/claim-recovery-$wait_phase.json")"
-            reservation_generation="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("reservation",{}).get("generation",""))' \
+            reservation_generation="$("$PYTHON" -P -c 'import json,sys; print(json.load(open(sys.argv[1])).get("reservation",{}).get("generation",""))' \
               "$RUN_DIR/claim-recovery-$wait_phase.json")"
             if [ -z "$reservation_id" ] || [ -z "$reservation_generation" ]; then
               log "claim recovery for $wait_phase returned no new fence; refusing to launch (see $RUN_DIR/claim-recovery-$wait_phase.json)"

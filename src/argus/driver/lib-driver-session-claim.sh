@@ -17,7 +17,7 @@
 # The reserve command wraps its record in `reservation`; the group request answers
 # an array of records. Both shapes are read here so the caller has one getter.
 session_claim_field() {   # <field>
-  "$PYTHON" -c '
+  "$PYTHON" -P -c '
 import json, sys
 try:
     data = json.load(sys.stdin)
@@ -40,7 +40,7 @@ print(data.get(sys.argv[1], ""))
 # machine's id, and rule 4 says a machine name is not written to a log or a run
 # artifact. Only the state, and the seconds a cooldown reports, reach the line.
 session_claim_refusal() {   # <number> <reply>
-  printf '%s\n' "$2" | "$PYTHON" -c '
+  printf '%s\n' "$2" | "$PYTHON" -P -c '
 import json, re, sys
 number = sys.argv[1]
 try:
@@ -104,7 +104,7 @@ session_claim_own() {   # <number>
   state="$("$PYTHON" "$ARGUS/board/reservations.py" show \
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
     --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" 2>/dev/null)" || return 0
-  printf '%s\n' "$state" | "$PYTHON" -c '
+  printf '%s\n' "$state" | "$PYTHON" -P -c '
 import datetime, json, sys
 sys.path.insert(0, sys.argv[1])
 import _bootstrap

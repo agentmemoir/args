@@ -8,6 +8,7 @@ from pathlib import Path
 from argus.gitsync.gh_exit import gh_exit_detail
 from argus.gitsync.gh_target import repo_target
 from argus.gitsync.git import GH_TIMEOUT_S, gh_binary
+from argus.redact import redact_secrets
 
 
 def gh_mark_pull_request_ready(
@@ -116,8 +117,9 @@ def gh_create_draft_pull_request(
     """Create a draft pull request from ``branch`` into ``base``.
 
     The title defaults to the branch name and the body is required, so a caller
-    cannot open a draft with an empty one. Returns gh's own output, which is the
-    new pull request's URL, or ``None`` and why gh could not create it.
+    cannot open a draft with an empty one. Both pass the outbound secret scan. Returns
+    gh's own output, which is the new pull request's URL, or ``None`` and why gh could
+    not create it.
     """
     try:
         done = subprocess.run(
@@ -131,9 +133,9 @@ def gh_create_draft_pull_request(
                 "--base",
                 base,
                 "--title",
-                branch if title is None else title,
+                branch if title is None else redact_secrets(title),
                 "--body",
-                body,
+                redact_secrets(body),
             ],
             cwd=root,
             capture_output=True,

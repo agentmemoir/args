@@ -44,7 +44,7 @@ selftest_case_unavailable() {
   # The whole answer, not only the reason. The reason's own newlines have to
   # survive in the file, which is the difference between the file and the log
   # entry: the entry is capped at 500 characters, the file is not.
-  selection_probe="$("$PYTHON" - "$RUN_DIR/coordination-selection.json" <<'PROBE' 2>&1 || true
+  selection_probe="$("$PYTHON" -P - "$RUN_DIR/coordination-selection.json" <<'PROBE' 2>&1 || true
 import json, sys
 try:
     with open(sys.argv[1]) as fh:

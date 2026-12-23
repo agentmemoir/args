@@ -36,7 +36,7 @@ mkdir -p "$RUN_DIR"
 . "$DRIVER/lib-driver-log.sh"
 . "$DRIVER/lib-driver-run.sh"
 python_transport() {
-  if [ "$1" = "-c" ]; then
+  if [ "$1 $2" = "-P -c" ]; then
     "$REAL_PYTHON" "$@"
     return $?
   fi

@@ -75,6 +75,23 @@ def test_a_body_file_reaches_the_create(workspace: Workspace) -> None:
     assert creates[0][creates[0].index("--body") + 1] == body_file.read_text()
 
 
+def test_a_token_in_the_title_or_the_body_is_replaced(workspace: Workspace) -> None:
+    token = "gh" + "p_" + "A1b2" * 9
+    text_file = workspace.transport.parent / "text.md"
+    text_file.write_text(f"The log shows {token} once.\n", encoding="utf-8")
+    workspace.answer(list=[], create=URL, reread=[CREATED])
+
+    out = mode_open_pr(
+        workspace.root, branch=BRANCH, title_file=text_file, body_file=text_file
+    )
+
+    assert out["ok"] is True, out
+    create = _creates(workspace)[0]
+    for flag in ("--title", "--body"):
+        text = create[create.index(flag) + 1]
+        assert text == "The log shows [redacted] once.\n"
+
+
 def test_a_missing_title_file_is_refused_before_gh(workspace: Workspace) -> None:
     missing = workspace.transport.parent / "absent.md"
 

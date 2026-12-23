@@ -15,7 +15,7 @@ selftest_case_repair_round() {
 
 # The number of counted rounds in the record of pull request 77.
 selftest_repair_count() {
-  "$PYTHON" -c 'import json, sys
+  "$PYTHON" -P -c 'import json, sys
 try:
     print(len(json.load(open(sys.argv[1])).get("attempts", [])))
 except FileNotFoundError:
@@ -36,7 +36,7 @@ exit 1
 SH
   chmod 700 "$stub"
   cfg="$RUN_DIR/repair-config.json"
-  "$PYTHON" - "$ARGUS_CONFIG_FILE" "$cfg" "$stub" <<'PY' || return 1
+  "$PYTHON" -P - "$ARGUS_CONFIG_FILE" "$cfg" "$stub" <<'PY' || return 1
 import json, sys
 doc = json.load(open(sys.argv[1]))
 doc["commands"]["gh"] = sys.argv[3]
@@ -266,14 +266,14 @@ SH
     grep -qF "$expect" "$refused_notes" \
       && [ "$(wc -l <"$RUN_DIR/repair-$n/stage.log" | tr -d ' ')" = 2 ] \
       && [ ! -f "$RUN_DIR/repair-$n.refused" ] \
-      && [ "$("$PYTHON" -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("attempts", [])))' "$RUN_DIR/repair-$n.json")" = 2 ] \
+      && [ "$("$PYTHON" -P -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("attempts", [])))' "$RUN_DIR/repair-$n.json")" = 2 ] \
       && [ "$(wc -l <"$refused_notes" | tr -d ' ')" = 1 ] && proved=1 || proved=0
   else
     expect="0 repair round(s) counted and 2 launch(es) refused"
     grep -qF "$expect" "$refused_notes" \
       && grep -qF "The last refusal: $reason." "$refused_notes" \
       && [ "$(wc -l <"$refused_notes" | tr -d ' ')" = 1 ] \
-      && [ "$("$PYTHON" -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("attempts", [])))' "$RUN_DIR/repair-$n.json")" = 0 ] && proved=1 || proved=0
+      && [ "$("$PYTHON" -P -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("attempts", [])))' "$RUN_DIR/repair-$n.json")" = 0 ] && proved=1 || proved=0
   fi
   if [ "$proved" = 1 ]; then
     echo "ok: repair: $mode launches end in one Needs You with the counts and the reason"

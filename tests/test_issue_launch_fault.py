@@ -113,6 +113,19 @@ def test_retries_wait_ten_then_twenty_minutes_and_notify_once(tmp_path: Path) ->
     assert fault_file(tmp_path)[1] == "4"
 
 
+@pytest.mark.parametrize(
+    ("count", "after"), [("x[$(touch${IFS}ran)]", "1"), ("-1", "1"), ("08", "9")]
+)
+def test_the_recorded_count_is_read_as_digits_only(
+    tmp_path: Path, count: str, after: str
+) -> None:
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run/launch-fault").write_text(f"23 {count} 900 0\n", encoding="utf-8")
+    shell(tmp_path, 'echo 1000 >"$RUN_DIR/now"; session 2 pre\n')
+    assert not (tmp_path / "ran").exists()
+    assert fault_file(tmp_path)[:2] == ["23", after]
+
+
 def test_the_tick_lifts_the_halt_only_after_the_back_off(tmp_path: Path) -> None:
     shell(tmp_path, 'echo 1000 >"$RUN_DIR/now"; session 2 pre\n')
     shell(tmp_path, 'echo 1599 >"$RUN_DIR/now"; launchfault_due\n')

@@ -47,7 +47,7 @@ selftest_tmpdir() {
     printf 'self-test: the bundled temporary directory helper is missing: %s\n' "$helper" >&2
     return 1
   fi
-  "$PYTHON" - "$helper" <<'PY' 2>/dev/null
+  "$PYTHON" -P - "$helper" <<'PY' 2>/dev/null
 import sys
 import os
 
@@ -330,7 +330,7 @@ driver_self_test() {
     # still refuses on it before it reads anything, which is what these cases test.
     mkdir -p "$board_path/history" 2>/dev/null || true
     selftest_write_config "$REPO" "$config_path" "$BOARD_DIR" "$board_path"
-    "$PYTHON" - "$config_path" "$board_path/history" <<'PY'
+    "$PYTHON" -P - "$config_path" "$board_path/history" <<'PY'
 import json
 import sys
 
@@ -349,7 +349,7 @@ PY
   # way to know it does is to ask a tool where it is looking. The notifier is the
   # one tool here that answers that question on the command line, so it is asked
   # directly rather than inferred from a notification that happened to look right.
-  if ! layout_probe="$("$PYTHON" - "$ARGUS" "${ARGUS_CONFIG_ARGS[@]}" <<'PROBE' 2>&1
+  if ! layout_probe="$("$PYTHON" -P - "$ARGUS" "${ARGUS_CONFIG_ARGS[@]}" <<'PROBE' 2>&1
 import sys
 
 sys.path.insert(0, sys.argv[1])

@@ -35,13 +35,29 @@ def issue(number: int = 100001, **extra: Any) -> dict[str, Any]:
         "labels": [{"name": n} for n in ("bug", "area:cli", "difficulty:easy")],
         "createdAt": "2026-01-01T12:00:00Z",
         "updatedAt": "2026-01-02T12:00:00Z",
-        "comments": [],
-        "commentsCount": 0,
         "assignees": [],
         "closedByPullRequestsReferences": [],
         "blockedBy": {"nodes": [], "totalCount": 0},
         "url": f"https://github.com/example/project/issues/{number}",
         **extra,
+    }
+
+
+def comment_row(
+    number: int,
+    body: str,
+    login: str = "maintainer",
+    *,
+    kind: str = "User",
+    association: str = "OWNER",
+) -> dict[str, Any]:
+    """One comment as the GitHub REST API returns it, with the fields Argus reads."""
+    return {
+        "id": number,
+        "body": body,
+        "user": {"login": login, "type": kind},
+        "author_association": association,
+        "created_at": "2026-01-01T12:00:00Z",
     }
 
 
@@ -89,6 +105,12 @@ with (root / "argv.jsonl").open("a", encoding="utf-8") as stream:
     stream.write(json.dumps({"argv": args, "remote_in_env": any("REMOTE_TEXT_SENTINEL" in value for value in os.environ.values())}) + "\\n")
 fixture = json.loads((root / "github.json").read_text())
 mode = fixture.get("mode")
+def add_comment(body, login):
+    pages = fixture.setdefault("pages", [[]])
+    if len(pages[-1]) == 100:
+        pages.append([])
+    pages[-1].append({"id": 10**6 + sum(map(len, pages)), "body": body, "user": {"login": login, "type": "User"}, "author_association": "OWNER", "created_at": "2026-01-01T12:00:00Z"})
+    (root / "github.json").write_text(json.dumps(fixture))
 if mode == "timeout":
     time.sleep(10)
 if mode == "failure":
@@ -129,12 +151,16 @@ elif args[0] == "api" and "state=all" in args[-1]:
     result = [fixture.get("history", [])]
 elif args[0] == "api" and "/pulls?" in args[-1]:
     result = fixture.get("pull_pages", [fixture.get("pulls", [])])
+elif args[0] == "api" and "/comments?" in args[-1]:
+    pages = dict(enumerate(fixture.get("pages", [[]]), start=1))
+    result = pages.get(int(args[-1].rsplit("&page=", 1)[1]), [])
+elif args[0] == "api" and "/issues/" in args[-1]:
+    result = {"comments": fixture.get("count", sum(map(len, fixture["pages"])))}
 elif args[0] == "api":
-    result = fixture.get("pages", [[]])
+    result = [[]]
 elif args[:2] == ["issue", "close"]:
     if "--comment" in args:
-        fixture.setdefault("pages", [[]])[0].append({"id": 1, "body": args[args.index("--comment") + 1], "user": {"login": "argus"}, "author_association": "OWNER", "created_at": "2026-01-01T12:00:00Z"})
-        (root / "github.json").write_text(json.dumps(fixture))
+        add_comment(args[args.index("--comment") + 1], "argus")
     if mode == "close-failure":
         print("close refused", file=sys.stderr)
         sys.exit(1)
@@ -144,8 +170,7 @@ elif args[:2] == ["issue", "close"]:
     sys.exit(0)
 elif args[:2] == ["issue", "comment"]:
     body = Path(args[args.index("--body-file") + 1]).read_text()
-    fixture.setdefault("pages", [[]])[0].append({"id": 1, "body": body, "user": {"login": "maintainer"}, "author_association": "OWNER", "created_at": "2026-01-01T12:00:00Z"})
-    (root / "github.json").write_text(json.dumps(fixture))
+    add_comment(body, "maintainer")
     sys.exit(0)
 else:
     sys.exit(0)

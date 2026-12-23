@@ -151,7 +151,7 @@ selftest_case_merge_orphan() {
   # The stage-title hook is a GATING pre_step hook: a nonzero exit stops the
   # run. These assertions exist to fail loudly if that ever changes.
   local hook_config hook_steps hook_last
-  hook_config="$("$PYTHON" - "$PIPELINE" "$REPO" <<'PY'
+  hook_config="$("$PYTHON" -P - "$PIPELINE" "$REPO" <<'PY'
 import sys, yaml
 from pathlib import Path
 pipeline = yaml.safe_load(Path(sys.argv[1]).read_text())

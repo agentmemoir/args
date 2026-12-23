@@ -36,7 +36,7 @@ driver_checkout_lock() {
 # Try the exclusive lock on descriptor 8. Returns 0 when it is won. The caller
 # must hold descriptor 8 open, or the lock is released when this returns.
 driver_checkout_flock() {
-  "$PYTHON" -c 'import fcntl; fcntl.flock(8, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null
+  "$PYTHON" -P -c 'import fcntl; fcntl.flock(8, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null
 }
 
 # Returns 0 when another driver holds the checkout lock. The probe takes the lock

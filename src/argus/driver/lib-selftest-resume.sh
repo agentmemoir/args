@@ -229,7 +229,7 @@ selftest_case_resume() {
 #
 #   $1  the root     $2  the phase
 selftest_fixture_claim_phase() {
-  "$PYTHON" - "$ARGUS" "$1" "$2" "$PHASE_MACHINE_ID" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$1" "$2" "$PHASE_MACHINE_ID" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 
 sys.path.insert(0, sys.argv[1])
@@ -323,8 +323,8 @@ selftest_case_group_resume() {
   # The halt record must name the same board-confirmed pair the branch fence
   # read, because record_claim reads this file back and the board refuses a
   # pair it did not issue.
-  rid="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["reservation_id"])' "$run_dir/reservation.json")" || rid=""
-  gen="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["generation"])' "$run_dir/reservation.json")" || gen=""
+  rid="$("$PYTHON" -P -c 'import json,sys; print(json.load(open(sys.argv[1]))["reservation_id"])' "$run_dir/reservation.json")" || rid=""
+  gen="$("$PYTHON" -P -c 'import json,sys; print(json.load(open(sys.argv[1]))["generation"])' "$run_dir/reservation.json")" || gen=""
   if [ -z "$rid" ] || [ -z "$gen" ]; then
     echo "FAIL: the group-resume case lost the reservation fence"
     fail=1

@@ -19,7 +19,7 @@
 # You notice for each issue whose third attempt failed, until the count clears
 # (gitsync/repair_cli.py).
 issue_review_snapshot() {
-  "$PYTHON" - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import json
 import sys
 import time
@@ -152,7 +152,7 @@ repair_refuse() {  # <key> <head> <reason>
 # The run folder's snapshot before a glide launch. A refused launch is proven only when
 # the folder shows that glide's startup failed before any stage (repair_refusal.py).
 repair_snapshot() {  # <run folder> <snapshot file>
-  "$PYTHON" - "$ARGUS" "$1" "$2" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$1" "$2" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -165,7 +165,7 @@ PY
 # Exit 0 only when the run folder proves no stage started. Any other result, including
 # an error, leaves the launch counted as a round.
 repair_proven_refusal() {  # <run folder> <snapshot file>
-  "$PYTHON" - "$ARGUS" "$1" "$2" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$1" "$2" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -225,7 +225,7 @@ repair_tick() {
     log_changed repair-pipeline "repair: cannot read $REPAIR_PIPELINE; no repair round starts"
     return 0
   fi
-  rows="$(printf '%s' "$1" | "$PYTHON" -c 'import json, sys
+  rows="$(printf '%s' "$1" | "$PYTHON" -P -c 'import json, sys
 for row in json.load(sys.stdin).get("awaiting_review", []):
     if row.get("pull_request") and row.get("branch"):
         print(row["pull_request"], row["branch"], "yes" if row.get("draft") else "no")')" \
@@ -304,7 +304,7 @@ repair_issue_reads() {
     if [ "$(cat "$marker" 2>/dev/null)" = "$text" ]; then continue; fi
     notify "$text"
     printf '%s' "$text" >"$marker"
-  done < <(printf '%s' "$issue_rows" | "$PYTHON" -c 'import json, sys
+  done < <(printf '%s' "$issue_rows" | "$PYTHON" -P -c 'import json, sys
 for entry in json.load(sys.stdin).get("notices", []):
     print("\t".join(" ".join(str(entry[k]).split()) for k in ("key", "text")))')
   repair_tick "$issue_rows"
