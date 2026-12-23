@@ -34,6 +34,7 @@ if __name__ == "__main__":
 from argus import conventions  # noqa: E402
 from argus.gitsync.git import ConfigError, git  # noqa: E402
 from argus.prerun_hook import main as prerun_main  # noqa: E402
+from argus.process_group import process_group  # noqa: E402
 
 INSTALL_TIMEOUT_S = 600
 ACTION = (
@@ -163,24 +164,23 @@ def ensure_hooks(
     try:
         # Its output is not used: reading it would wait for a child that keeps the
         # pipe open, and fail on text that is not UTF-8.
-        done = subprocess.run(  # noqa: S603 - the argument list from configuration
-            install,
+        with process_group(
+            install,  # the argument list from configuration
             cwd=repo,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=INSTALL_TIMEOUT_S,
-            check=False,
-        )
+        ) as proc:
+            proc.wait(timeout=INSTALL_TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 1, (
             "Needs You. The hook install command could not run or did not finish: "
             f"{exc}; {kept}. Action: run it by hand to see why, then run --check "
             f"again. {CHECK}."
         )
-    if done.returncode != 0:
+    if proc.returncode != 0:
         return 1, (
-            f"Needs You. The hook install command exited {done.returncode}: "
+            f"Needs You. The hook install command exited {proc.returncode}: "
             f"{' '.join(install)}; {kept}. Action: run it by hand to see why, then "
             f"run --check again. {CHECK}."
         )
