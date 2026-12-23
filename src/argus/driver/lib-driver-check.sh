@@ -56,7 +56,7 @@ check() {
   if command -v flock >/dev/null 2>&1; then
     echo "flock: $(command -v flock)"
   else
-    echo "flock: absent (double-start guard falls back to the tmux session check)"
+    echo "flock: absent (the crontab line leaves it out; the driver lock does not need it)"
   fi
   if command -v "$CMD_HERMES" >/dev/null 2>&1 \
       && "$CMD_HERMES" -p "$PROFILE" send --list >/dev/null 2>&1; then

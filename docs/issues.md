@@ -109,4 +109,4 @@ Each tick, the driver reads the same open issue pull requests as the CI repair s
 
 These gaps are open in the Argus repository.
 
-- Some host setup steps still run by hand ([#216](https://github.com/agentmemoir/argus/issues/216)).
+- Some host setup steps still run by hand ([#216](https://github.com/agentmemoir/args/issues/216)).

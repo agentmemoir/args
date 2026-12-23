@@ -149,6 +149,9 @@ driver_self_test() {
   # directory it starts in, so a ceiling equal to the starting point does not
   # apply to it. selftest_case_git_ceiling asserts the refusal.
   export GIT_CEILING_DIRECTORIES="$tmp"
+  # Fixture git reads the fixture's own config only, as in the Python self-tests: a
+  # host signing format or global hook must not decide what a case does.
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
   # A caller may name the socket base, and the fault harness hands each run a
   # short one. A tmux socket path is capped (103 bytes usable on macOS, 107 on
   # Linux) while the fixture directory is not, so a deep fixture root must not

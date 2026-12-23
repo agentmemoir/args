@@ -1,1 +1,1 @@
-The installed argus command names itself to the readiness report, so `--check` prints the crontab line instead of reporting the schedule as unknown. ([#363](https://github.com/agentmemoir/argus/issues/363))
+The installed argus command names itself to the readiness report, so `--check` prints the crontab line instead of reporting the schedule as unknown. ([#363](https://github.com/agentmemoir/args/issues/363))

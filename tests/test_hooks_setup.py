@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -102,6 +103,48 @@ def test_missing_hooks_are_installed_after_a_backup(checkout: dict[str, Path]) -
     assert len(backups) == 1
     assert (backups[0] / "post-commit").exists()
     assert str(backups[0]) in line
+
+
+def test_the_backup_copies_a_symlink_as_a_link(checkout: dict[str, Path]) -> None:
+    hooks = checkout["repo"] / ".git" / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    outside = checkout["repo"].parent / "outside.txt"
+    outside.write_text("not part of the hooks\n", encoding="utf-8")
+    (hooks / "outside").symlink_to(outside)
+    (hooks / "dangling").symlink_to(hooks / "gone")
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(checkout["installer"]),
+    )
+    assert status == 0, line
+    [backup] = (checkout["run_dir"] / "hooks-backup").iterdir()
+    assert (backup / "outside").readlink() == outside
+    assert (backup / "dangling").readlink() == hooks / "gone"
+
+
+@pytest.mark.parametrize("blocker", ["a named pipe", "no backup folder"])
+def test_a_failed_backup_is_one_needs_you_and_installs_nothing(
+    checkout: dict[str, Path], blocker: str
+) -> None:
+    hooks = checkout["repo"] / ".git" / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    if blocker == "a named pipe":
+        os.mkfifo(hooks / "post-commit")
+    else:
+        (checkout["run_dir"] / "hooks-backup").write_text("", encoding="utf-8")
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(checkout["installer"]),
+    )
+    assert status == 1, line
+    assert line.startswith("Needs You."), line
+    assert "\n" not in line, line
+    assert "back up" in line, line
+    assert not (hooks / "pre-commit").exists()
 
 
 def test_missing_hooks_without_the_command_is_one_needs_you(

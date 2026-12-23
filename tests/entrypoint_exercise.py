@@ -67,7 +67,8 @@ def exercise(package: Path, base: Path) -> None:
     binary = base / "bin"
     result = run(["make", "install", f"BINDIR={binary}"], package, env)
     require(result.returncode == 0, "development install", result.stderr)
-    # Keep the missing-command check independent of any host Glide install.
+    # Keep the missing-command check independent of any host Glide install. `flock`
+    # is left out, so every host runs the tick the way a host without it does.
     for name in (
         "bash",
         "git",
@@ -91,7 +92,6 @@ def exercise(package: Path, base: Path) -> None:
         "head",
         "tail",
         "stat",
-        "flock",
     ):
         source = shutil.which(name)
         if source:
@@ -211,7 +211,9 @@ sys.exit(2)
         relative_config.returncode == 0
         and "would reserve and launch phase 100010" in relative_config.stdout,
         "config paths resolve against the config file",
-        relative_config.stdout + relative_config.stderr,
+        f"exit {relative_config.returncode}\n"
+        + relative_config.stdout
+        + relative_config.stderr,
     )
 
     # A relative flag path is relative to the caller's folder, not the file's.

@@ -1,0 +1,1 @@
+The project URLs in the package metadata and the repository links in the docs and changelog entries name `agentmemoir/args`. The old name worked only as a redirect, which GitHub drops when a new repository takes that name. ([#435](https://github.com/agentmemoir/args/issues/435))
