@@ -43,6 +43,30 @@ TOKENS = {
     "key block": "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIE\nabc=\n"
     "-----END RSA " + "PRIVATE KEY-----",
     "key header": "-----BEGIN " + "PRIVATE KEY-----",
+    "chat webhook": "hooks" + ".slack.com/services/T01234567/B01234567/" + "a" * 24,
+    "chat workflow": "hooks" + ".slack.com/triggers/T01234567/123/" + "a" * 24,
+    "voice chat webhook": "discord" + ".com/api/webhooks/" + "1" * 18 + "/" + "a" * 68,
+    "voice chat webhook with a version": "discord"
+    + ".com/api/v10/webhooks/"
+    + "1" * 18
+    + "/"
+    + "a" * 68,
+}
+MIXED = "Zx8Qp2Lm7Rt4Vn9Ks3Wd6Yh1Bf5Gj0Tc8Xa2"
+HEXADECIMAL = "2c3046a94b5c95c1693b3d68a42b44db"
+# Each of these has a value that reads as random, so it is replaced inside a word too.
+INSIDE = {
+    "short": "sk-" + MIXED[:20],
+    "longer": "sk-" + MIXED[:31],
+    "hexadecimal": "sk-" + HEXADECIMAL,
+    "provider": "sk-" + "ant-api03-" + MIXED[:12] + "_" + MIXED[12:] + "-" + MIXED,
+    "provider project": "sk-" + "proj-" + MIXED + "_" + MIXED,
+    "provider hexadecimal": "sk-" + "or-v1-" + HEXADECIMAL * 2,
+    "model hub": "hf" + "_" + MIXED,
+    "payment key": "sk" + "_live_" + MIXED[:24],
+    "json web token": TOKENS["json web token"],
+    "basic header": TOKENS["basic header"],
+    "bearer value": "bearer " + MIXED[:24],
 }
 PLAIN = (
     "2c3046a94b5c95c1693b3d68a42b44db66644978",
@@ -74,6 +98,20 @@ PLAIN = (
     "ssh://git@example.com/owner/repo.git",
     "file:///srv/a@b/c",
     "the bearer of this note, and authorization: none",
+    "disk-usage-report-for-2026-12-23-and-the-week-after",
+    "task-controller-v1beta1-deployment-config",
+    "task-IssueReservationStoreFactoryBuilder",
+    "risk-ConfigurationManagerFactoryV2",
+    "desk-20261223T101500Z-backup-of-the-board",
+    "sshf_configurationserializerfactorybuilder",
+    "sshf_ConfigurationSerializerFactoryBuilder",
+    "keyJsonSerializerFactoryBuilder",
+    "monkeyJumpsOverTheLazyDogAgain",
+    "task_live_migrations",
+    "risk_live_DashboardController",
+    "a standardbearer international-organisation-names",
+    "apiKeyJSONSerializerFactory",
+    "keyJSONSchemaValidatorFactory",
 )
 
 
@@ -83,7 +121,7 @@ def test_each_token_shape_is_replaced(token: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "before", ["\\n", "\\t", "\\u" + "003d", "%3D", "%0a", "=", "_"]
+    "before", ["\\n", "\\t", "\\u" + "003d", "\\U" + "0041", "%3D", "%0a", "=", "_"]
 )
 @pytest.mark.parametrize(
     "name",
@@ -92,6 +130,21 @@ def test_each_token_shape_is_replaced(token: str) -> None:
 )
 def test_a_token_after_an_escape_is_replaced(before: str, name: str) -> None:
     assert redact_secrets(f"a{before}{TOKENS[name]}") == f"a{before}{REDACTION}"
+
+
+@pytest.mark.parametrize(
+    "before",
+    ["\\x3d", "\\075", "%3D", "%253D", "%25253D", "&#x3D;", "\x1b[31m"]
+    + ["a", "Z", "7", "word"],
+)
+@pytest.mark.parametrize("token", INSIDE.values(), ids=INSIDE.keys())
+def test_a_token_inside_a_word_is_replaced(before: str, token: str) -> None:
+    # The name before the token can go with it, when both make one long run.
+    # A web token can also go in two pieces, one for each rule that reads it.
+    redacted = redact_secrets(f"key{before}{token} end")
+    redacted = redacted.replace(REDACTION * 2, REDACTION)
+    assert redacted.endswith(f"{REDACTION} end")
+    assert f"key{before}".startswith(redacted.removesuffix(f"{REDACTION} end"))
 
 
 @pytest.mark.parametrize("text", PLAIN)
@@ -108,7 +161,8 @@ def test_the_documentation_passes_unchanged() -> None:
 @pytest.mark.parametrize("redact", [redact_userinfo, redact_secrets, _safe_detail])
 @pytest.mark.parametrize(
     "userinfo",
-    ["user:pass", "user:pa/ss", "user:p@ss", "user:12/s@s", "user:p?s#s", "token"],
+    ["user:pass", "user:pa/ss", "user:p@ss", "user:12/s@s", "user:p?s#s", "token"]
+    + ["user:ab@cd/ef", "user:p/w@rd", "user:a@b?c@d#e"],
 )
 def test_the_whole_userinfo_of_a_url_is_replaced(
     redact: Callable[[str], str], userinfo: str
@@ -129,6 +183,8 @@ def test_two_urls_in_one_word_are_both_read() -> None:
 @pytest.mark.parametrize(
     "unit",
     ["b", "b.+-", "a://", "://u:", "@", "Ab1/", "0a", "eyJ", "sk-ant-", "bearer ", "A "]
+    + ["ask-ab-", "ask-ab-abcdefghijkl-", "eyJ0abcdefghijk", "task-a1", "abearer A1 "]
+    + ["eyJ0a1"]
     + ["authorization: ", "-----BEGIN " + "PRIVATE KEY-----"],
 )
 def test_a_megabyte_of_one_repeated_unit_is_read_in_time(unit: str) -> None:

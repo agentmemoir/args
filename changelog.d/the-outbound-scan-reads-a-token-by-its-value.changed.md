@@ -1,0 +1,1 @@
+The outbound scan now judges a token by its own value: a model provider key, model hub token, payment key, JSON web token or authorization value is judged by its value wherever its marker stands, and replaced when the value reads as random. The scan also replaces Slack and Discord webhook addresses, and the whole user info of a URL whose password holds `@` before `/`, `?` or `#`.
