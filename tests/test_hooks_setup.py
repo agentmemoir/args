@@ -341,4 +341,5 @@ def test_a_hooks_path_that_is_not_utf_8_installs_nothing(
     assert line.startswith("Needs You."), line
     assert "\n" not in line, line
     assert "not UTF-8" in line, line
+    assert "set core.hooksPath to a UTF-8 path" in line, line
     assert not (checkout["repo"] / ".git" / "hooks" / "pre-commit").exists()
