@@ -72,11 +72,8 @@ selftest_case_reasons() {
   # aborted the whole run here.
   #
   # A dry run prints to stdout, so its output is kept in a file rather than
-  # captured in a substitution. That is no longer a workaround: drive releases
-  # the portable lock before it returns, so calling it inside a substitution no
-  # longer leaves the lock held for the rest of the process. The file is kept
-  # because a dry run's stdout is its result, and this case reads the result
-  # twice.
+  # captured in a substitution: a dry run's stdout is its result, and this case
+  # reads the result twice.
   old_work_source_flags=("${WORK_SOURCE_FLAGS[@]+"${WORK_SOURCE_FLAGS[@]}"}")
   WORK_SOURCE_FLAGS=(--source phases)
   load_board_override "$tmp/unavailable-board-checkout"

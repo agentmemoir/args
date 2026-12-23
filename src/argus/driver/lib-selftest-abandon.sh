@@ -19,21 +19,16 @@ selftest_case_abandon() {
 
   # The shared lock: while another holder has it, abandon refuses rather than
   # racing a resume. This shell takes the lock, then abandon runs in a subshell
-  # that reopens the lock file and finds a second holder where flock exists. On a
-  # host with no flock there is no lock to test, so the case is skipped.
-  if command -v flock >/dev/null 2>&1; then
-    driver_lock_take || true
-    lock_out="$( ( abandon_cmd "$phase" ) 2>&1 )" && lock_rc=0 || lock_rc=$?
-    if [ "${lock_rc:-0}" -ne 0 ] \
-        && printf '%s' "$lock_out" | grep -q 'holds the lock'; then
-      echo "ok: abandon refuses while another driver holds the lock"
-    else
-      echo "FAIL: abandon ran while another driver held the lock"; fail=1
-    fi
-    exec 9>&- || true
+  # that reopens the lock file and finds a second holder.
+  driver_lock_take || true
+  lock_out="$( ( abandon_cmd "$phase" ) 2>&1 )" && lock_rc=0 || lock_rc=$?
+  if [ "${lock_rc:-0}" -ne 0 ] \
+      && printf '%s' "$lock_out" | grep -q 'holds the lock'; then
+    echo "ok: abandon refuses while another driver holds the lock"
   else
-    echo "skip: abandon lock case (this host has no flock)"
+    echo "FAIL: abandon ran while another driver held the lock"; fail=1
   fi
+  exec 9>&- || true
 
   # A phase with no run directory is nothing to abandon. Parking it would hide
   # work the queue never did and would never retry. A subshell, because

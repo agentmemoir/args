@@ -14,7 +14,7 @@ import pytest
 import argus.gitsync.group_review as group_review
 from argus.gitsync import modes
 
-PULL_REQUEST = "https://github.com/agentmemoir/argus/pull/77"
+PULL_REQUEST = "https://github.com/agentmemoir/args/pull/77"
 DRAFT: dict[str, Any] = {"state": "OPEN", "is_draft": True, "events": []}
 READIED: dict[str, Any] = {
     "state": "OPEN",

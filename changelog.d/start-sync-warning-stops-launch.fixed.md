@@ -1,1 +1,1 @@
-A tick whose start sync reports a warning that may leave the checkout stale or diverged keeps its claim and launches nothing; a new issue branch with no upstream still launches. ([#423](https://github.com/agentmemoir/argus/issues/423))
+A tick whose start sync reports a warning that may leave the checkout stale or diverged keeps its claim and launches nothing; a new issue branch with no upstream still launches. ([#423](https://github.com/agentmemoir/args/issues/423))

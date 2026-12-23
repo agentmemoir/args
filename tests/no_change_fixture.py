@@ -106,6 +106,9 @@ class Case:
             env={
                 "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
                 "HOME": os.environ.get("HOME", str(self.state)),
+                # HOME is the host's, so say again that its git config is not read.
+                "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_CONFIG_NOSYSTEM": "1",
                 "TEST_DRIVER": str(DRIVER),
                 "TEST_REPO": str(self.root),
                 "TEST_STATE": str(self.state),

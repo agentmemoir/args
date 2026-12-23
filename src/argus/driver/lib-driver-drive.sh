@@ -8,43 +8,21 @@
 # path without running a tick. They live here rather than inline so the two
 # callers cannot drift apart.
 
-# The portable (no-flock) driver lock file. A tick takes it in drive(), and every
-# command that takes the driver lock takes the same file, so they exclude each other.
-driver_portable_lock_file() {
-  printf '%s\n' "$RUN_DIR/driver.lock.pid"
-}
+# The driver lock is an exclusive flock on $LOCK, on descriptor 9, on every host.
+# A tick and every command that changes run state take it, so they exclude each
+# other. The kernel releases it when its last descriptor closes, so a tick killed
+# outright leaves nothing to take over.
 
-# Give the driver lock back: close fd 9, and without flock remove the portable lock
-# file when this process still holds it. A stop or release that returns the lock
-# must not leave a live pid behind, or a tick and the next command would be refused.
+# Give the driver lock back.
 driver_lock_drop() {
   exec 9>&- || true
-  local file
-  file="$(driver_portable_lock_file)"
-  if [ "$(cat "$file" 2>/dev/null || true)" = "$BASHPID" ]; then rm -f "$file"; fi
-}
-
-# Take the portable lock, or keep it when this process already holds it: a stop and
-# an abandon run in one shell share the lock, as their flock descriptors do.
-driver_portable_take() {
-  local file holder
-  file="$(driver_portable_lock_file)"
-  holder="$(cat "$file" 2>/dev/null || true)"
-  if [ "$holder" = "$BASHPID" ]; then return 0; fi
-  portable_lock_take "$file"
 }
 
 # Take the driver lock, or report that another instance holds it.
 driver_lock_take() {
   mkdir -p "$RUN_DIR"
-  if command -v flock >/dev/null 2>&1; then
-    exec 9>"$LOCK"
-    flock -n 9 || { log "another driver instance holds the lock; skip"; return 1; }
-  elif ! driver_portable_take; then
-    log "another driver instance holds the lock; skip"
-    return 1
-  fi
-  return 0
+  exec 9>"$LOCK"
+  driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
 }
 
 # Take the driver lock, waiting briefly for a tick that is finishing. The wait is
@@ -53,16 +31,9 @@ driver_lock_take() {
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"
   local tries="${1:-10}" i=0
-  if ! command -v flock >/dev/null 2>&1; then
-    while [ "$i" -lt "$tries" ]; do
-      driver_portable_take && return 0
-      i=$((i + 1)); sleep 0.1
-    done
-    return 1
-  fi
   exec 9>"$LOCK"
   while [ "$i" -lt "$tries" ]; do
-    flock -n 9 && return 0
+    driver_flock 9 && return 0
     i=$((i + 1)); sleep 0.1
   done
   return 1
@@ -112,9 +83,7 @@ _drive() {
 
   # Every tick owns its launch mode. Without this reset a resume in an earlier
   # tick of the same shell leaves the flag set, and the next ordinary launch
-  # tells its child it is continuing a run. On a host with `flock` the tick runs
-  # in the caller's shell, so the flag survives between ticks; the portable lock
-  # path runs in a subshell and hid the leak.
+  # tells its child it is continuing a run.
   RESUME_MODE=0
 
   _DRIVE_RC=""
@@ -123,12 +92,7 @@ _drive() {
     return "${_DRIVE_RC:-0}"
   fi
 
-  mkdir -p "$RUN_DIR"
-
-  if command -v flock >/dev/null 2>&1; then
-    exec 9>"$LOCK"
-    flock -n 9 || { log "another driver instance holds the lock; skip"; return 1; }
-  fi
+  driver_lock_take || return 1
 
   # The tick is the renewer of the claim this machine holds. The board measures a
   # claim from its newest heartbeat once work has begun, so a claim nobody renews
@@ -432,65 +396,11 @@ _drive_cut_branch() {
   return 0
 }
 
-# Take the portable driver lock for this process: a file holding its pid, linked into
-# place so it appears whole or not at all. A lock whose pid is no longer running was
-# left by a tick killed outright (no trap runs on SIGKILL), so it is taken over. Returns
-# 1 while a live tick holds it.
-portable_lock_take() {   # <lock file>
-  local lock="$1" pending="$1.$BASHPID" holder
-  printf '%s\n' "$BASHPID" >"$pending" || return 1
-  if ! ln "$pending" "$lock" 2>/dev/null; then
-    holder="$(cat "$lock" 2>/dev/null || true)"
-    case "$holder" in
-      ''|*[!0-9]*) ;;   # no pid: the file is damaged, so it is stale
-      *) if kill -0 "$holder" 2>/dev/null; then rm -f "$pending"; return 1; fi ;;
-    esac
-    rm -f "$lock"
-    if ! ln "$pending" "$lock" 2>/dev/null; then rm -f "$pending"; return 1; fi
-  fi
-  rm -f "$pending"
-  return 0
-}
-
 drive() {
   local rc=0
   mkdir -p "$RUN_DIR"
   log_changed configuration "configuration: driver=$DRIVER repo=$REPO phases=$(phases_dir) config=${ARGUS_CONFIG_FILE:-none}; $CONFIG_PRECEDENCE"
-  if command -v flock >/dev/null 2>&1; then
-    _drive "${1:-}" || rc=$?
-  else
-    mkdir -p "$RUN_DIR"
-    # Named without `local`, and released explicitly below as well as from the
-    # trap, because a name scoped to this function is already unset by the time a
-    # subshell's EXIT trap runs on bash older than 4.4 when this function was
-    # called inside a command substitution. The trap then removed nothing, the
-    # file stayed, and every later tick in that process found the lock held
-    # and skipped while reporting success.
-    PORTABLE_LOCK="$(driver_portable_lock_file)"
-    (
-      # The lock is taken in the worker, so the pid it records is the one that runs
-      # the tick. Exit 75 means a live tick holds the lock.
-      portable_lock_take "$PORTABLE_LOCK" || exit 75
-      # EXIT only. A trap on a signal without an exit in it would take the lock
-      # away while this tick was still running, which is the one thing the lock is
-      # for. A tick killed outright leaves the file, and the next tick takes it over.
-      trap 'rm -f "$PORTABLE_LOCK"' EXIT
-      _drive "${1:-}" || rc=$?
-      exit "$rc"
-    )
-    rc=$?
-    if [ "$rc" -eq 75 ]; then
-      log "another driver instance holds the portable lock; skip"
-      heartbeat
-      return 0
-    fi
-    # Taken out here rather than left to the trap. The trap is the safety net for
-    # a tick killed by a signal, and it cannot be the only thing that releases the
-    # lock: a tick that returns normally is the common case, and it must not depend
-    # on a trap whose scope the caller can change by calling this function from
-    # inside a substitution.
-    rm -f "$PORTABLE_LOCK"
-  fi
+  _drive "${1:-}" || rc=$?
   heartbeat
   return "$rc"
 }

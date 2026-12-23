@@ -37,7 +37,8 @@ def isolate_self_test_git() -> None:
     empty repository-local identity the failed-commit check sets is still the
     last word.
 
-    Self-tests only. A real run's git calls keep the machine's configuration.
+    Self-tests and the test suite only. A real run's git calls keep the machine's
+    configuration.
     """
     os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
     os.environ["GIT_CONFIG_NOSYSTEM"] = "1"

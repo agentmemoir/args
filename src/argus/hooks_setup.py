@@ -79,7 +79,9 @@ def back_up(hooks: Path | None, run_dir: Path) -> Path | None:
         return None
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
     destination = run_dir / "hooks-backup" / stamp
-    shutil.copytree(hooks, destination)
+    # Links are copied as links: a dangling one is no failure, and a link that
+    # points outside the folder is not followed into the run state.
+    shutil.copytree(hooks, destination, symlinks=True)
     return destination
 
 
@@ -105,7 +107,14 @@ def ensure_hooks(
             f"({exc}). Action: set commands.git to a working git, then run --check "
             f"again. {CHECK}."
         )
-    backup = back_up(hooks, run_dir)
+    try:
+        backup = back_up(hooks, run_dir)
+    except OSError as exc:
+        return 1, (
+            f"Needs You. Argus could not back up the hooks folder {hooks}, so it did "
+            f"not run the hook install command: {exc}. Action: fix what the message "
+            f"names, then run --check again. {CHECK}."
+        )
     done = subprocess.run(  # noqa: S603 - the argument list from configuration
         install,
         cwd=repo,

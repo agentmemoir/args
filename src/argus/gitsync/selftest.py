@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from argus import conventions
+from argus.board.git import isolate_self_test_git
 from argus.exec_tempdir import make_exec_dir
 from argus.gitsync.modes import result_exit_code
 from argus.gitsync.selftest_branch import (
@@ -164,6 +165,7 @@ def _delegated_checks(base: Path, checks: list[dict[str, Any]]) -> None:
 
 def self_test() -> int:
     """Print the checks and answer 0 when they all pass."""
+    isolate_self_test_git()
     checks = self_test_checks()
     ok = all(c["ok"] for c in checks)
     print(

@@ -1,0 +1,1 @@
+The self-tests and the test suite run git without the host's global and system configuration, so a signing format or a global hook on the host no longer fails them. ([#438](https://github.com/agentmemoir/args/issues/438))

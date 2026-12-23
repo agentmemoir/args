@@ -17,7 +17,12 @@ from pathlib import Path
 
 import pytest
 
+from argus.board.git import isolate_self_test_git
 from argus.exec_tempdir import exec_tempdir
+
+# No test may depend on the host's git config, such as a signing format or a global
+# hook: every git command a test starts reads only the repository's own config.
+isolate_self_test_git()
 
 
 @pytest.fixture
