@@ -24,14 +24,15 @@ def test_a_failed_copy_of_a_read_only_folder_leaves_no_folder(
     (hooks / "linked").symlink_to(outside)
     (hooks / locked / "hook").write_text("", encoding="utf-8")  # keeps the copy full
     os.mkfifo(hooks / locked / "pipe")  # a pipe cannot be copied
-    outside.chmod(0o555)
-    (hooks / locked).chmod(0o555)
+    read_only = [outside, hooks / locked]
+    for folder in read_only:
+        folder.chmod(folder.stat().st_mode & ~0o222)
     try:
         with pytest.raises(OSError):
             hooks_setup.back_up(hooks, tmp_path)
 
         assert list((tmp_path / "hooks-backup").iterdir()) == []
-        assert stat.S_IMODE(outside.stat().st_mode) == 0o555
+        assert not outside.stat().st_mode & 0o222
     finally:
-        (hooks / locked).chmod(0o755)
-        outside.chmod(0o755)
+        for folder in read_only:
+            folder.chmod(folder.stat().st_mode | stat.S_IWUSR)
