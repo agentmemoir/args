@@ -21,21 +21,28 @@ _HOST = re.compile(
 )
 _HOST_AND_PORT = re.compile(r"[\w.-]+:\d+")
 
+# A token starts here: no letter or digit stands before it, except as the end of an
+# escape: a backslash and one character, a JSON code point, or ``%`` and two digits.
+_START = (
+    r"(?:(?<![A-Za-z0-9])|(?<=\\[A-Za-z0-9])|(?<=\\u[0-9A-Fa-f]{4})"
+    r"|(?<=%[0-9A-Fa-f]{2}))"
+)
+
 _SHAPES = re.compile(
     r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
     r"|A[KS]IA[0-9A-Z]{16}"
-    r"|(?<![A-Za-z0-9])sk-(?:[A-Za-z0-9]{20,}|[a-z]{2,10}-[A-Za-z0-9_-]{20,})"
+    rf"|{_START}sk-(?:[A-Za-z0-9]{{20,}}|[a-z]{{2,10}}-[A-Za-z0-9_-]{{20,}})"
     r"|glpat-[A-Za-z0-9_-]{20,}"
     r"|(?:xox[a-z]|xapp)-[A-Za-z0-9-]{10,}"
     r"|AIza[A-Za-z0-9_-]{35}"
     r"|npm_[A-Za-z0-9]{30,}"
-    r"|(?<![A-Za-z0-9])(?:hf_[A-Za-z0-9]{30,}|[rs]k_live_[A-Za-z0-9]{10,})"
+    rf"|{_START}(?:hf_[A-Za-z0-9]{{30,}}|[rs]k_live_[A-Za-z0-9]{{10,}})"
     r"|dckr_pat_[A-Za-z0-9_-]{20,}"
     # A JSON web token, with any number of its parts.
-    r"|(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)*"
-    r"|(?i:\bauthorization[\"']?\s{0,8}[:=]\s{0,8}[\"']?"
+    rf"|{_START}eyJ[A-Za-z0-9_-]{{10,}}(?:\.[A-Za-z0-9_-]+)*"
+    r"|(?i:" + _START + r"authorization[\"']?\s{0,8}[:=]\s{0,8}[\"']?"
     r"(?:basic|bearer|digest|token)\s{1,8}[^\s\"']{8,})"
-    r"|(?i:\bbearer\s{1,8}[A-Za-z0-9._~+/-]{20,}={0,2})"
+    rf"|(?i:{_START}bearer\s{{1,8}}[A-Za-z0-9._~+/-]{{20,}}={{0,2}})"
     # The whole key block when its end marker is there, else the header alone.
     r"|-----BEGIN [A-Z ]{0,40}PRIVATE KEY(?: BLOCK)?-----"
     r"(?:(?:(?!-----)[\s\S])*-----END [A-Z ]{0,40}PRIVATE KEY(?: BLOCK)?-----)?"
@@ -43,8 +50,10 @@ _SHAPES = re.compile(
 
 # A long run of token characters is judged by how it is built. Random text changes
 # between upper case, lower case and digits at most places and holds few lower-case
-# words; a path or a code name does the opposite. A hexadecimal id is left out of the
-# judgement, because a git object id or a UUID is public text of the same shape.
+# words; a path or a code name does the opposite. An unbroken run with a digit and a
+# letter past ``f`` is random too, unless it is a camel-case name, which is mostly
+# words. A hexadecimal id is left out of the judgement, because a git object id or a
+# UUID is public text of the same shape.
 _RUN = re.compile(r"[A-Za-z0-9+/_-]{32,}={0,2}")
 _HEX_ID = re.compile(
     r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}|[0-9A-Fa-f]{12,}"
@@ -55,6 +64,7 @@ _WORD = re.compile(r"[a-z]{4,}")
 _MIN_RUN = 32
 _MIN_CHANGES = 0.34
 _MAX_IN_WORDS = 0.3
+_MIN_IN_NAME = 0.5
 
 
 def _without_userinfo(match: re.Match[str]) -> str:
@@ -76,15 +86,29 @@ def redact_userinfo(text: str) -> str:
     return _URL_REST.sub(_without_userinfo, text)
 
 
-def _without_mixed_run(match: re.Match[str]) -> str:
+def _in_words(run: str) -> int:
+    return sum(map(len, _WORD.findall(run)))
+
+
+def _is_random(unbroken: str) -> bool:
+    if len(unbroken) < _MIN_RUN or not re.search("[0-9]", unbroken):
+        return False
+    if re.search("[A-Z]", unbroken) and re.search("[a-z]", unbroken):
+        return _in_words(unbroken) < _MIN_IN_NAME * len(unbroken)
+    return re.search("[G-Zg-z]", unbroken) is not None
+
+
+def _without_random_run(match: re.Match[str]) -> str:
     run = _HEX_ID.sub("", match[0].rstrip("="))
+    if any(map(_is_random, _SEPARATORS.split(run))):
+        return REDACTION
     if len(run) < _MIN_RUN or not all(
         re.search(k, run) for k in ("[A-Z]", "[a-z]", "[0-9]")
     ):
         return match[0]
     signs = _SEPARATORS.sub("", run)
     changes = len(_ONE_KIND.findall(signs)) - 1
-    in_words = sum(map(len, _WORD.findall(run)))
+    in_words = _in_words(run)
     if changes < _MIN_CHANGES * len(signs) or in_words > _MAX_IN_WORDS * len(signs):
         return match[0]
     return REDACTION
@@ -96,7 +120,7 @@ def redact_secrets(text: str) -> str:
     It never refuses text and cannot fail, so a caller can always send the result. The
     result does not change when it is redacted again.
     """
-    return _RUN.sub(_without_mixed_run, _SHAPES.sub(REDACTION, redact_userinfo(text)))
+    return _RUN.sub(_without_random_run, _SHAPES.sub(REDACTION, redact_userinfo(text)))
 
 
 if __name__ == "__main__":

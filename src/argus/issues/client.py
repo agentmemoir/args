@@ -232,15 +232,16 @@ class IssueClient:
                 raise IssuesUnavailable(
                     "writeback_payload", "report must be UTF-8"
                 ) from exc
-            digest = hashlib.sha256(raw).hexdigest()
-            if digest != expected_sha256:
+            if hashlib.sha256(raw).hexdigest() != expected_sha256:
                 raise IssuesUnavailable(
                     "writeback_payload", "report payload changed after validation"
                 )
-            # Only the posted text passes the scan. The digest stays that of the
-            # validated file, so a retry builds the same payload and finds it.
+            # The marker names the posted text, not the file. The scan gives the same
+            # text each time, so a retry builds the same payload and finds it.
+            posted = redact_secrets(body)
+            digest = hashlib.sha256(posted.encode()).hexdigest()
             marker = f"<!-- argus-issue-report:issue={number}:sha256={digest} -->"
-            payload = f"{redact_secrets(body)}\n\n{marker}"
+            payload = f"{posted}\n\n{marker}"
             if self.comments(number).holds(lambda body: body == payload):
                 return
             with tempfile.TemporaryDirectory(prefix="argus-issue-report-") as directory:

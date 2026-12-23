@@ -38,6 +38,8 @@ TOKENS = {
     "cloud key id": "AKIA" + "Z" * 16,
     "cloud secret key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + "EXAMPLEKEY",
     "mixed value": "Zx8Qp2Lm7Rt4Vn9Ks3Wd6Yh1" + "Bf5Gj0Tc8Xa2",
+    "lower-case value": "q7w2n9x4" * 4,
+    "upper-case value": "Q7W2N9X4" * 5,
     "key block": "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIE\nabc=\n"
     "-----END RSA " + "PRIVATE KEY-----",
     "key header": "-----BEGIN " + "PRIVATE KEY-----",
@@ -52,6 +54,12 @@ PLAIN = (
     "tests/test_redact.py::test_each_token_shape_is_replaced",
     "test_the_recorded_count_is_read_as_digits_only",
     "IssueReservationStoreFactoryBuilderV2",
+    "HTTP2ServerConnectionPoolManagerV2",
+    "123E4567-E89B-12D3-A456-426614174000",
+    "v1.4.0-12-g2c3046a94b5c95c1693b3d68a42b44db66644978",
+    "release-notes-for-2026-12-23-and-the-next-one-after-it",
+    "tests/fixtures/phase-100490-20261223/run2/output-of-step-14.txt",
+    "a%20task-abcdefghijklmnopqrstuv",
     "ARGUS_MERGE_CHECK_MAX_ATTEMPTS_PER_TICK_V2",
     "https://github.com/Owner/Repo/commit/2c3046a94b5c95c1693b3d68a42b44db66644978",
     "https://github.com/Owner/Repo/blob/main/docs/A1-guide.md#the-2nd-step",
@@ -72,6 +80,18 @@ PLAIN = (
 @pytest.mark.parametrize("token", TOKENS.values(), ids=TOKENS.keys())
 def test_each_token_shape_is_replaced(token: str) -> None:
     assert redact_secrets(f"before {token} after") == f"before {REDACTION} after"
+
+
+@pytest.mark.parametrize(
+    "before", ["\\n", "\\t", "\\u" + "003d", "%3D", "%0a", "=", "_"]
+)
+@pytest.mark.parametrize(
+    "name",
+    ["model provider short", "model provider", "model hub", "payment key"]
+    + ["restricted payment key", "json web token", "bearer value", "basic header"],
+)
+def test_a_token_after_an_escape_is_replaced(before: str, name: str) -> None:
+    assert redact_secrets(f"a{before}{TOKENS[name]}") == f"a{before}{REDACTION}"
 
 
 @pytest.mark.parametrize("text", PLAIN)

@@ -204,10 +204,13 @@ def test_a_token_in_a_report_is_replaced_and_the_retry_finds_the_comment(
     repo: Path,
 ) -> None:
     token = "gh" + "p_" + "A1b2" * 9
-    digest = _post_report(repo, f"The log shows {token}.\n")
+    file_digest = _post_report(repo, f"The log shows {token}.\n")
     _post_report(repo, f"The log shows {token}.\n")
+    text = "The log shows [redacted].\n"
+    digest = hashlib.sha256(text.encode()).hexdigest()
     marker = f"<!-- argus-issue-report:issue={NUMBER}:sha256={digest} -->"
-    assert _posted(repo) == [f"The log shows [redacted].\n\n\n{marker}"]
+    assert _posted(repo) == [f"{text}\n\n{marker}"]
+    assert file_digest != digest
 
 
 @pytest.mark.parametrize(("count", "size"), [(150, 200), (1101, 20), (260, 65536)])
