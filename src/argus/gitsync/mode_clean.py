@@ -138,7 +138,9 @@ def mode_clean(root: str | Path, phase: int | str | None = None) -> dict[str, An
         for number in _run_phase_numbers(root):
             try:
                 pathspec = _phase_run_pathspec(number, root)
-            except ConfigError:
+            except ConfigError as exc:
+                if isinstance(exc.__cause__, (OSError, UnicodeDecodeError)):
+                    raise  # git itself failed: skipping every phase would hide it
                 # A run directory whose phase file is gone cannot be scoped to a
                 # pathspec, so this sweep cannot land it. Skipping it keeps one
                 # stale directory from stopping the sweep for every other phase,

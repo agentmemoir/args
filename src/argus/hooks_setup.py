@@ -66,9 +66,8 @@ def hooks_folder(repo: Path) -> Path | None:
     """The folder git reads hooks from for this checkout, honouring core.hooksPath.
 
     Raises:
-        ConfigError: The configured git command is not found.
-        OSError: The configured git command cannot run.
-        UnicodeDecodeError: git names a folder that is not UTF-8.
+        ConfigError: The configured git cannot run, or names a folder that is not
+            UTF-8. The cause tells the two apart.
     """
     rc, out, _ = git(repo, "rev-parse", "--git-path", "hooks")
     if rc != 0 or not out:
@@ -132,17 +131,17 @@ def ensure_hooks(
         )
     try:
         hooks = hooks_folder(repo)
-    except (ConfigError, OSError) as exc:
+    except ConfigError as exc:
+        if isinstance(exc.__cause__, UnicodeDecodeError):
+            return 1, (
+                "Needs You. git names a hooks folder that is not UTF-8, so Argus did "
+                f"not run the hook install command: {exc.__cause__}. Action: set "
+                f"core.hooksPath to a UTF-8 path, then run --check again. {CHECK}."
+            )
         return 1, (
             "Needs You. Argus cannot run the configured git to find the hooks folder "
             f"({exc}). Action: set commands.git to a working git, then run --check "
             f"again. {CHECK}."
-        )
-    except UnicodeDecodeError as exc:
-        return 1, (
-            "Needs You. git names a hooks folder that is not UTF-8, so Argus did not "
-            f"run the hook install command: {exc}. Action: set core.hooksPath to a "
-            f"UTF-8 path, then run --check again. {CHECK}."
         )
     if hooks is None:
         return 1, (
