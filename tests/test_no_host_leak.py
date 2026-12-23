@@ -28,8 +28,12 @@ from __future__ import annotations
 import contextlib
 import os
 import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 #: The repository root, from this file: tests/ -> the root.
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,15 +153,18 @@ def _walk_tree() -> list[Path]:
         Absolute paths, with the skip directories and the allowlist removed.
     """
     found: list[Path] = []
-    for path in ROOT.rglob("*"):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(ROOT)
-        if set(relative.parts) & SKIP_DIRS:
-            continue
-        if relative in ALLOWLIST:
-            continue
-        found.append(path)
+    for folder, dirs, names in os.walk(ROOT):
+        # Pruned before the walk enters them: a self-test folder under src/target
+        # can be removed while the walk runs.
+        dirs[:] = [name for name in dirs if name not in SKIP_DIRS]
+        for name in names:
+            path = Path(folder, name)
+            if not path.is_file():
+                continue
+            relative = path.relative_to(ROOT)
+            if relative in ALLOWLIST:
+                continue
+            found.append(path)
     return found
 
 
@@ -256,3 +263,28 @@ class TestNoHostLeak:
             text = (ROOT / path).read_text()
             for marker in markers:
                 assert marker in text, f"{path} no longer declares {marker!r}"
+
+
+def test_the_fallback_walk_never_enters_the_build_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fallback walk never reaches a self-test folder under src/target."""
+    build_tree = tmp_path / "src" / "target"
+    gone = build_tree / "argus-selftest-race"
+    (gone / "deep").mkdir(parents=True)
+    (gone / "deep" / "seed.txt").write_text("ok", encoding="utf-8")
+    (tmp_path / "keep.md").write_text("ok", encoding="utf-8")
+    real_is_file = Path.is_file
+    reached: list[Path] = []
+
+    def removing_is_file(self: Path) -> bool:
+        if self.is_relative_to(build_tree):
+            reached.append(self)
+        if self == gone and gone.exists():
+            shutil.rmtree(gone)
+        return real_is_file(self)
+
+    monkeypatch.setattr(Path, "is_file", removing_is_file)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    assert _walk_tree() == [tmp_path / "keep.md"]
+    assert reached == []
