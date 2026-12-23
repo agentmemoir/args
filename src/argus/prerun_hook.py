@@ -14,7 +14,9 @@ real here. A ``pre_run`` hook must therefore be read-only.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
+import signal
 import subprocess
 import sys
 import tomllib
@@ -108,27 +110,36 @@ def main(argv: list[str] | None = None) -> int:
         "GLIDE_STATE": "starting",
     }
     try:
-        result = subprocess.run(  # noqa: S603 - argument list, never a shell string
+        # Its own session puts what the hook starts in one process group, which
+        # stops at the deadline or an interrupt.
+        with subprocess.Popen(  # noqa: S603 - argument list, never a shell string
             list(command),
             cwd=Path.cwd(),
             env=env,
-            capture_output=True,
-            text=True,
             stdin=subprocess.DEVNULL,
-            timeout=HOOK_TIMEOUT_S,
-            check=False,
-        )
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            start_new_session=True,
+        ) as proc:
+            try:
+                _, stderr = proc.communicate(timeout=HOOK_TIMEOUT_S)
+            except BaseException:
+                # macOS answers EPERM for a group that has already exited.
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                raise
     except subprocess.TimeoutExpired:
         print(refusal(f"exceeded its {HOOK_TIMEOUT_S:.0f} second deadline"))
         return 1
     except OSError as exc:
         print(refusal(f"could not start: {exc.strerror or exc}"))
         return 1
-    if result.returncode != 0:
-        stderr = result.stderr or ""
+    if proc.returncode != 0:
         lines = [line for line in stderr.splitlines() if line.strip()]
         first = lines[0].strip() if lines else "no message on stderr"
-        print(refusal(f"exit {result.returncode}: {first}"))
+        print(refusal(f"exit {proc.returncode}: {first}"))
         return 1
     print(f"{POINT} hook: accepted (exit 0)")
     return 0

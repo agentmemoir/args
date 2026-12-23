@@ -21,6 +21,7 @@ import contextlib
 import io
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -162,25 +163,32 @@ def ensure_hooks(
     kept = f"backup {backup}" if backup else "no earlier hooks folder to back up"
     try:
         # Its output is not used: reading it would wait for a child that keeps the
-        # pipe open, and fail on text that is not UTF-8.
-        done = subprocess.run(  # noqa: S603 - the argument list from configuration
+        # pipe open, and fail on text that is not UTF-8. Its own session puts what
+        # it starts in one process group, which stops at the limit or an interrupt.
+        with subprocess.Popen(  # noqa: S603 - the argument list from configuration
             install,
             cwd=repo,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=INSTALL_TIMEOUT_S,
-            check=False,
-        )
+            start_new_session=True,
+        ) as proc:
+            try:
+                proc.wait(timeout=INSTALL_TIMEOUT_S)
+            except BaseException:
+                # macOS answers EPERM for a group that has already exited.
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                raise
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 1, (
             "Needs You. The hook install command could not run or did not finish: "
             f"{exc}; {kept}. Action: run it by hand to see why, then run --check "
             f"again. {CHECK}."
         )
-    if done.returncode != 0:
+    if proc.returncode != 0:
         return 1, (
-            f"Needs You. The hook install command exited {done.returncode}: "
+            f"Needs You. The hook install command exited {proc.returncode}: "
             f"{' '.join(install)}; {kept}. Action: run it by hand to see why, then "
             f"run --check again. {CHECK}."
         )
