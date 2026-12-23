@@ -7,6 +7,10 @@
 # One line per configured value: the shell variable, its value, and whether a
 # flag or the file supplied it. Every schema key has a line, and an optional key
 # the file omitted says so rather than reading as a healthy default.
+
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 check_config_value() {
   local var="$1" value="" source
   case "$var" in
@@ -59,7 +63,7 @@ check() {
     echo "flock: absent (the crontab line leaves it out; the driver lock does not need it)"
   fi
   if command -v "$CMD_HERMES" >/dev/null 2>&1 \
-      && "$CMD_HERMES" -p "$PROFILE" send --list >/dev/null 2>&1; then
+      && lockfree "$CMD_HERMES" -p "$PROFILE" send --list >/dev/null 2>&1; then
     echo "profile '$PROFILE': usable for send"
   elif [ "${NOTIFY_DISABLED:-0}" = 1 ] || [ -z "$PROFILE" ]; then
     echo "profile: notifications off"

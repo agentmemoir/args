@@ -28,6 +28,9 @@
 # runner.py copies the pane size into each harness pty, and tmux sends SIGWINCH
 # when that pane is resized.
 
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 # The two window names. A window whose command exits closes that window, so the
 # phase window disappearing is the completion signal.
 : "${TMUX_IDLE_WINDOW:=idle}"
@@ -41,7 +44,7 @@
 # `flock -n <lock> <cmd>` opens the lock file on the lowest free descriptor and the
 # tick inherits it. Fd 8 is the checkout lock a phase holds for its run (issue 199),
 # so a tmux server started from the phase process cannot keep it.
-tmux_lockfree() { "$CMD_TMUX" "$@" 3>&- 8>&- 9>&-; }
+tmux_lockfree() { lockfree "$CMD_TMUX" "$@"; }
 TMUX_BIN=tmux_lockfree
 
 tmux_session_exists() {

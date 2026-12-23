@@ -4,16 +4,22 @@
 
 Every tick and every command that changes run state takes the driver lock. The
 tests hide `flock` from the shell, because a host without it is where a lock
-built from files let several processes through (issues 436 and 439).
+built from files let several processes through (issues 436 and 439). A program
+the driver starts must not keep that lock after the driver is gone (issue 445).
 """
 
 from __future__ import annotations
 
+import contextlib
 import fcntl
 import os
+import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 
@@ -69,7 +75,42 @@ drive
 """
 
 
-def _run(script: str, run_dir: Path) -> subprocess.CompletedProcess[str]:
+# What a git or hermes call can leave behind: `git maintenance run --auto
+# --detach`, a credential cache daemon, a hook's child. The stub stands in for both
+# programs and records its child, so the test can stop it.
+LEAVES_A_CHILD = """\
+#!/bin/sh
+sleep 60 >/dev/null 2>&1 </dev/null &
+echo $! >>"$0.children"
+"""
+
+# A tick holds the driver lock, and here the cron and checkout descriptors too,
+# while it calls git or hermes through the driver's own functions.
+LEAVING_TICK = r"""
+set -euo pipefail
+source "$1/lib-driver-notify.sh"
+source "$1/lib-driver-repair.sh"
+CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere
+LOG="$RUN_DIR/driver.log"
+exec 3>"$RUN_DIR/cron.lock" 8>"$RUN_DIR/checkout.lock"
+driver_flock 3; driver_flock 8
+driver_lock_take
+"""
+
+CLEAR_HALT = r"""
+source "$1/lib-driver-halt-record.sh"
+HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stall"; HALT_RECORD="$RUN_DIR/halted.json"
+clear_halt_cmd
+"""
+
+# One command word that runs git or hermes, and what must stand before it.
+CALL = re.compile(
+    r'("\$CMD_GIT"|\$\{CMD_GIT:-git\}|"\$CMD_HERMES"|(?<![\w$./{:-])git) -'
+)
+CLOSED = re.compile(r"(?<![\w-])lockfree (g?timeout \d+ )?$")
+
+
+def _run(script: str, run_dir: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             "bash",
@@ -79,6 +120,7 @@ def _run(script: str, run_dir: Path) -> subprocess.CompletedProcess[str]:
             str(DRIVER),
             str(run_dir),
             sys.executable,
+            *args,
         ],
         capture_output=True,
         text=True,
@@ -125,3 +167,76 @@ def test_a_tick_that_finds_the_lock_held_says_so_and_fails(tmp_path: Path) -> No
         "another driver instance holds the lock; skip",
         "heartbeat",
     ]
+
+
+def _is_free(lock: Path) -> bool:
+    """True when a new open file description can take the lock right now."""
+    with lock.open(encoding="utf-8") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+    return True
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "driver_checkout_lock || :",
+        "repair_remote_head feature/x",
+        "repair_worktree_add key feature/x",
+        "send_one target notice",
+    ],
+)
+def test_a_child_left_by_a_git_or_hermes_call_keeps_no_lock(
+    tmp_path: Path, exec_dir: Path, call: str
+) -> None:
+    stub = exec_dir / "stub"
+    stub.write_text(LEAVES_A_CHILD, encoding="utf-8")
+    stub.chmod(0o700)
+    children = exec_dir / "stub.children"
+    try:
+        tick = _run(LEAVING_TICK + call, tmp_path, str(stub))
+        assert tick.returncode == 0, (tick.stdout, tick.stderr)
+        assert children.read_text().split(), "no child was left, so nothing is proved"
+
+        again = _run("driver_lock_take\n", tmp_path)
+
+        assert again.returncode == 0, (again.stdout, again.stderr)
+        assert _is_free(tmp_path / "cron.lock")
+        assert _is_free(tmp_path / "checkout.lock")
+    finally:
+        for pid in children.read_text().split() if children.exists() else []:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(int(pid), signal.SIGKILL)
+
+
+def test_every_git_and_hermes_call_of_the_driver_closes_the_locks() -> None:
+    open_calls = [
+        f"{path.name}:{number}: {line.strip()}"
+        for path in sorted(DRIVER.glob("*.sh"))
+        if "selftest" not in path.name
+        for number, line in enumerate(path.read_text("utf-8").splitlines(), 1)
+        for call in CALL.finditer(line)
+        if not line.lstrip().startswith("#") and not CLOSED.search(line[: call.start()])
+    ]
+    assert open_calls == []
+
+
+def test_clear_halt_changes_nothing_while_another_process_holds_the_lock(
+    tmp_path: Path,
+) -> None:
+    halted = tmp_path / "halted"
+    halted.write_text("stopped\n", encoding="utf-8")
+    with (tmp_path / "driver.lock").open("w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        refused = _run(CLEAR_HALT, tmp_path)
+
+    assert refused.returncode == 1, (refused.stdout, refused.stderr)
+    assert "holds the lock" in refused.stderr
+    assert halted.exists()
+
+    cleared = _run(CLEAR_HALT, tmp_path)
+
+    assert cleared.returncode == 0, cleared.stderr
+    assert not halted.exists()

@@ -9,9 +9,12 @@
 # callers cannot drift apart.
 
 # The driver lock is an exclusive flock on $LOCK, on descriptor 9, on every host.
-# A tick and every command that changes run state take it, so they exclude each
-# other. The kernel releases it when its last descriptor closes, so a tick killed
-# outright leaves nothing to take over.
+# A tick, --resume, abandon and --clear-halt change run state only while they hold
+# it, so they exclude each other; --stop and --release wait for it briefly and then
+# go on. The kernel releases it when its last descriptor closes, so a killed tick
+# leaves no stale lock. git, hermes and tmux run without it (lockfree), so what
+# they leave behind holds nothing. Any other command a killed tick was waiting for
+# keeps the lock until that command ends.
 
 # Give the driver lock back.
 driver_lock_drop() {

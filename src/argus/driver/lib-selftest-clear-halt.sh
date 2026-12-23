@@ -44,7 +44,9 @@ selftest_case_clear_halt() {
     echo "FAIL: a phase with no run state was refused instead of repaired"; fail=1
   fi
 
-  # clear-halt still removes a never-started record by name.
+  # clear-halt still removes a never-started record by name. The ticks here run in
+  # this shell, which still holds their driver lock until it is dropped.
+  driver_lock_drop
   rm -f "$HALT"
   selftest_resume_record "$phase" "$rel" "$run_dir" "" 1
   out="$(clear_halt_cmd)"
@@ -69,6 +71,7 @@ selftest_case_clear_halt() {
   fi
 
   # A phase with a run result is resumable, so the record stays.
+  driver_lock_drop
   printf '{"phase": "%s", "state": "blocked"}\n' "$phase" >"$run_dir/run.json"
   selftest_resume_record "$phase" "$rel" "$run_dir" blocked 1
   out="$(clear_halt_cmd)"

@@ -20,6 +20,9 @@
 #
 # The state file holds one line: `<issue> <attempts> <next retry epoch> <notified>`.
 
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 LAUNCHFAULT_FILE_NAME=launch-fault
 LAUNCHFAULT_PREFIX="launch fault:"
 
@@ -144,7 +147,7 @@ issue_stop_save() {   # <issue>
   local out="$RUN_DIR/stop-save-$1.json" fields
   STOP_SAVE_STATE="" STOP_SAVE_REASON=""
   [ "${work_kind:-phase}" = issue ] || return 0
-  case "$(${CMD_GIT:-git} -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)" in
+  case "$(lockfree ${CMD_GIT:-git} -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)" in
     "issue/$1-"*) ;;
     *) return 0 ;;
   esac

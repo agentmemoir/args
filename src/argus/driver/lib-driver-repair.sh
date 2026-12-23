@@ -12,6 +12,9 @@
 # branch only (never force) and removes the worktree when it ends. A worktree
 # that a crash left behind is removed on the next tick.
 
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 # The open pull requests of `issues` work, in the pending-review shape. Only
 # branches that an issue run folder records are read (gitsync/repair_cli.py).
 # "held" lists the issues whose read failed and that still have attempts left: the
@@ -43,10 +46,10 @@ repair_worktree() { printf '%s/repair-worktree-%s' "$RUN_DIR" "$1"; }
 # then the only remote. Empty when several remotes give no answer.
 repair_remote() {
   local up names count
-  if up="$("$CMD_GIT" -C "$1" rev-parse -q --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)"; then
+  if up="$(lockfree "$CMD_GIT" -C "$1" rev-parse -q --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)"; then
     printf '%s\n' "${up%%/*}"; return 0
   fi
-  names="$("$CMD_GIT" -C "$1" remote 2>/dev/null || true)"
+  names="$(lockfree "$CMD_GIT" -C "$1" remote 2>/dev/null || true)"
   if printf '%s\n' "$names" | grep -qx origin; then printf 'origin\n'; return 0; fi
   count="$(printf '%s\n' "$names" | grep -c . || true)"
   if [ "$count" = 1 ]; then printf '%s\n' "$names"; fi
@@ -57,7 +60,7 @@ repair_remote() {
 # not the local tracking refs, so a clone whose fetch refspec leaves them behind does
 # not see a pushed commit as unpushed. No answer counts as not pushed, so the work is kept.
 repair_pushed() {
-  "$CMD_GIT" -C "$1" ls-remote "$(repair_remote "$1")" 2>/dev/null \
+  lockfree "$CMD_GIT" -C "$1" ls-remote "$(repair_remote "$1")" 2>/dev/null \
     | S="$2" awk 'index($2, "refs/heads/") == 1 && $1 == ENVIRON["S"] { found = 1 } END { exit !found }'
 }
 
@@ -71,24 +74,24 @@ repair_pushed() {
 repair_worktree_remove() {
   local wt="$1" saves="${2:-agent}" key ref tip tree
   key="${wt##*/repair-worktree-}"
-  tip="$("$CMD_GIT" -C "$wt" rev-parse -q --verify HEAD 2>/dev/null || true)"
-  if [ "$saves" = agent ] && [ -n "$tip" ] && [ -n "$("$CMD_GIT" -C "$wt" status --porcelain 2>/dev/null | head -1)" ]; then
+  tip="$(lockfree "$CMD_GIT" -C "$wt" rev-parse -q --verify HEAD 2>/dev/null || true)"
+  if [ "$saves" = agent ] && [ -n "$tip" ] && [ -n "$(lockfree "$CMD_GIT" -C "$wt" status --porcelain 2>/dev/null | head -1)" ]; then
     # Plumbing only: no hook runs, and a missing Git identity cannot refuse it.
-    tip="$("$CMD_GIT" -C "$wt" add -A >/dev/null 2>&1 \
-      && tree="$("$CMD_GIT" -C "$wt" write-tree)" \
-      && "$CMD_GIT" -C "$wt" -c user.name=argus -c user.email=argus@localhost \
+    tip="$(lockfree "$CMD_GIT" -C "$wt" add -A >/dev/null 2>&1 \
+      && tree="$(lockfree "$CMD_GIT" -C "$wt" write-tree)" \
+      && lockfree "$CMD_GIT" -C "$wt" -c user.name=argus -c user.email=argus@localhost \
         commit-tree "$tree" -p "$tip" -m "argus: repair $key edits that were not committed")" \
       || tip=""
     [ -n "$tip" ] || { notify "Repair $key: Argus could not save the edits in $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
   fi
   if [ -n "$tip" ] && ! repair_pushed "$wt" "$tip"; then
     ref="refs/argus/repair-backup/$key-$(date +%s)"
-    "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" \
+    lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" \
       || { notify "Repair $key: Argus could not save the work in $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
     notify "Repair $key: work that was not pushed is saved as $ref (commit ${tip:0:12}). Inspect it with 'git log $ref', and delete the ref when you no longer need it."
   fi
-  "$CMD_GIT" -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
-  "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
+  lockfree "$CMD_GIT" -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
+  lockfree "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
 }
 
 # A tick runs this step only while the phase window is free, so no repair session
@@ -111,10 +114,10 @@ repair_worktree_add() {
   local key="$1" branch="$2" wt top remote
   wt="$(repair_worktree "$key")"
   remote="$(repair_remote "$REPO")"
-  "$CMD_GIT" -C "$REPO" fetch --quiet "$remote" \
+  lockfree "$CMD_GIT" -C "$REPO" fetch --quiet "$remote" \
     "+refs/heads/$branch:refs/remotes/$remote/$branch" >/dev/null 2>&1 \
     || { log "repair $key: could not fetch $branch; the next tick retries"; return 1; }
-  "$CMD_GIT" -C "$REPO" worktree add --quiet --detach "$wt" "$remote/$branch" >/dev/null 2>&1 \
+  lockfree "$CMD_GIT" -C "$REPO" worktree add --quiet --detach "$wt" "$remote/$branch" >/dev/null 2>&1 \
     || { log "repair $key: could not add a worktree for $branch; the next tick retries"; return 1; }
   case "$WF" in
     "$REPO"/*)
@@ -124,11 +127,11 @@ repair_worktree_add() {
         # A rule such as `private/` matches the folder but not a link of that
         # name. When the checkout ignores the folder, the link is ignored too,
         # through the shared info/exclude, which Git never commits.
-        if ! "$CMD_GIT" -C "$wt" check-ignore -q "$top" \
-            && "$CMD_GIT" -C "$REPO" check-ignore -q "$top"; then
-          printf '/%s\n' "$top" >>"$("$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute --git-path info/exclude)"
+        if ! lockfree "$CMD_GIT" -C "$wt" check-ignore -q "$top" \
+            && lockfree "$CMD_GIT" -C "$REPO" check-ignore -q "$top"; then
+          printf '/%s\n' "$top" >>"$(lockfree "$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute --git-path info/exclude)"
         fi
-        if ! "$CMD_GIT" -C "$wt" check-ignore -q "$top"; then
+        if ! lockfree "$CMD_GIT" -C "$wt" check-ignore -q "$top"; then
           notify "Repair $key did not start: Git does not ignore '$top' in the checkout, so its link could be committed."
           rm -f "$wt/$top"
           repair_worktree_remove "$wt"
@@ -197,7 +200,7 @@ repair_launch() {
 
 # The head commit of one branch, as the remote reports it. Empty when it cannot answer.
 repair_remote_head() {
-  "$CMD_GIT" -C "$REPO" ls-remote "$(repair_remote "$REPO")" "refs/heads/$1" 2>/dev/null \
+  lockfree "$CMD_GIT" -C "$REPO" ls-remote "$(repair_remote "$REPO")" "refs/heads/$1" 2>/dev/null \
     | R="refs/heads/$1" awk '$2 == ENVIRON["R"] { print $1; exit }'
 }
 
@@ -366,7 +369,7 @@ run_repair_session() {
   local folder before_file after
   wt="$(repair_worktree "$key")"
   # The head the launch was made on: the branch as the launch fetched it.
-  head="$("$CMD_GIT" -C "$REPO" rev-parse -q --verify "refs/remotes/$(repair_remote "$REPO")/$branch" 2>/dev/null || true)"
+  head="$(lockfree "$CMD_GIT" -C "$REPO" rev-parse -q --verify "refs/remotes/$(repair_remote "$REPO")/$branch" 2>/dev/null || true)"
   trap 'rm -f "$PIDFILE"; exit 130' HUP INT TERM
   printf '%s\n' "$$" >"$PIDFILE"
   tmux_set_title "repair $key running"
@@ -375,7 +378,7 @@ run_repair_session() {
   else
     # The start of the round, before the agent launches (belief 10): the branch is
     # brought up to its base first, so the agent never starts on a stale branch.
-    start="$("$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"
+    start="$(lockfree "$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"
     base_sync_repair "$key" "$wt" "$branch"
     if [ "$BASE_SYNC_STATE" = failed ]; then
       base_line="$(head -n 1 "$RUN_DIR/repair-$key.base" 2>/dev/null || true)"
@@ -400,7 +403,7 @@ run_repair_session() {
         BUN_TMPDIR="$RUN_DIR/stage-tmp" "$CMD_GLIDE" run --pipeline "$REPAIR_PIPELINE" \
         "${fresh_args[@]+"${fresh_args[@]}"}" \
         --input "repair_id=$key" --input "repair_task=$BASE_SYNC_NOTE$task" || rc=$?
-      after="$("$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"
+      after="$(lockfree "$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"
       if [ "$rc" -ne 0 ] && repair_proven_refusal "$folder" "$before_file"; then
         # glide's startup failed and the run folder shows no stage started: no agent ran.
         repair_refuse "$key" "$head" "glide refused its startup with rc=$rc before any stage"
@@ -413,7 +416,7 @@ run_repair_session() {
         else
           log "repair $key: the round pushed its commit ${after:0:7} to $branch; the next tick reads the new checks"
         fi
-      elif "$CMD_GIT" -C "$wt" push --quiet "$(repair_remote "$REPO")" "HEAD:refs/heads/$branch" >/dev/null 2>&1; then
+      elif lockfree "$CMD_GIT" -C "$wt" push --quiet "$(repair_remote "$REPO")" "HEAD:refs/heads/$branch" >/dev/null 2>&1; then
         log "repair $key: pushed to $branch; the next tick reads the new checks"
       else
         log "repair $key: could not push to $branch (rc=$?)"
