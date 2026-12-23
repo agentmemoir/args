@@ -25,6 +25,7 @@ if not __package__:
         _bootstrap as _bootstrap,  # noqa: F401 - register the source package
     )
 from argus import conventions
+from argus.board.git import isolate_self_test_git
 from argus.board.reservations import (
     ReservationConflict,
     ReservationCooldown,
@@ -316,6 +317,7 @@ def _self_test_group_claim(checks: list[dict[str, Any]]) -> None:
 
 def self_test() -> int:
     """Exercise the request rules and the atomic group claim; needs no network."""
+    isolate_self_test_git()
     checks: list[dict[str, Any]] = []
     _self_test_missing_declaration(checks)
     _self_test_already_completed(checks)
