@@ -28,8 +28,8 @@ driver_lock_take() {
   driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
 }
 
-# Take the driver lock, waiting briefly for a tick that is finishing. The wait is
-# bounded, and the caller proceeds without the lock when it is not won: a stop
+# Take the driver lock, waiting briefly for a tick that is finishing. Fails when the
+# lock is not won in that time. A stop and a release then go on without it: a stop
 # must still write its halt marker, and a release must still return the group.
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"
