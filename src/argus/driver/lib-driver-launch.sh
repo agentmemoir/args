@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Build the launch environment and open the phase window.
-#
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # One NAME=value pair for the launch string. tmux runs that string with sh -c,
 # so each value is quoted for the shell instead of wrapped in single quotes.
 _drive_env_pair() {   # <name> <value>
@@ -67,7 +70,7 @@ _drive_launch() {
   tmux_set_title "${work_kind:-phase} $number starting"
   9>&- tmux_phase_window_open "$launch" "$RUN_DIR/session-$number.log" \
     || { notify "${work_kind:-phase} $number failed to launch in tmux"; { _DRIVE_RC=1; return 0; }; }
-  printf '%s\n' "$number" >"$CURRENT"
+  run_file_write "$CURRENT" printf '%s\n' "$number"
   # The claim fence was written by the tick, with the claim itself, so a refusal
   # between the two cannot strand the reservation.
   # The array this run covers. Written on every launch, stubbed or not, so a

@@ -5,6 +5,7 @@
 from pathlib import Path
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.board.filecommit import file_transaction
 from argus.board.git import _is_git_repo, assert_public_separate
 from argus.phases.evidence import (
@@ -117,7 +118,7 @@ def _annotate_index_complete(
             return 0, 0
         annotated, applied, skipped = _apply_annotations(text, wanted)
         if applied:
-            path.write_text(annotated)
+            replace_text(path, annotated)
         return applied, skipped
     try:
         rel = path.resolve().relative_to(owner)
@@ -138,7 +139,7 @@ def _annotate_index_complete(
         annotated, applied, skipped = _apply_annotations(text, wanted)
         if not applied:
             return False
-        target.write_text(annotated)
+        replace_text(target, annotated)
         return True
 
     # Defence in depth before the push. The configured public checkout must

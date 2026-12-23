@@ -4,6 +4,10 @@
 #
 # Choose a phase for this tick and act on the selector's answer.
 #
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 _drive_choose_selection() {
   # The group this tick belongs to is the one this selection carries. It is read
   # here rather than remembered, and it is cleared first so that a stub that
@@ -99,7 +103,7 @@ _drive_choose_selection() {
           local recover_rc=0
           if [ "${DRIVER_STUB_COORDINATION:-}" = "nofence" ]; then
             # A takeover that reports success but hands back no fence.
-            printf '{"state": "OK"}\n' >"$RUN_DIR/claim-recovery-$wait_phase.json"
+            run_file_write "$RUN_DIR/claim-recovery-$wait_phase.json" printf '{"state": "OK"}\n'
           elif [ -n "${DRIVER_STUB_COORDINATION:-}" ]; then
             # The takeover reply carries the fence the board actually holds for
             # this machine, so the child's gate verifies it exactly as it
@@ -125,30 +129,30 @@ print(record.get("reservation_id", ""), record.get("generation", ""))
 ' "$wait_phase")" || rec_id=""
             rec_gen="${rec_id#* }"; rec_id="${rec_id%% *}"
             if [ -n "$rec_id" ] && [ -n "$rec_gen" ] \
-              && "$PYTHON" "$ARGUS/board/reservations.py" takeover \
+              && run_file_write "$fence_file" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" takeover \
               "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
               --repo-root "$REPO" --phase "$wait_phase" \
               --machine-id "$PHASE_MACHINE_ID" \
               --expected-reservation-id "$rec_id" \
               --expected-generation "$rec_gen" \
-              --confirm >"$fence_file" 2>&1; then
+              --confirm; then
               :
             elif out="$("$PYTHON" "$ARGUS/board/reservations.py" reserve \
                 "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
                 --repo-root "$REPO" --phase "$wait_phase" \
                 --machine-id "$PHASE_MACHINE_ID" --run-id "phase-$wait_phase" \
                 2>/dev/null)"; then
-              printf '%s\n' "$out" >"$fence_file"
+              run_file_write "$fence_file" printf '%s\n' "$out"
             else
-              printf '{"state": "OK"}\n' >"$fence_file"
+              run_file_write "$fence_file" printf '{"state": "OK"}\n'
             fi
-          elif ! "$PYTHON" "$ARGUS/board/reservations.py" takeover \
+          elif ! run_file_write "$RUN_DIR/claim-recovery-$wait_phase.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" takeover \
               "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
               --repo-root "$REPO" --phase "$wait_phase" \
               --machine-id "$PHASE_MACHINE_ID" \
               --expected-reservation-id "$(printf '%s' "$selection" | selection_value reservation_id)" \
               --expected-generation "$(printf '%s' "$selection" | selection_value generation)" \
-              --confirm >"$RUN_DIR/claim-recovery-$wait_phase.json" 2>&1; then
+              --confirm; then
             recover_rc=1
           fi
           if [ "$recover_rc" -eq 0 ]; then
@@ -231,7 +235,7 @@ print(record.get("reservation_id", ""), record.get("generation", ""))
         # the sibling refusals here already do. An absent reason reads without one,
         # the same as it did before the state had a case of its own.
         unavailable_error="$(printf '%s' "$selection" | selection_value error)"
-        printf '%s\n' "$selection" >"$RUN_DIR/coordination-selection.json"
+        run_file_write "$RUN_DIR/coordination-selection.json" printf '%s\n' "$selection"
         if [ -n "$unavailable_error" ]; then
           unavailable_error="$(cap_length "$(flatten_one_line "$unavailable_error")" 500)"
           log "COORDINATION_UNAVAILABLE ($unavailable_error); refusing to launch, nothing reserved (see $RUN_DIR/coordination-selection.json)"

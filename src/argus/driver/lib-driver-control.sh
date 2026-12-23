@@ -12,6 +12,9 @@
 # that runs a second driver command in the same shell is not refused by a lock
 # this process still holds.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 stop() {
   mkdir -p "$RUN_DIR"
   # The halt marker is this machine's own run state and names no board
@@ -19,7 +22,7 @@ stop() {
   # board that cannot answer must all still stop the line. Only the
   # `stopped-claim` hold names a reservation, so only it waits on the board.
   driver_lock_wait || log "stop: the driver lock is held by a running tick; stopping anyway"
-  printf 'stopped by operator at %s\n' "$(ts)" >"$HALT"
+  run_file_write "$HALT" printf 'stopped by operator at %s\n' "$(ts)"
   local stopped_phase=""
   if ! claim_read_fields "$CLAIM" || [ -z "$CLAIM_NUMBER" ] \
       || [ -z "$CLAIM_ID" ] || [ -z "$CLAIM_GEN" ]; then
@@ -43,7 +46,7 @@ stop() {
       *) stopped_phase="$live_phase" ;;
     esac
   fi
-  [ -z "$stopped_phase" ] || printf '%s\n' "$stopped_phase" >"$RUN_DIR/stopped-claim"
+  [ -z "$stopped_phase" ] || run_file_write "$RUN_DIR/stopped-claim" printf '%s\n' "$stopped_phase"
   # Ctrl-C must reach the phase window. Targeting the session would send it to
   # whichever window is current, which may be the idle status display.
   if tmux_phase_window_alive; then
@@ -123,7 +126,7 @@ release() {
   fi
   # Written before the interrupt: the child's signal trap reads it and stops
   # without writing a halt marker. The parent removes it on every path.
-  : >"$RELEASE"
+  run_file_write "$RELEASE" :
   if tmux_phase_window_alive; then
     tmux_phase_window_interrupt
     log "release: sent Ctrl-C to '$SESSION:phase'${number:+ for ${work_kind:-phase} $number}"
@@ -166,9 +169,9 @@ release() {
       return 1
     fi
   else
-    "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    run_file_write "$RUN_DIR/release-checkpoint.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
       "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
-      "${checkpoint_args[@]}" >"$RUN_DIR/release-checkpoint.json" 2>/dev/null \
+      "${checkpoint_args[@]}" \
       || log "release: could not push the work in progress; the next owner starts from what is already on the branch (see $RUN_DIR/release-checkpoint.json)"
   fi
   [ -z "$number" ] || gitsync_clean "$number"
@@ -181,12 +184,11 @@ release() {
   local group_members=""
   [ -s "$GROUPFILE" ] && group_members="$(tr '\n' ' ' <"$GROUPFILE")"
   if [ -n "$reservation_id" ] && [ -n "$generation" ]; then
-    if "$PYTHON" "$ARGUS/board/reservations.py" release-group \
+    if run_file_write "$RUN_DIR/release${number:+-$number}.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" release-group \
         "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" --repo-root "$REPO" \
         --machine-id "$PHASE_MACHINE_ID" \
         --reservation-id "$reservation_id" \
-        --generation "$generation" \
-        >"$RUN_DIR/release${number:+-$number}.json" 2>&1; then
+        --generation "$generation"; then
       if [ -n "$group_members" ]; then
         log "release: returned the group for ${work_kind:-phase} $number to the queue [$group_members]"
       else

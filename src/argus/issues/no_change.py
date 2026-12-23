@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.board.core import EXPIRED_STATUS, CoordinationError
 from argus.board.files import reservation_file
 from argus.board.reservations import ACTIVE_STATUSES, ReservationStore
@@ -191,7 +192,7 @@ def close_no_change(
         return _failed(number, attempts, record, exc.reason)
     _clear(attempts)
     try:
-        (run_dir / CLOSED_FILE).write_text("closed\n", encoding="utf-8")
+        replace_text(run_dir / CLOSED_FILE, "closed\n")
     except OSError as exc:
         print(f"issue {number}: close not recorded: {exc}", file=sys.stderr)
     return CLOSED

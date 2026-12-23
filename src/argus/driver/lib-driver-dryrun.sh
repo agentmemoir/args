@@ -4,6 +4,10 @@
 #
 # The dry-run half of a tick.
 #
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 _drive_dry_run() {
     if [ -f "$HALT" ]; then
       log "dry-run: halted; would refuse to advance"
@@ -95,7 +99,7 @@ _drive_dry_run() {
         # tick asked, so writing over the tick's answer would replace the evidence
         # the outage notification points at with a different answer to it.
         mkdir -p "$RUN_DIR"
-        printf '%s\n' "$selection" >"$RUN_DIR/coordination-selection.dry-run.json"
+        run_file_write "$RUN_DIR/coordination-selection.dry-run.json" printf '%s\n' "$selection"
         unavailable_error="$(printf '%s' "$selection" | selection_value error)"
         if [ -n "$unavailable_error" ]; then
           unavailable_error="$(cap_length "$(flatten_one_line "$unavailable_error")" 500)"

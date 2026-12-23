@@ -26,7 +26,7 @@ SHELL_RULES = {
     "return_nonzero": re.compile(r"(?<![\w-])return\s+([1-9][0-9]*)\b"),
     "drive_rc_nonzero": re.compile(r"_DRIVE_RC=([1-9][0-9]*)\b"),
     "drive_rc_zero_refusal": re.compile(r"_DRIVE_RC=0\b"),
-    "halt_marker": re.compile(r">\s*\"\$HALT\""),
+    "halt_marker": re.compile(r"(>|run_file_\w+)\s*\"\$HALT\""),
     "resume_refuse": re.compile(r"(?<![\w-])resume_refuse\b"),
 }
 

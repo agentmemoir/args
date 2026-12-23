@@ -38,6 +38,7 @@ if not __package__:
         _bootstrap as _bootstrap,  # noqa: F401 - register the source package
     )
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.board.core import CoordinationError
 from argus.gitsync import issue_read_fault, pending_limit, repair_refusal, repair_round
 from argus.gitsync.gh_checks import gh_pull_request_checks
@@ -105,7 +106,7 @@ def save_failed_log(
         if done.returncode:
             return [], None
         path = run_dir / f"repair-{key}.log"
-        path.write_text(done.stdout, encoding="utf-8")
+        replace_text(path, done.stdout)
         return done.stdout.splitlines()[-TAIL_LINES:], str(path)
     return [], None
 
@@ -287,11 +288,11 @@ def run(args: argparse.Namespace, now: float) -> tuple[int, dict[str, object]]:
     elif action == "repair":
         task = args.run_dir / f"repair-{key}.md"
         tail, log_path = save_failed_log(args.run_dir, key, failing)
-        task.write_text(
+        replace_text(
+            task,
             repair_round.task_text(
                 args.pull_request, failing, tail, log_path, conflict=conflict
             ),
-            encoding="utf-8",
         )
         out["task"] = str(task)
     elif action == "escalate":

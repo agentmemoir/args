@@ -22,6 +22,7 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 
 LAUNCHFAULT_FILE_NAME=launch-fault
 LAUNCHFAULT_PREFIX="launch fault:"
@@ -61,8 +62,8 @@ launchfault_halt() {   # <issue> <task file> <run dir> <state> <rc> <session log
   if ! issue_stop_save "$number"; then
     state="$STOP_SAVE_STATE"; reason="$STOP_SAVE_REASON"
   fi
-  printf '%s issue %s attempt %s rc=%s state=%s at %s\n' "$LAUNCHFAULT_PREFIX" \
-    "$number" "$attempts" "$rc" "${state:-unknown}" "$(ts)" >"$HALT"
+  run_file_write "$HALT" printf '%s issue %s attempt %s rc=%s state=%s at %s\n' "$LAUNCHFAULT_PREFIX" \
+    "$number" "$attempts" "$rc" "${state:-unknown}" "$(ts)"
   halt_record_write "$number" "$rel" "$run_dir" "$state" "$rc" launch-fault "$reason"
   if [ "$attempts" -ge 3 ] && [ "$notified" != 1 ]; then
     notify "Needs You. Issue $number cannot start, and no other issue is taken: $reason
@@ -71,7 +72,7 @@ Check: the next retry starts the run. Argus retries issue $number on the first t
     notified=1
   fi
   local due=$(($(launchfault_now) + delay))
-  printf '%s %s %s %s\n' "$number" "$attempts" "$due" "$notified" >"$file"
+  run_file_write "$file" printf '%s %s %s %s\n' "$number" "$attempts" "$due" "$notified"
   # A retry runs only on a tick (launchfault_due), so name the earliest time.
   due="$(date -d "@$due" +%H:%M 2>/dev/null || date -r "$due" +%H:%M)"
   log "launch-fault: issue $number attempt $attempts rc=$rc state=${state:-unknown}; claim kept, no new issue; retry on the first tick at or after $due"
@@ -151,12 +152,12 @@ issue_stop_save() {   # <issue>
     "issue/$1-"*) ;;
     *) return 0 ;;
   esac
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
-    --kind issue --mode checkpoint --phase "$1" >"$out" 2>/dev/null && return 0
+  run_file_write "$out" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    --kind issue --mode checkpoint --phase "$1" && return 0
   fields="$(launchfault_branch_fields "$out")"
   STOP_SAVE_STATE="${fields%%$'\t'*}"
   STOP_SAVE_REASON="the run's edits are not saved on its branch: ${fields#*$'\t'}"
-  printf 'stop-save: issue %s state=%s at %s\n' "$1" "$STOP_SAVE_STATE" "$(ts)" >"$HALT"
+  run_file_write "$HALT" printf 'stop-save: issue %s state=%s at %s\n' "$1" "$STOP_SAVE_STATE" "$(ts)"
   log "stop-save: issue $1 state=$STOP_SAVE_STATE; $STOP_SAVE_REASON (see $out)"
   return 1
 }

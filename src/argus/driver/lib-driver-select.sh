@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The work selector, reservation results, and the merge check.
-#
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # Run the work selector and return its stdout, with its stderr recorded.
 #
 # stderr is captured because that is where a refusal names its reason and
@@ -20,8 +23,8 @@
 selector_run() {
   local err="$RUN_DIR/selection.err" out rc=0
   mkdir -p "$RUN_DIR"
-  out="$("$PYTHON" "$ARGUS/select/next_phase.py" "${ARGUS_CONFIG_ARGS[@]}" \
-    "${WORK_SOURCE_FLAGS[@]+"${WORK_SOURCE_FLAGS[@]}"}" "$@" 2>"$err")" || rc=$?
+  out="$(run_file_write_stderr "$err" "$PYTHON" "$ARGUS/select/next_phase.py" "${ARGUS_CONFIG_ARGS[@]}" \
+    "${WORK_SOURCE_FLAGS[@]+"${WORK_SOURCE_FLAGS[@]}"}" "$@")" || rc=$?
   if [ -s "$err" ]; then
     # Not log() on the driver.log side: on a dry run log() prints to stdout, and
     # this function's stdout is the captured result, so the reason would land
@@ -31,10 +34,10 @@ selector_run() {
       # The same warnings on every tick are logged once, as for any other
       # repeat. The raw text still reaches stderr every time.
       if cmp -s "$err" "$RUN_DIR/log-last-selector"; then
-        touch "$LOG"
+        run_file_unlink "$LOG" && touch "$LOG"
       else
-        sed 's/^/selector: /' "$err" >>"$LOG"
-        cp "$err" "$RUN_DIR/log-last-selector"
+        run_file_append "$LOG" sed 's/^/selector: /' "$err"
+        run_file_write "$RUN_DIR/log-last-selector" cat "$err"
       fi
     fi
     cat "$err" >&2
@@ -137,10 +140,9 @@ tidy_published_checkout() {
   # the phase, so it never passes one: that call runs before a selection, and
   # its job is only to refuse a checkout a tidy cannot preserve.
   [ -z "$phase" ] || tidy_args+=(--phase "$phase")
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+  run_file_write "$RUN_DIR/phase-tidy.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
     "${tidy_args[@]}" \
-    "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
-    >"$RUN_DIR/phase-tidy.json" 2>/dev/null || rc=$?
+    "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" || rc=$?
   if [ "$rc" -eq 0 ]; then
     return 0
   fi
@@ -203,17 +205,15 @@ confirm_pending_reviews() {
       break
     fi
     if [ -z "${DRIVER_STUB_COORDINATION:-}" ]; then
-      "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
-        --mode published --phase "$phase" \
-        >"$RUN_DIR/phase-published-$phase.json" 2>/dev/null || rc=$?
+      run_file_write "$RUN_DIR/phase-published-$phase.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+        --mode published --phase "$phase" || rc=$?
     elif [ "${DRIVER_STUB_MERGED_PHASE:-}" = "$phase" ]; then
       # The stub keeps the self-test off the network and off real repositories.
       rc=0
-      printf '{"state": "PUBLISHED"}\n' >"$RUN_DIR/phase-published-$phase.json"
+      run_file_write "$RUN_DIR/phase-published-$phase.json" printf '{"state": "PUBLISHED"}\n'
     elif [ "${DRIVER_STUB_COORDINATION:-}" = "review" ]; then
       rc=1
-      printf '{"state": "BLOCKED", "repos": [{"ok": false, "github": {"state": "unknown", "detail": "gh exited 4"}}]}\n' \
-        >"$RUN_DIR/phase-published-$phase.json"
+      run_file_write "$RUN_DIR/phase-published-$phase.json" printf '{"state": "BLOCKED", "repos": [{"ok": false, "github": {"state": "unknown", "detail": "gh exited 4"}}]}\n'
     else
       rc=1
     fi

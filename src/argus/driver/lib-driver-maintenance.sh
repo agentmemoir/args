@@ -4,6 +4,9 @@
 #
 # Settle existing publication receipts without asking the work selector.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 pending_review_snapshot() {
   "$PYTHON" -P - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import json
@@ -45,8 +48,8 @@ reconcile_group_ready() {
   # The self-test has no receipts, board or network.
   [ -z "${DRIVER_STUB_COORDINATION:-}" ] || return 0
   mkdir -p "$RUN_DIR"
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
-    --mode ready --run-dir "$RUN_DIR" >"$RUN_DIR/group-ready.json" 2>/dev/null || true
+  run_file_write "$RUN_DIR/group-ready.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    --mode ready --run-dir "$RUN_DIR" || true
   state="$(selection_value state <"$RUN_DIR/group-ready.json" 2>/dev/null || true)"
   case "$state" in
     READY)

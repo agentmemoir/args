@@ -12,6 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+from argus.atomic_file import open_append
+
 SNAPSHOT_FILE = "pr-signals.json"
 EVENTS_FILE = "pr-signal-events.jsonl"
 WRITES_FILE = "pr-signal-writes.jsonl"
@@ -47,7 +49,7 @@ def write_snapshot(run_dir: Path, snapshot: dict[str, Any]) -> None:
 @contextmanager
 def snapshot_lock(run_dir: Path) -> Generator[None, None, None]:
     """Hold the run folder's lock while a reader changes the signal files."""
-    with (run_dir / LOCK_FILE).open("a") as handle:
+    with open_append(run_dir / LOCK_FILE) as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         try:
             yield
@@ -59,6 +61,6 @@ def append_log(run_dir: Path, name: str, rows: list[dict[str, Any]]) -> None:
     """Append one JSON line per row to a log in the run folder."""
     if not rows:
         return
-    with (run_dir / name).open("a") as log:
+    with open_append(run_dir / name) as log:
         for row in rows:
             log.write(json.dumps(row, sort_keys=True) + "\n")

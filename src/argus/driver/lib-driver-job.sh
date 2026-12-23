@@ -4,6 +4,9 @@
 #
 # One job: retry a failed run, and record a failure that outlasts the retries.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # The retries after the first attempt for one failed job. The operator sets the
 # count in ARGUS_JOB_RETRIES; anything that is not a whole number falls back to
 # the default of 3, so a mistyped value cannot turn retries off.
@@ -138,7 +141,7 @@ issue_completed_hold() {   # <number> <rel>
   marker="$RUN_DIR/log-last-notice-completed-$number"
   if [ "$(cat "$marker" 2>/dev/null)" != "$text" ]; then
     notify "$text"
-    printf '%s' "$text" >"$marker"
+    run_file_write "$marker" printf '%s' "$text"
   fi
   return 0
 }

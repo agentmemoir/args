@@ -3,6 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Source-specific binding and issue launch checks.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 bind_selection_kind() {
   work_kind="$(printf '%s' "$1" | selection_value kind)"
   item_key=phase
@@ -65,7 +68,7 @@ issue_task_for_tick() {   # <number> <reservation id> <generation>
     printf '%s\n' "$file"
     return 0
   fi
-  file="$(issue_rerender "$number" 2>"$RUN_DIR/rerender-$number.err")"
+  file="$(run_file_write_stderr "$RUN_DIR/rerender-$number.err" issue_rerender "$number")"
   if [ -n "$file" ]; then
     log "issue $number: task file missing; re-rendered"
     printf '%s\n' "$file"

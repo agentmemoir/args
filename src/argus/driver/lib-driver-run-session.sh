@@ -6,6 +6,9 @@
 # Sourced by lib-driver-run.sh; not executable on its own.
 #
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 run_session() {
   # Every caller must hold a verified claim before this function runs. The
   # production entry is the `--session` gate: phase-driver.sh runs
@@ -45,7 +48,7 @@ except OSError:
   trap 'on_stop 129' HUP
   trap 'on_stop 130' INT
   trap 'on_stop 143' TERM
-  printf '%s\n' "$$" >"$PIDFILE"
+  run_file_write "$PIDFILE" printf '%s\n' "$$"
   cd "$REPO"
   # The claim is held as `claimed` until the work starts, so a session that never
   # launched leaves a claim the queue can take back. Mark it running here, with
@@ -94,7 +97,7 @@ except OSError:
       # test that acted on the PID alone could kill the window while the trap was
       # still the one that halts, and would then be testing the signal branch
       # while believing it tested the orphan branch.
-      [ -z "${DRIVER_STUB_READY_FILE:-}" ] || : >"$DRIVER_STUB_READY_FILE"
+      [ -z "${DRIVER_STUB_READY_FILE:-}" ] || run_file_write "$DRIVER_STUB_READY_FILE" :
       local waited=0
       while [ ! -e "$DRIVER_STUB_WAIT_FILE" ] && [ "$waited" -lt 600 ]; do
         sleep 0.1
@@ -236,8 +239,8 @@ print(f"{step}: {reason}" if step and reason else (reason or step))' \
                 state_source="session-log"
               fi
             fi
-            printf '%s %s rc=%s state=%s at %s\n' \
-              "${work_kind:-phase}" "$number" "$rc" "${state:-unknown}" "$(ts)" >"$HALT"
+            run_file_write "$HALT" printf '%s %s rc=%s state=%s at %s\n' \
+              "${work_kind:-phase}" "$number" "$rc" "${state:-unknown}" "$(ts)"
             halt_record_write "$number" "$rel" "$run_dir" \
               "$state" "$rc" "$state_source" "$halt_reason"
             log "halt-start: phase $number rc=$rc state=${state:-unknown} source=$state_source; the pipeline inputs are invalid; fix commands.glide, pipeline, or the phase declaration, then clear the halt"
@@ -298,8 +301,8 @@ check_stall() {
   [ "$newest" -gt 0 ] || return 0
   now="$(date +%s)"; age=$((now - newest))
   if [ "$age" -gt "$STALE_AFTER_SEC" ]; then
-    printf 'stalled: %s %s no agent output for %ss at %s\n' \
-      "${work_kind:-phase}" "$n" "$age" "$(ts)" >"$STALL"
+    run_file_write "$STALL" printf 'stalled: %s %s no agent output for %ss at %s\n' \
+      "${work_kind:-phase}" "$n" "$age" "$(ts)"
     if [ "${work_kind:-phase}" = issue ]; then
       notify "Issue $n looks stalled. There has been no agent output for $STALE_AFTER_SEC seconds. Inspect the run at $phase_dir."
       return 0

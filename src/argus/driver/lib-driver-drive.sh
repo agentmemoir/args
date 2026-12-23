@@ -8,6 +8,9 @@
 # path without running a tick. They live here rather than inline so the two
 # callers cannot drift apart.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # The driver lock is an exclusive flock on $LOCK, on descriptor 9, on every host.
 # A tick, --resume, abandon and --clear-halt change run state only while they hold
 # it, so they exclude each other; --stop and --release wait for it briefly and then
@@ -25,7 +28,9 @@ driver_lock_drop() {
 # Take the driver lock, or report that another instance holds it.
 driver_lock_take() {
   mkdir -p "$RUN_DIR"
-  exec 9>"$LOCK"
+  # Opened to append: the lock is on the file, and its text is never changed.
+  run_file_unlink "$LOCK"
+  exec 9>>"$LOCK"
   driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
 }
 
@@ -35,7 +40,8 @@ driver_lock_take() {
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"
   local tries="${1:-10}" i=0
-  exec 9>"$LOCK"
+  run_file_unlink "$LOCK"
+  exec 9>>"$LOCK"
   while [ "$i" -lt "$tries" ]; do
     driver_flock 9 && return 0
     i=$((i + 1)); sleep 0.1
@@ -53,7 +59,7 @@ driver_orphan_check() {
   opid="$(cat "$PIDFILE" 2>/dev/null || true)"
   if [ -n "$opid" ] && kill -0 "$opid" 2>/dev/null; then
     log "orphaned run detected (pid $opid, no phase window); halting"
-    [ -f "$HALT" ] || printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)" >"$HALT"
+    [ -f "$HALT" ] || run_file_write "$HALT" printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)"
     notify "a phase run (pid $opid) is alive but its tmux phase window is gone (orphaned). Line stopped; investigate."
     return 1
   fi
@@ -303,12 +309,11 @@ _drive_cut_branch() {
     # publishes is what the helper cuts and what the collision scan checks. The
     # name is derived from the group's lowest member, so every tick of the group
     # asks for the same branch whichever member it is launching.
-    "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    run_file_write "$RUN_DIR/phase-branch.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
       --mode branch --phase "$number" --phases "$phases_name" \
       "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
       --phases-directory "$(phases_dir)" \
-      "${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"}" \
-      >"$RUN_DIR/phase-branch.json" 2>/dev/null
+      "${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"}"
     local branch_rc=$? branch_state branch_reason prior_crash
     prior_crash="$(cat "$RUN_DIR/branch-crash" 2>/dev/null || true)"
     rm -f "$RUN_DIR/branch-crash"
@@ -345,7 +350,7 @@ _drive_cut_branch() {
         if [ "$prior_crash" != "$number" ]; then
           notify_phase "$rel" branch-refused "gitsync exited with rc=$branch_rc and wrote no result"
         fi
-        printf '%s' "$number" >"$RUN_DIR/branch-crash"
+        run_file_write "$RUN_DIR/branch-crash" printf '%s' "$number"
         _DRIVE_RC=1
         return 0
       fi
@@ -357,7 +362,7 @@ _drive_cut_branch() {
       local refused_count
       refused_count="$(state_attempts "$RUN_DIR/branch-refused" "$number")"
       refused_count=$((refused_count + 1))
-      printf '%s %s' "$number" "$refused_count" >"$RUN_DIR/branch-refused"
+      run_file_write "$RUN_DIR/branch-refused" printf '%s %s' "$number" "$refused_count"
       if [ "$refused_count" -eq 3 ]; then
         notify_phase "$rel" branch-refused "could not put the phase on its own branch after three attempts (see $RUN_DIR/phase-branch.json)"
       fi
@@ -388,8 +393,7 @@ _drive_cut_branch() {
     # resolve: the helper leaves it in place and names the paths, and the phase
     # agent finishes it. Refusing to launch would put the human back on the
     # critical path for a conflict the agent is there to fix.
-    "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode resync \
-      >"$RUN_DIR/phase-resync.json" 2>/dev/null
+    run_file_write "$RUN_DIR/phase-resync.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode resync
     local resync_rc=$?
     log "${work_kind:-phase} $number: $(resync_state_line "$RUN_DIR/phase-resync.json")"
     if [ "$resync_rc" -ne 0 ]; then

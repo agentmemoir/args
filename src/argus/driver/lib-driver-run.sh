@@ -4,6 +4,10 @@
 #
 # Run state: the phase run directory, the claim fence, stop handling, and escalation.
 #
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 phase_run_dir() {
   "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "${2:-}" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
@@ -96,7 +100,7 @@ record_claim() {
   # run directory, so the write makes the folder it needs. The tick path has
   # the folder already; mkdir -p answers both.
   mkdir -p "$RUN_DIR"
-  printf '%s\t%s\t%s\n' "$number" "$reservation_id" "$generation" >"$CLAIM"
+  run_file_write "$CLAIM" printf '%s\t%s\t%s\n' "$number" "$reservation_id" "$generation"
 }
 
 # Read the claim fence into CLAIM_NUMBER, CLAIM_ID and CLAIM_GEN.
@@ -158,8 +162,8 @@ on_stop() {
   if [ -f "$RELEASE" ]; then
     rm -f "$RELEASE"
   elif [ -n "$CUR_PHASE" ]; then
-    printf '%s %s stopped by signal (rc=%s) at %s\n' \
-      "${work_kind:-phase}" "$CUR_PHASE" "$rc" "$(ts)" >"$HALT"
+    run_file_write "$HALT" printf '%s %s stopped by signal (rc=%s) at %s\n' \
+      "${work_kind:-phase}" "$CUR_PHASE" "$rc" "$(ts)"
     notify_phase "$CUR_PHASE_FILE" stopped-signal
   fi
   rm -f "$CURRENT" "$PIDFILE"
@@ -190,9 +194,9 @@ if isinstance(warning, str) and warning.strip():
 
 gitsync_clean() {
   local number="$1" rc=0 warning=""
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode clean \
+  run_file_write "$RUN_DIR/phase-$number-run-state.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode clean \
     "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
-    --phase "$number" >"$RUN_DIR/phase-$number-run-state.json" 2>/dev/null || rc=$?
+    --phase "$number" || rc=$?
   if [ "$rc" -ne 0 ]; then
     log "could not commit ${work_kind:-phase} $number closing run state (rc=$rc; see $RUN_DIR/phase-$number-run-state.json)"
   else
@@ -237,9 +241,8 @@ print(" ".join(text.split()))' "$1" 2>/dev/null || true
 
 gitsync_land_leftovers() {
   local rc=0 warning="" reason=""
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode clean \
-    "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
-    >"$RUN_DIR/run-state-leftovers.json" 2>/dev/null || rc=$?
+  run_file_write "$RUN_DIR/run-state-leftovers.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode clean \
+    "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" || rc=$?
   if [ "$rc" -ne 0 ]; then
     reason="$(cap_length "$(sweep_failure_reason "$RUN_DIR/run-state-leftovers.json")" 500)"
     if [ -n "$reason" ]; then
@@ -340,8 +343,7 @@ handle_escalation() {
   [ -z "${PHASE_MACHINE_ID:-}" ] || args+=(--machine-id "$PHASE_MACHINE_ID")
   [ -z "${CLIO_RESERVATION_ID:-}" ] || args+=(--reservation-id "$CLIO_RESERVATION_ID")
   [ -z "${CLIO_RESERVATION_GENERATION:-}" ] || args+=(--generation "$CLIO_RESERVATION_GENERATION")
-  "$PYTHON" "$ARGUS/board/remedy.py" "${args[@]}" \
-    >"$out" 2>/dev/null || { rc=$?; log "escalation record for ${work_kind:-phase} $number could not be completed (rc=$rc; see $out)"; }
+  run_file_write "$out" without_stderr "$PYTHON" "$ARGUS/board/remedy.py" "${args[@]}" || { rc=$?; log "escalation record for ${work_kind:-phase} $number could not be completed (rc=$rc; see $out)"; }
   # Land the record and release the claim before saying so, so a person reading
   # the notification finds the evidence where it points.
   gitsync_clean "$number"

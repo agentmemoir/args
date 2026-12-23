@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Acquire a real selection after finished work has been reconciled.
-#
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # Needs You notices the issue selector raised on this tick. The selector sends each
 # one as a key and one line of text. The text last sent for a key is kept in the run
 # folder, so a later tick that holds the same state sends nothing.
@@ -14,7 +17,7 @@ report_issue_notices() {
     marker="$RUN_DIR/log-last-notice-$key"
     if [ "$(cat "$marker" 2>/dev/null)" = "$text" ]; then continue; fi
     notify "$text"
-    printf '%s' "$text" >"$marker"
+    run_file_write "$marker" printf '%s' "$text"
   done < <(printf '%s' "$1" | "$PYTHON" -P -c '
 import json, sys
 for entry in json.load(sys.stdin).get("notices", []) or []:
@@ -60,9 +63,8 @@ _drive_real_selection() {
   report_issue_notices "$selection"
   sync_branch_args
   local sync_rc=0
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode start \
-      "${SYNC_BRANCH_ARGS[@]+"${SYNC_BRANCH_ARGS[@]}"}" \
-      >"$RUN_DIR/coordination-sync.json" 2>/dev/null || sync_rc=$?
+  run_file_write "$RUN_DIR/coordination-sync.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode start \
+      "${SYNC_BRANCH_ARGS[@]+"${SYNC_BRANCH_ARGS[@]}"}" || sync_rc=$?
   # A sync that fails is a repair: keep the claim and retry the sync next tick.
   # The selection itself is already in hand. A degraded sync exits 0 and carries
   # its reason in the JSON, so the warning is read as well as the exit code.

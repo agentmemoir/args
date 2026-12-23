@@ -22,6 +22,7 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 
 # Every string in one JSON array, one per line, or nothing.
 #
@@ -166,7 +167,7 @@ group_record() {
     rm -f "$GROUPFILE" "$GROUPBRANCH"
     return 0
   fi
-  printf '%s' "$GROUP_MEMBERS" >"$GROUPFILE"
+  run_file_write "$GROUPFILE" printf '%s' "$GROUP_MEMBERS"
 }
 
 group_record_branch() {
@@ -175,7 +176,7 @@ group_record_branch() {
     rm -f "$GROUPBRANCH"
     return 0
   fi
-  printf '%s\n' "$branch" >"$GROUPBRANCH"
+  run_file_write "$GROUPBRANCH" printf '%s\n' "$branch"
 }
 
 # The branch name the branch helper reported, or nothing.
@@ -236,12 +237,11 @@ claim_renew_now() {
   local claim_number reservation_id generation rc=0
   IFS=$'\t' read -r claim_number reservation_id generation <"$CLAIM" || true
   [ -n "$reservation_id" ] && [ -n "$generation" ] || return 0
-  "$PYTHON" "$ARGUS/board/reservations.py" renew-group \
+  run_file_write "$RUN_DIR/claim-renew${claim_number:+-$claim_number}.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" renew-group \
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" --repo-root "$REPO" \
     --machine-id "$PHASE_MACHINE_ID" \
     --reservation-id "$reservation_id" \
-    --generation "$generation" --status running \
-    >"$RUN_DIR/claim-renew${claim_number:+-$claim_number}.json" 2>&1 || rc=$?
+    --generation "$generation" --status running || rc=$?
   if [ "$rc" -ne 0 ]; then
     # A failure ends the run of identical successes, so the renewal that follows
     # it is logged even when its words match the one before.

@@ -12,6 +12,9 @@
 # behaviour: those leave a run the board claim recovers, and a record would make
 # the gate refuse it.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # Set by halt_record_read, and initialised so `set -u` holds on the paths that
 # never read a record.
 HALT_REC_PHASE=""
@@ -231,7 +234,7 @@ PY
 # queue's work and the slot holds only one.
 resume_refuse() {   # <phase> <reason>
   local phase="$1" reason="$2"
-  printf 'resume refused: %s\n' "$reason" >"$HALT"
+  run_file_write "$HALT" printf 'resume refused: %s\n' "$reason"
   if [ -n "$HALT_REC_PHASE" ] && [ "$HALT_REC_PHASE" = "$phase" ]; then
     halt_record_write "$HALT_REC_PHASE" "$HALT_REC_PHASE_FILE" \
       "$HALT_REC_RUN_DIR" "$HALT_REC_STATE" "$HALT_REC_RC" resume-refused "$reason"

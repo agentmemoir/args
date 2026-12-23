@@ -37,6 +37,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.gitsync.git import dirty_paths, git
 from argus.gitsync.runstate import (
     _commit_and_push_run_state,  # pyright: ignore[reportPrivateUsage]
@@ -158,7 +159,7 @@ def update(phase: int, run_dir: Path, seconds: float, *, resumed: bool) -> str:
     observed = observed_factor(seconds, days)
     new = round(bounded_factor(old, observed), 3)
     factors[harness] = new
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    replace_text(path, json.dumps(data, indent=2) + "\n")
     result = (
         f"{head} {harness}: {seconds / 3600:.2f} h for {days:g} ideal days, "
         f"observed {observed:.3f}, factor {old:g} -> {new:g}"

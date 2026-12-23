@@ -9,8 +9,8 @@ file cannot reuse another function's row.
 
 STOP_ALLOWLIST = r"""
     driver/lib-driver-abandon.sh	return_nonzero	fn:abandon_board_reason|case "${DRIVER_STUB_BOARD_FENCE:-}" in fail) return 1 ;; esac#1
-    driver/lib-driver-abandon.sh	return_nonzero	fn:abandon_board_reason|2>"$RUN_DIR/abandon-scan-$1.err")" || return 1#1
-    driver/lib-driver-abandon.sh	return_nonzero	fn:abandon_park_reserve|2>"$RUN_DIR/abandon-park-$1.err")" || return 1#1
+    driver/lib-driver-abandon.sh	return_nonzero	fn:abandon_board_reason|--repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID")" || return 1#1
+    driver/lib-driver-abandon.sh	return_nonzero	fn:abandon_park_reserve|--repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID" --status running)" || return 1#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 2#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 2 ;;#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 2 ;;#2
@@ -44,7 +44,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
-    driver/lib-driver-drive.sh	halt_marker	fn:driver_orphan_check|[ -f "$HALT" ] || printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)" >"$HALT"#1
+    driver/lib-driver-drive.sh	halt_marker	fn:driver_orphan_check|[ -f "$HALT" ] || run_file_write "$HALT" printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)"#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_orphan_check|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|driver_lock_take || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|reconcile_pending_reviews || return 1#1
@@ -54,7 +54,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#1
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#2
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#3
-    driver/lib-driver-control.sh	halt_marker	fn:stop|printf 'stopped by operator at %s\n' "$(ts)" >"$HALT"#1
+    driver/lib-driver-control.sh	halt_marker	fn:stop|run_file_write "$HALT" printf 'stopped by operator at %s\n' "$(ts)"#1
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#1
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#2
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#3
@@ -76,7 +76,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|driver_lock_wait || { printf 'argus: another driver instance holds the lock; try again\n' >&2; return 1; }#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:halt_record_read|)" || return 1#1
     driver/lib-driver-halt-record.sh	resume_refuse	fn:resume_refuse|resume_refuse() { # <phase> <reason>#1
-    driver/lib-driver-halt-record.sh	halt_marker	fn:resume_refuse|printf 'resume refused: %s\n' "$reason" >"$HALT"#1
+    driver/lib-driver-halt-record.sh	halt_marker	fn:resume_refuse|run_file_write "$HALT" printf 'resume refused: %s\n' "$reason"#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:resume_gate_reason|return 1#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:resume_gate_reason|return 1#2
     driver/lib-driver-halt-record.sh	return_nonzero	fn:resume_gate_reason|return 1#3
@@ -87,7 +87,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-job.sh	return_nonzero	fn:glide_run_once|[ "$hooks_rc" -eq 0 ] || return 1#1
     driver/lib-driver-launch.sh	drive_rc_nonzero	fn:_drive_launch||| { notify "${work_kind:-phase} $number failed to create tmux session '$SESSION'"; { _DRIVE_RC=1; return 0; }; }#1
     driver/lib-driver-launch.sh	drive_rc_nonzero	fn:_drive_launch||| { notify "${work_kind:-phase} $number failed to launch in tmux"; { _DRIVE_RC=1; return 0; }; }#1
-    driver/lib-driver-launchfault.sh	halt_marker	fn:launchfault_halt|"$number" "$attempts" "$rc" "${state:-unknown}" "$(ts)" >"$HALT"#1
+    driver/lib-driver-launchfault.sh	halt_marker	fn:launchfault_halt|run_file_write "$HALT" printf '%s issue %s attempt %s rc=%s state=%s at %s\n' "$LAUNCHFAULT_PREFIX" \#1
     driver/lib-driver-log.sh	return_nonzero	fn:cap_last_byte|printf -v byte '%d' "'$last" || return 1#1
     driver/lib-driver-maintenance.sh	return_nonzero	fn:reconcile_pending_reviews|tidy_published_checkout || return 1#1
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_group|return 1#1
@@ -126,9 +126,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-run.sh	return_nonzero	fn:record_claim|return 1#2
     driver/lib-driver-run.sh	return_nonzero	fn:claim_read_fields|[ -s "$1" ] || return 1#1
     driver/lib-driver-run.sh	return_nonzero	fn:claim_read_fields|IFS= read -r line <"$1" || return 1#1
-    driver/lib-driver-run.sh	halt_marker	fn:on_stop|"${work_kind:-phase}" "$CUR_PHASE" "$rc" "$(ts)" >"$HALT"#1
+    driver/lib-driver-run.sh	halt_marker	fn:on_stop|run_file_write "$HALT" printf '%s %s stopped by signal (rc=%s) at %s\n' \#1
     driver/lib-driver-run-session.sh	return_nonzero	fn:run_session|session_claim_start_running "$number" || return 1#1
-    driver/lib-driver-run-session.sh	halt_marker	fn:run_session|"${work_kind:-phase}" "$number" "$rc" "${state:-unknown}" "$(ts)" >"$HALT"#1
+    driver/lib-driver-run-session.sh	halt_marker	fn:run_session|run_file_write "$HALT" printf '%s %s rc=%s state=%s at %s\n' \#1
     driver/lib-driver-run-session.sh	return_nonzero	fn:tmux_busy|return 1#1
     driver/lib-driver-select-flow.sh	return_nonzero	fn:_drive_choose_selection|return 1#1
     driver/lib-driver-select-flow.sh	drive_rc_nonzero	fn:_drive_choose_selection|{ _DRIVE_RC=1; return 0; }#1
@@ -319,7 +319,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#6
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#7
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#8
-    driver/lib-driver-launchfault.sh	halt_marker	fn:issue_stop_save|printf 'stop-save: issue %s state=%s at %s\n' "$1" "$STOP_SAVE_STATE" "$(ts)" >"$HALT"#1
+    driver/lib-driver-launchfault.sh	halt_marker	fn:issue_stop_save|run_file_write "$HALT" printf 'stop-save: issue %s state=%s at %s\n' "$1" "$STOP_SAVE_STATE" "$(ts)"#1
     driver/lib-driver-launchfault.sh	return_nonzero	fn:issue_stop_save|return 1#1
     gitsync/issue_modes.py	blocked_call	fn:_push_issue_branch|return blocked({"repo": str(root)}, f"no remote to push {branch!r} to")#1
     gitsync/issue_modes.py	blocked_call	fn:_push_issue_branch|return blocked({"repo": str(root)}, f"push failed: {err or out}")#1

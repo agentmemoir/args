@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from argus.atomic_file import replace_text
 from argus.conventions import phase_run_dir
 from argus.gitsync.git import blocked, degraded
 from argus.gitsync.receipts import phase_receipt
@@ -129,7 +130,7 @@ def mark_phase_published(
     data["merged_at"] = _phase_reservations_now()
     data["merge_confirmed_by"] = {"public": proof["confirmed_by"]}
     data.pop("engine_written_at_publish", None)
-    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    replace_text(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
     # The write is not enough on its own: an uncommitted receipt is dirt in the
     # private checkout. Commit it; a failed commit or push is external and must
     # not stop the run, so it is reported instead.

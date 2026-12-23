@@ -40,6 +40,7 @@ if not __package__:
         _bootstrap as _bootstrap,  # noqa: F401 - register the source package
     )
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.config.loader import ConfigError
 
 #: The name of the durable record, mirroring ``publication.json``.
@@ -132,8 +133,8 @@ def record_escalation(phase_dir: Path, phase: str | None = None) -> dict[str, An
         "record": str(phase_dir / RECORD_NAME),
         "resume": RESUME,
     }
-    (phase_dir / RECORD_NAME).write_text(
-        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    replace_text(
+        phase_dir / RECORD_NAME, json.dumps(record, indent=2, sort_keys=True) + "\n"
     )
     return record
 
