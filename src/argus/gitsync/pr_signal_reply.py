@@ -86,10 +86,12 @@ def host_reply_refusal(text: str) -> str:
     if not argv:
         return "the host reply check could not run; nothing was posted"
     try:
+        # Only the exit code is used; reading output fails on text that is not UTF-8.
         done = subprocess.run(
             argv,
             input=text,
-            capture_output=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             text=True,
             timeout=REPLY_CHECK_TIMEOUT,
         )

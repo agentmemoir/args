@@ -1,0 +1,1 @@
+A reply check that prints bytes outside UTF-8 no longer ends the run with a traceback. The check's output is not read, and its exit code decides: exit 0 accepts the reply, and any other exit refuses it. ([#451](https://github.com/agentmemoir/args/issues/451))
