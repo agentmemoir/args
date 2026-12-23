@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from argus.gitsync import selftest as gitsync_selftest
+from driver_maintenance_support import shell
 
 ARGUS = Path(__file__).resolve().parents[1]
 
@@ -142,3 +143,14 @@ def test_the_suite_ignores_the_host_global_git_config(tmp_path: Path) -> None:
         timeout=120,
     )
     assert result.returncode == 0, f"{result.stdout}\n{result.stderr}"
+
+
+def test_the_driver_maintenance_harness_ignores_the_host_git_config(
+    tmp_path: Path,
+) -> None:
+    """It builds its own environment, so it must name both settings itself."""
+    seen = shell(
+        tmp_path,
+        'printf "%s %s" "${GIT_CONFIG_GLOBAL-unset}" "${GIT_CONFIG_NOSYSTEM-unset}"',
+    )
+    assert seen == f"{os.devnull} 1"

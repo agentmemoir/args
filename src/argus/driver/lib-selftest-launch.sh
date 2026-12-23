@@ -117,16 +117,20 @@ selftest_case_locks_stall() {
   # the capture the same way the idle case above does. It also confirms that the
   # captured tick really ran, because a tick that did nothing would pass the skip
   # check for the wrong reason: the log grows either way, whereas a tick that
-  # never started would leave it untouched.
+  # never started would leave it untouched. A tick refused on a lock an earlier
+  # case left held logs a line too, so this shell drops the lock first and the
+  # captured tick must not log the skip.
   selftest_replay_log
+  driver_lock_drop
   sub_lines_before="$(wc -l <"$LOG" | tr -d '[:space:]')"
   _captured="$(drive --self-test 2>&1)" || true
   sub_lines_after="$(wc -l <"$LOG" | tr -d '[:space:]')"
+  sub_refused="$(tail -n "+$((sub_lines_before + 1))" "$LOG" | grep -c 'holds the lock; skip' || true)"
   # Count the lock message and not the phase-window one. A tick that finds
   # an open phase window skips too, and that is correct behaviour, so counting it
   # here would fail the case for a reason that has nothing to do with the lock.
   sub_skips_before="$(grep -c 'holds the lock; skip' "$LOG" || true)"
-  if [ "$sub_lines_after" -le "$sub_lines_before" ]; then
+  if [ "$sub_lines_after" -le "$sub_lines_before" ] || [ "$sub_refused" != 0 ]; then
     echo "FAIL: the tick captured in a substitution did not run, so the lock check proves nothing"
     fail=1
   else

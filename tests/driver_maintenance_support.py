@@ -79,6 +79,8 @@ PUBLICATION=open
             "TEST_DRIVER": str(DRIVER),
             "TEST_ROOT": str(tmp_path),
             "TEST_PYTHON": sys.executable,
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_NOSYSTEM": "1",
         },
         stdin=subprocess.DEVNULL,
         capture_output=True,
