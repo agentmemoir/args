@@ -1,0 +1,1 @@
+When the backup of the hooks folder fails, the readiness report prints one Needs You line and the hook install command does not run. A link in the hooks folder is backed up as a link, so a dangling one is no failure. ([#437](https://github.com/agentmemoir/args/issues/437))
