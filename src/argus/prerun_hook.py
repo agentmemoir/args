@@ -14,9 +14,7 @@ real here. A ``pre_run`` hook must therefore be read-only.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import os
-import signal
 import subprocess
 import sys
 import tomllib
@@ -24,6 +22,12 @@ from pathlib import Path
 from typing import cast
 
 import yaml
+
+if __name__ == "__main__":
+    # The driver runs this file as a script, so the package is not on the path yet.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from argus.process_group import process_group  # noqa: E402
 
 POINT = "pre_run"
 HOOK_TIMEOUT_S = 300.0
@@ -110,10 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         "GLIDE_STATE": "starting",
     }
     try:
-        # Its own session puts what the hook starts in one process group, which
-        # stops at the deadline or an interrupt.
-        with subprocess.Popen(  # noqa: S603 - argument list, never a shell string
-            list(command),
+        with process_group(
+            list(command),  # an argument list, never a shell string
             cwd=Path.cwd(),
             env=env,
             stdin=subprocess.DEVNULL,
@@ -121,15 +123,8 @@ def main(argv: list[str] | None = None) -> int:
             stderr=subprocess.PIPE,
             text=True,
             errors="replace",
-            start_new_session=True,
         ) as proc:
-            try:
-                _, stderr = proc.communicate(timeout=HOOK_TIMEOUT_S)
-            except BaseException:
-                # macOS answers EPERM for a group that has already exited.
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.killpg(proc.pid, signal.SIGKILL)
-                raise
+            _, stderr = proc.communicate(timeout=HOOK_TIMEOUT_S)
     except subprocess.TimeoutExpired:
         print(refusal(f"exceeded its {HOOK_TIMEOUT_S:.0f} second deadline"))
         return 1

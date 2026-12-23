@@ -21,7 +21,6 @@ import contextlib
 import io
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -35,6 +34,7 @@ if __name__ == "__main__":
 from argus import conventions  # noqa: E402
 from argus.gitsync.git import ConfigError, git  # noqa: E402
 from argus.prerun_hook import main as prerun_main  # noqa: E402
+from argus.process_group import process_group  # noqa: E402
 
 INSTALL_TIMEOUT_S = 600
 ACTION = (
@@ -163,23 +163,15 @@ def ensure_hooks(
     kept = f"backup {backup}" if backup else "no earlier hooks folder to back up"
     try:
         # Its output is not used: reading it would wait for a child that keeps the
-        # pipe open, and fail on text that is not UTF-8. Its own session puts what
-        # it starts in one process group, which stops at the limit or an interrupt.
-        with subprocess.Popen(  # noqa: S603 - the argument list from configuration
-            install,
+        # pipe open, and fail on text that is not UTF-8.
+        with process_group(
+            install,  # the argument list from configuration
             cwd=repo,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            start_new_session=True,
         ) as proc:
-            try:
-                proc.wait(timeout=INSTALL_TIMEOUT_S)
-            except BaseException:
-                # macOS answers EPERM for a group that has already exited.
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.killpg(proc.pid, signal.SIGKILL)
-                raise
+            proc.wait(timeout=INSTALL_TIMEOUT_S)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 1, (
             "Needs You. The hook install command could not run or did not finish: "

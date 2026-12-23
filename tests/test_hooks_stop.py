@@ -18,12 +18,12 @@ import pytest
 from argus import conventions, hooks_setup, prerun_hook
 
 # $0 is a named pipe and $1 the file that the child would write later. The shell
-# and everything it starts hold the pipe open until they end.
+# and everything it starts hold the pipe open until they end. Nothing starts after
+# "started": a process being forked while its group is killed can survive.
 LEAVES_A_CHILD = """
 exec 3>"$0"
-(sleep 8; echo late > "$1") &
-echo started >&3
-sleep 10
+(sh -c 'echo started >&3; exec sleep 8'; echo late > "$1") &
+wait
 """
 REPLACEMENT = chr(0xFFFD)  # what a byte that is not UTF-8 is read as
 
@@ -37,14 +37,21 @@ class Stub:
         self.reader = os.open(pipe, os.O_RDONLY | os.O_NONBLOCK)
         self.argv = ["/bin/sh", "-c", LEAVES_A_CHILD, str(pipe), str(target)]
 
+        self.read = b""
+
+    def started(self) -> bool:
+        """Wait until the child is running."""
+        if not self.read and select.select([self.reader], [], [], 10)[0]:
+            self.read = os.read(self.reader, 64)
+        return self.read.strip() == b"started"
+
     def all_ended(self) -> bool:
         """Read to the end of the pipe, which comes when its last holder ends."""
-        read = b""
         while select.select([self.reader], [], [], 5)[0]:
             chunk = os.read(self.reader, 64)
             if not chunk:
-                return read.strip() == b"started"
-            read += chunk
+                return self.read.strip() == b"started"
+            self.read += chunk
         return False
 
 
@@ -160,3 +167,88 @@ def test_a_pre_run_hook_that_prints_other_than_utf_8_is_judged_by_its_exit_code(
     assert _check(tmp_path, [sys.executable, "-c", noisy]) == status
 
     assert report in capsys.readouterr().out
+
+
+# A Python process that makes one of the two calls, as the driver does.
+CALLS = {
+    "install": """
+import sys
+from pathlib import Path
+from argus import conventions, hooks_setup
+conventions._settings = {"commands.git": "git"}
+hooks_setup.ensure_hooks(
+    Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:]
+)
+""",
+    "pre_run": """
+import sys
+from argus import prerun_hook
+prerun_hook.main(["--pipeline", sys.argv[3], "--override", sys.argv[1] + "/none"])
+""",
+}
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("call", list(CALLS))
+def test_a_signal_to_the_caller_stops_what_the_command_started(
+    tmp_path: Path, checkout: tuple[Path, Path], call: str, number: signal.Signals
+) -> None:
+    repo, pipeline = checkout
+    stub = Stub(tmp_path, tmp_path / "late")
+    if call == "pre_run":
+        pipeline = _pipeline(tmp_path, stub.argv)
+    argv = [sys.executable, "-c", CALLS[call], str(tmp_path), str(repo), str(pipeline)]
+    caller = subprocess.Popen([*argv, *stub.argv], start_new_session=True)
+    assert stub.started()
+
+    os.killpg(caller.pid, number)
+
+    assert caller.wait(timeout=10) == -number
+    assert stub.all_ended()
+
+
+def test_a_signal_during_the_start_of_a_command_stops_it(
+    tmp_path: Path, checkout: tuple[Path, Path]
+) -> None:
+    repo, pipeline = checkout
+    stub = Stub(tmp_path, tmp_path / "late")
+    signal_in_popen = """
+import signal, subprocess, time
+start = subprocess.Popen.__init__
+def start_then_signal(self, *args, **kwargs):
+    start(self, *args, **kwargs)
+    if args[0][0] == "/bin/sh":
+        time.sleep(1)
+        signal.raise_signal(signal.SIGTERM)
+subprocess.Popen.__init__ = start_then_signal
+"""
+    code = signal_in_popen + CALLS["install"]
+    argv = [sys.executable, "-c", code, str(tmp_path), str(repo), str(pipeline)]
+
+    done = subprocess.run([*argv, *stub.argv], timeout=30, check=False)
+
+    assert done.returncode == -signal.SIGTERM
+    assert stub.all_ended()
+
+
+def test_a_signal_the_caller_ignores_stays_ignored(
+    tmp_path: Path, checkout: tuple[Path, Path]
+) -> None:
+    repo, pipeline = checkout
+    stub = Stub(tmp_path, tmp_path / "late")
+    code = (
+        "import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN)\n"
+        + CALLS["install"].replace(
+            "conventions._settings",
+            "hooks_setup.INSTALL_TIMEOUT_S = 2\nconventions._settings",
+        )
+        + "assert signal.getsignal(signal.SIGHUP) == signal.SIG_IGN\n"
+    )
+    argv = [sys.executable, "-c", code, str(tmp_path), str(repo), str(pipeline)]
+    caller = subprocess.Popen([*argv, *stub.argv], start_new_session=True)
+    assert stub.started()
+
+    os.killpg(caller.pid, signal.SIGHUP)
+
+    assert caller.wait(timeout=10) == 0
+    assert stub.all_ended()
