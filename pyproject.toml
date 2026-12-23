@@ -38,8 +38,8 @@ package = true
 argus = "argus.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/agentmemoir/argus"
-Source = "https://github.com/agentmemoir/argus"
+Homepage = "https://github.com/agentmemoir/args"
+Source = "https://github.com/agentmemoir/args"
 
 # The command is a shell driver, so the wheel ships the whole `src/argus`
 # folder: the Python tools and the shell driver that sources the helpers beside
