@@ -188,7 +188,16 @@ prerun_hook.main(["--pipeline", sys.argv[3], "--override", sys.argv[1] + "/none"
 }
 
 
-@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
+STOPS = [signal.SIGHUP, signal.SIGINT, signal.SIGTERM]  # what the driver stops on
+
+
+def _default(number: signal.Signals) -> str:
+    """Code that gives a signal Python's own handling, whatever the test run has."""
+    handler = "default_int_handler" if number == signal.SIGINT else "SIG_DFL"
+    return f"import signal; signal.signal({int(number)}, signal.{handler})\n"
+
+
+@pytest.mark.parametrize("number", STOPS)
 @pytest.mark.parametrize("call", list(CALLS))
 def test_a_signal_to_the_caller_stops_what_the_command_started(
     tmp_path: Path, checkout: tuple[Path, Path], call: str, number: signal.Signals
@@ -197,7 +206,8 @@ def test_a_signal_to_the_caller_stops_what_the_command_started(
     stub = Stub(tmp_path, tmp_path / "late")
     if call == "pre_run":
         pipeline = _pipeline(tmp_path, stub.argv)
-    argv = [sys.executable, "-c", CALLS[call], str(tmp_path), str(repo), str(pipeline)]
+    code = _default(number) + CALLS[call]
+    argv = [sys.executable, "-c", code, str(tmp_path), str(repo), str(pipeline)]
     caller = subprocess.Popen([*argv, *stub.argv], start_new_session=True)
     assert stub.started()
 
@@ -207,8 +217,9 @@ def test_a_signal_to_the_caller_stops_what_the_command_started(
     assert stub.all_ended()
 
 
+@pytest.mark.parametrize("number", STOPS)
 def test_a_signal_during_the_start_of_a_command_stops_it(
-    tmp_path: Path, checkout: tuple[Path, Path]
+    tmp_path: Path, checkout: tuple[Path, Path], number: signal.Signals
 ) -> None:
     repo, pipeline = checkout
     stub = Stub(tmp_path, tmp_path / "late")
@@ -219,36 +230,47 @@ def start_then_signal(self, *args, **kwargs):
     start(self, *args, **kwargs)
     if args[0][0] == "/bin/sh":
         time.sleep(1)
-        signal.raise_signal(signal.SIGTERM)
+        signal.raise_signal(NUMBER)
 subprocess.Popen.__init__ = start_then_signal
-"""
-    code = signal_in_popen + CALLS["install"]
+""".replace("NUMBER", str(int(number)))
+    code = _default(number) + signal_in_popen + CALLS["install"]
     argv = [sys.executable, "-c", code, str(tmp_path), str(repo), str(pipeline)]
 
     done = subprocess.run([*argv, *stub.argv], timeout=30, check=False)
 
-    assert done.returncode == -signal.SIGTERM
+    assert done.returncode == -number  # an uncaught KeyboardInterrupt also ends so
     assert stub.all_ended()
 
 
-def test_a_signal_the_caller_ignores_stays_ignored(
-    tmp_path: Path, checkout: tuple[Path, Path]
+@pytest.mark.parametrize(
+    ("number", "handling"),
+    [
+        (signal.SIGHUP, "signal.SIG_IGN"),
+        (signal.SIGINT, "signal.SIG_IGN"),
+        (signal.SIGTERM, "lambda *_: None"),
+    ],
+)
+def test_a_signal_the_caller_ignores_or_handles_stays_so(
+    tmp_path: Path,
+    checkout: tuple[Path, Path],
+    number: signal.Signals,
+    handling: str,
 ) -> None:
     repo, pipeline = checkout
     stub = Stub(tmp_path, tmp_path / "late")
     code = (
-        "import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN)\n"
+        f"import signal; mine = {handling}; signal.signal({int(number)}, mine)\n"
         + CALLS["install"].replace(
             "conventions._settings",
             "hooks_setup.INSTALL_TIMEOUT_S = 2\nconventions._settings",
         )
-        + "assert signal.getsignal(signal.SIGHUP) == signal.SIG_IGN\n"
+        + f"assert signal.getsignal({int(number)}) == mine\n"
     )
     argv = [sys.executable, "-c", code, str(tmp_path), str(repo), str(pipeline)]
     caller = subprocess.Popen([*argv, *stub.argv], start_new_session=True)
     assert stub.started()
 
-    os.killpg(caller.pid, signal.SIGHUP)
+    os.killpg(caller.pid, number)
 
     assert caller.wait(timeout=10) == 0
     assert stub.all_ended()

@@ -18,46 +18,51 @@ def process_group(
 ) -> Generator[subprocess.Popen[Any], None, None]:
     """Yield the command; kill its whole group when this process gives up on it.
 
-    That is when the block raises, such as at a time limit or an interrupt, and
-    when SIGTERM or SIGHUP arrives, which then ends this process as it would have.
-    A signal that is not at its default, such as an ignored one, is left alone.
+    That is when the block raises, such as at a time limit, and when SIGHUP, SIGINT
+    or SIGTERM arrives, also while the command starts. The signal then acts as it
+    would have: Ctrl-C raises KeyboardInterrupt, the others end this process. A
+    signal that the caller ignores or handles itself is left alone.
     """
     started: list[subprocess.Popen[Any]] = []
     held: list[int] = []
+    defaults = (signal.SIG_DFL, signal.default_int_handler)
+    caught: dict[int, Any] = {
+        number: handler
+        for number in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+        if (handler := signal.getsignal(number)) in defaults
+    }
 
     def kill() -> None:
         # macOS answers EPERM for a group that has already exited.
         with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(started[0].pid, signal.SIGKILL)
 
-    def end(number: int, _frame: object = None) -> None:
+    def deliver(number: int) -> None:
+        signal.signal(number, caught[number])
+        signal.raise_signal(number)
+
+    def stop(number: int, _frame: object = None) -> None:
         if not started:
             held.append(number)  # the command is starting and has no pid yet
             return
         if started[0].returncode is None:
             kill()
-        signal.signal(number, signal.SIG_DFL)
-        os.kill(os.getpid(), number)
+        deliver(number)
 
-    caught = [
-        number
-        for number in (signal.SIGTERM, signal.SIGHUP)
-        if signal.getsignal(number) == signal.SIG_DFL
-    ]
-    for number in caught:
-        signal.signal(number, end)
     try:
+        for number in caught:
+            signal.signal(number, stop)
         with subprocess.Popen(argv, start_new_session=True, **options) as proc:
             started.append(proc)
             try:
                 if held:
-                    end(held[0])
+                    stop(held[0])
                 yield proc
             except BaseException:
                 kill()
                 raise
     finally:
-        for number in caught:
-            signal.signal(number, signal.SIG_DFL)
+        for number, handler in caught.items():
+            signal.signal(number, handler)
         if held and not started:
-            os.kill(os.getpid(), held[0])  # the command did not start
+            deliver(held[0])  # the command did not start
