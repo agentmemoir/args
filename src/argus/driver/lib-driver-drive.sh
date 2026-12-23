@@ -13,8 +13,9 @@
 # it, so they exclude each other; --stop and --release wait for it briefly and then
 # go on. The kernel releases it when its last descriptor closes, so a killed tick
 # leaves no stale lock. git, hermes and tmux run without it (lockfree), so what
-# they leave behind holds nothing. Any other command a killed tick was waiting for
-# keeps the lock until that command ends.
+# they leave behind holds nothing. A command substitution or pipeline of a killed
+# tick still keeps the lock until its git call ends. Any other command the tick was
+# waiting for keeps it until that command ends.
 
 # Give the driver lock back.
 driver_lock_drop() {

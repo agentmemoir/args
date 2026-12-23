@@ -30,7 +30,7 @@ Argus runs each Glide stage with `TMPDIR` and `BUN_TMPDIR` set to a stage folder
 
 ## 5. Install the git hooks in the work checkout
 
-The pipeline's `pre_run` hook refuses a run while the work checkout's git hooks are missing or stale. Argus runs that hook before each Glide launch and in `--check`. When the hook refuses, Argus runs the install command that you set as `commands.hooks-install`. That command is an argument list, for example `["make", "hooks"]`, and it is never a shell string. Before the command runs, Argus copies the checkout's hooks folder into the run state, and it writes one line that names the command and the backup. The backup's `hooks` folder keeps links as links, and its `linked-content` folder holds what each link to a file read before the command ran.
+The pipeline's `pre_run` hook refuses a run while the work checkout's git hooks are missing or stale. Argus runs that hook before each Glide launch and in `--check`. When the hook refuses, Argus runs the install command that you set as `commands.hooks-install`. That command is an argument list, for example `["make", "hooks"]`, and it is never a shell string. Before the command runs, Argus copies the checkout's hooks folder into the run state, and it writes one line that names the command and the backup. The backup's `hooks` folder keeps links as links, and its `linked-content` folder holds what each link to a file read before the command ran. A link to a folder is kept as a link and its content is not copied.
 
 Set `commands.hooks-install` once. If it is not set, Argus cannot install the hooks. The launch stops, and Needs You names the key. Set the key, then run `argus --check` again. [Launch faults](issues.md#launch-faults) describes what Argus does next when a launch stops.
 

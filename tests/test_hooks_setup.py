@@ -74,6 +74,11 @@ def _install_argv(installer: Path) -> list[str]:
     return [sys.executable, str(installer)]
 
 
+def _backup_named(checkout: dict[str, Path]) -> str:
+    [backup] = (checkout["run_dir"] / "hooks-backup").iterdir()
+    return f"backup {backup}"
+
+
 def test_present_hooks_change_nothing(checkout: dict[str, Path]) -> None:
     hooks = checkout["repo"] / ".git" / "hooks"
     hooks.mkdir(parents=True, exist_ok=True)
@@ -243,6 +248,7 @@ def test_a_failing_install_command_is_named(checkout: dict[str, Path]) -> None:
     )
     assert status == 1
     assert "exited 3" in line
+    assert _backup_named(checkout) in line
 
 
 @pytest.mark.parametrize("fault", ["missing", "slow"])
@@ -260,6 +266,7 @@ def test_an_install_command_that_cannot_finish_is_one_needs_you(
     assert status == 1, line
     assert line.startswith("Needs You."), line
     assert "\n" not in line, line
+    assert _backup_named(checkout) in line, line
 
 
 def test_an_install_command_that_prints_other_than_utf_8_still_installs(
@@ -292,18 +299,19 @@ def test_a_hook_that_still_refuses_after_install_is_named(
     )
     assert status == 1
     assert "still refuses" in line
+    assert _backup_named(checkout) in line
 
 
+@pytest.mark.parametrize("fault", ["missing", "not executable"])
 def test_a_configured_git_that_cannot_run_is_a_named_refusal(
-    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch, fault: str
 ) -> None:
-    # Given a refusing hook and a commands.git that does not exist, when the hook
+    # Given a refusing hook and a commands.git that cannot run, when the hook
     # install is asked for, then Argus refuses by name and does not crash or install.
-    monkeypatch.setattr(
-        conventions,
-        "_settings",
-        {"commands.git": str(checkout["run_dir"] / "no-git")},
-    )
+    command = checkout["run_dir"] / "no-git"
+    if fault == "not executable":
+        command.write_text("", encoding="utf-8")
+    monkeypatch.setattr(conventions, "_settings", {"commands.git": str(command)})
     status, line = hooks_setup.ensure_hooks(
         checkout["run_dir"],
         checkout["repo"],
@@ -313,4 +321,24 @@ def test_a_configured_git_that_cannot_run_is_a_named_refusal(
     assert status == 1, line
     assert line.startswith("Needs You."), line
     assert "commands.git" in line, line
+    assert not (checkout["repo"] / ".git" / "hooks" / "pre-commit").exists()
+
+
+def test_a_hooks_path_that_is_not_utf_8_installs_nothing(
+    checkout: dict[str, Path], git_exe: str
+) -> None:
+    config = [git_exe, "-C", str(checkout["repo"]), "config", "core.hooksPath"]
+    subprocess.run([*config, b"h\xff"], check=True)
+
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(checkout["installer"]),
+    )
+
+    assert status == 1, line
+    assert line.startswith("Needs You."), line
+    assert "\n" not in line, line
+    assert "not UTF-8" in line, line
     assert not (checkout["repo"] / ".git" / "hooks" / "pre-commit").exists()

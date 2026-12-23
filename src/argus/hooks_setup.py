@@ -66,7 +66,9 @@ def hooks_folder(repo: Path) -> Path | None:
     """The folder git reads hooks from for this checkout, honouring core.hooksPath.
 
     Raises:
-        ConfigError: The configured git command cannot run.
+        ConfigError: The configured git command is not found.
+        OSError: The configured git command cannot run.
+        UnicodeDecodeError: git names a folder that is not UTF-8.
     """
     rc, out, _ = git(repo, "rev-parse", "--git-path", "hooks")
     if rc != 0 or not out:
@@ -106,6 +108,10 @@ def back_up(hooks: Path, run_dir: Path) -> Path | None:
         save_linked_content(hooks, partial / "linked-content")
         return partial.rename(partial.with_suffix(""))
     except OSError:
+        # The copy takes the source's folder modes, and a read-only folder cannot
+        # be emptied. os.walk does not enter a link.
+        for folder, _, _ in os.walk(partial):
+            Path(folder).chmod(0o700)
         shutil.rmtree(partial, ignore_errors=True)
         raise
 
@@ -126,11 +132,17 @@ def ensure_hooks(
         )
     try:
         hooks = hooks_folder(repo)
-    except ConfigError as exc:
+    except (ConfigError, OSError) as exc:
         return 1, (
             "Needs You. Argus cannot run the configured git to find the hooks folder "
             f"({exc}). Action: set commands.git to a working git, then run --check "
             f"again. {CHECK}."
+        )
+    except UnicodeDecodeError as exc:
+        return 1, (
+            "Needs You. git names a hooks folder that is not UTF-8, so Argus did not "
+            f"run the hook install command: {exc}. Action: set core.hooksPath to a "
+            f"UTF-8 path, then run --check again. {CHECK}."
         )
     if hooks is None:
         return 1, (
@@ -147,6 +159,7 @@ def ensure_hooks(
             f"not run the hook install command: {exc}. Action: fix what the message "
             f"names, then run --check again. {CHECK}."
         )
+    kept = f"backup {backup}" if backup else "no earlier hooks folder to back up"
     try:
         # Its output is not used: reading it would wait for a child that keeps the
         # pipe open, and fail on text that is not UTF-8.
@@ -162,22 +175,21 @@ def ensure_hooks(
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 1, (
             "Needs You. The hook install command could not run or did not finish: "
-            f"{exc}. Action: run it by hand to see why, then run --check again. "
-            f"{CHECK}."
+            f"{exc}; {kept}. Action: run it by hand to see why, then run --check "
+            f"again. {CHECK}."
         )
     if done.returncode != 0:
         return 1, (
             f"Needs You. The hook install command exited {done.returncode}: "
-            f"{' '.join(install)}. Action: run it by hand to see why, then run "
-            f"--check again. {CHECK}."
+            f"{' '.join(install)}; {kept}. Action: run it by hand to see why, then "
+            f"run --check again. {CHECK}."
         )
     accepted, report = pre_run_report(pipeline, repo)
     if not accepted:
         return 1, (
             "Needs You. The hook install command ran, but the pre_run hook still "
-            f"refuses: {first_line(report)}. {ACTION}. {CHECK}."
+            f"refuses: {first_line(report)}; {kept}. {ACTION}. {CHECK}."
         )
-    kept = f"backup {backup}" if backup else "no earlier hooks folder to back up"
     return 0, (f"hooks: installed with {' '.join(install)} in {hooks}; {kept}")
 
 

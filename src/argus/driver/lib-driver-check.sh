@@ -233,7 +233,7 @@ check() {
     tmux_window_exists \
       && echo "  phase window: running, $(tmux_phase_window_geometry)" \
       || echo "  phase window: absent (idle)"
-    echo "  title: $("$CMD_TMUX" show-option -t "$SESSION" -v set-titles-string 2>/dev/null || echo '(unset)')"
+    echo "  title: $("$TMUX_BIN" show-option -t "$SESSION" -v set-titles-string 2>/dev/null || echo '(unset)')"
     echo "  attach read-only: tmux attach -t $SESSION -r"
   else
     echo "tmux session '$SESSION': not created yet (created on the next launch)"
