@@ -32,7 +32,7 @@ run_session() {
   # and the halt answers `unknown` from `rc`, exactly as it does for an unset or
   # non-numeric offset.
   local session_log="$RUN_DIR/session-$number.log" session_log_offset=""
-  session_log_offset="$("$PYTHON" -c 'import os,sys
+  session_log_offset="$("$PYTHON" -P -c 'import os,sys
 try:
     print(os.path.getsize(sys.argv[1]))
 except FileNotFoundError:
@@ -152,7 +152,7 @@ except OSError:
   # `repair_pending` in `result.json` is a no-launch, resumable tick that must
   # not archive or finalize the run. The rc=2 halt keeps its own path.
   if [ "$rc" != 2 ] && [ -f "$result_file" ]; then
-    result_state="$("$PYTHON" -c 'import json,sys
+    result_state="$("$PYTHON" -P -c 'import json,sys
 try:
     data = json.load(open(sys.argv[1]))
 except (OSError, ValueError):
@@ -161,7 +161,7 @@ print(data.get("state", "") if isinstance(data, dict) else "")' \
       "$result_file" 2>/dev/null || true)"
     if [ "$result_state" = repair_pending ]; then
       local repair_reason
-      repair_reason="$("$PYTHON" -c 'import json,sys
+      repair_reason="$("$PYTHON" -P -c 'import json,sys
 try:
     data = json.load(open(sys.argv[1]))
 except (OSError, ValueError):
@@ -304,7 +304,7 @@ check_stall() {
       notify "Issue $n looks stalled. There has been no agent output for $STALE_AFTER_SEC seconds. Inspect the run at $phase_dir."
       return 0
     fi
-    phase_file="$("$PYTHON" - "$ARGUS" "$REPO" "$n" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+    phase_file="$("$PYTHON" -P - "$ARGUS" "$REPO" "$n" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])

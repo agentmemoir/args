@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 from typing import Any, Literal
 
+from argus.atomic_file import replace_text
 from argus.gitsync.peek_ci_summary import bucket_counts, checks_state
 
 Action = Literal["none", "wait", "repair", "escalate"]
@@ -135,9 +136,7 @@ def load_record(path: Path) -> dict[str, Any]:
 
 def save_record(path: Path, record: dict[str, Any]) -> None:
     """Write the record whole, through a temporary file and a rename."""
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    replace_text(path, json.dumps(record, sort_keys=True) + "\n")
 
 
 def _longest_backtick_run(lines: list[str]) -> int:

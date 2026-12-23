@@ -22,6 +22,7 @@ from argus import conventions
 from argus.config.loader import ConfigError
 from argus.conventions import phase_run_dir
 from argus.notify.labels import display_title, parse_phase_file, phase_label
+from argus.redact import REDACTION, redact_secrets
 
 __all__ = ["display_title", "parse_phase_file", "phase_label"]
 
@@ -108,7 +109,7 @@ def _safe_reason(reason: str | None) -> str | None:
     if not reason:
         return None
     first_line = reason.strip().splitlines()[0].strip()
-    first_line = _SECRET.sub("<redacted>", first_line)
+    first_line = _SECRET.sub(REDACTION, redact_secrets(first_line))
     return first_line[:180] if first_line else None
 
 

@@ -10,16 +10,17 @@ from pathlib import Path
 from typing import Any, cast
 
 from argus import conventions
+from argus.issues.comments import CommentRead, read_comments
 from argus.issues.parse import issue_number, mapping, objects, same_author
 from argus.issues.transport import IssuesUnavailable, run
+from argus.redact import redact_secrets
 
 REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 BRANCH_RE = re.compile(r"issue/([0-9]+)-[a-z0-9]+(?:-[a-z0-9]+)*")
 TOKEN_RE = re.compile(r"[A-Za-z0-9_.:@/\[\]-]+\Z")
-SEARCH_FIELDS = "number,title,labels,author,authorAssociation,createdAt,updatedAt,isPullRequest,assignees,url,state,commentsCount"
-VIEW_FIELDS = (
-    "number,title,body,labels,author,createdAt,updatedAt,comments,blockedBy,state"
-)
+SEARCH_FIELDS = "number,title,labels,author,authorAssociation,createdAt,updatedAt,isPullRequest,assignees,url,state"
+# No comments here: this shape of a comment does not say whether its author is a bot.
+VIEW_FIELDS = "number,title,body,labels,author,createdAt,updatedAt,blockedBy,state"
 
 
 class IssueClient:
@@ -78,12 +79,6 @@ class IssueClient:
                     "invalid_response", "search issue author or kind"
                 )
             objects(issue.get("labels"), "issue labels")
-            if (
-                not isinstance(issue.get("commentsCount"), int)
-                or isinstance(issue.get("commentsCount"), bool)
-                or issue["commentsCount"] < 0
-            ):
-                raise IssuesUnavailable("invalid_response", "comments count")
         return issues
 
     def argus_pull_requests(self) -> dict[int, dict[str, Any]]:
@@ -174,7 +169,6 @@ class IssueClient:
         for key in ("title", "body", "state", "createdAt", "updatedAt"):
             if not isinstance(value.get(key), str):
                 raise IssuesUnavailable("invalid_response", f"issue view {key}")
-        objects(value.get("comments"), "issue comments")
         objects(value.get("labels"), "issue labels")
         author = mapping(value.get("author"), "issue author")
         blockers = mapping(value.get("blockedBy"), "issue dependencies")
@@ -184,41 +178,19 @@ class IssueClient:
             raise IssuesUnavailable("invalid_response", "issue dependency count")
         if any(n.get("state") not in {"OPEN", "CLOSED"} for n in nodes):
             raise IssuesUnavailable("invalid_response", "issue dependency state")
-        # Search is the only CLI shape carrying association and total comments.
+        # Search is the only CLI shape carrying the association.
         merged = {**(metadata or {}), **value}
         if metadata:
             merged["authorAssociation"] = metadata["authorAssociation"]
-            merged["commentsCount"] = metadata["commentsCount"]
             # A changed author must never inherit the previous author's trust.
             if not same_author(author.get("login"), metadata["author"].get("login")):
                 raise IssuesUnavailable("changed_author", "issue snapshot")
         return merged
 
-    def comments(self, number: int) -> list[dict[str, Any]]:
-        pages = self.call(
-            [
-                "api",
-                f"repos/{self.repo}/issues/{issue_number(number)}/comments?per_page=100",
-                "--paginate",
-                "--slurp",
-            ]
+    def comments(self, number: int) -> CommentRead:
+        return read_comments(
+            self.call, f"repos/{self.repo}/issues/{issue_number(number)}"
         )
-        if not isinstance(pages, list):
-            raise IssuesUnavailable("invalid_response", "comment pages")
-        comments: list[dict[str, Any]] = []
-        for page in cast("list[object]", pages):
-            for c in objects(page, "comment page"):
-                user = c.get("user")
-                user = mapping({} if user is None else user, "comment author")
-                comments.append(
-                    {
-                        **c,
-                        "author": {**user, "is_bot": user.get("type") == "Bot"},
-                        "authorAssociation": c.get("author_association"),
-                        "createdAt": c.get("created_at"),
-                    }
-                )
-        return comments
 
     def team_members(self, team: str) -> list[str]:
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", team):
@@ -260,25 +232,23 @@ class IssueClient:
                 raise IssuesUnavailable(
                     "writeback_payload", "report must be UTF-8"
                 ) from exc
-            digest = hashlib.sha256(raw).hexdigest()
-            if digest != expected_sha256:
+            if hashlib.sha256(raw).hexdigest() != expected_sha256:
                 raise IssuesUnavailable(
                     "writeback_payload", "report payload changed after validation"
                 )
-            payload = (
-                f"{body}\n\n<!-- argus-issue-report:issue={number}:sha256={digest} -->"
-            )
-            if any(
-                c.get("body") == payload and c.get("id") for c in self.comments(number)
-            ):
+            # The marker names the posted text, not the file. The scan gives the same
+            # text each time, so a retry builds the same payload and finds it.
+            posted = redact_secrets(body)
+            digest = hashlib.sha256(posted.encode()).hexdigest()
+            marker = f"<!-- argus-issue-report:issue={number}:sha256={digest} -->"
+            payload = f"{posted}\n\n{marker}"
+            if self.comments(number).holds(lambda body: body == payload):
                 return
             with tempfile.TemporaryDirectory(prefix="argus-issue-report-") as directory:
                 path = Path(directory) / "report.md"
                 path.write_text(payload, encoding="utf-8")
                 self.comment(number, path)
-            if not any(
-                c.get("body") == payload and c.get("id") for c in self.comments(number)
-            ):
+            if not self.comments(number).holds(lambda body: body == payload):
                 raise IssuesUnavailable(
                     "writeback_unconfirmed", "report comment has not been confirmed"
                 )

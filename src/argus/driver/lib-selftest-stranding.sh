@@ -28,7 +28,7 @@ strand_diagnose() {
   done
   if [ -f "$RUN_DIR/coordination-sync.json" ]; then
     echo "--- strand coordination-sync.json ---"
-    "$PYTHON" -c 'import json,sys
+    "$PYTHON" -P -c 'import json,sys
 for r in json.load(open(sys.argv[1])).get("repos", []):
     print("   ", r.get("repo"), r.get("relation"), r.get("ok"),
           r.get("blockers"), r.get("overlapping"), r.get("dirty"), r.get("staged"))

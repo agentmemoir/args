@@ -149,12 +149,8 @@ def render(
         budget,
     )
     budget -= used
-    comments = issue["comments"]
-    total = issue.get("commentsCount", len(comments))
-    if len(comments) < total or len(comments) == 100:
-        # A failed fetch is a failure, never a silent partial thread.
-        comments = client.comments(number)
-    unread = max(0, total - len(comments))
+    # A failed fetch is a failure, never a silent partial thread.
+    comments, unread = client.comments(number)
     trusted = [
         c
         for c in comments

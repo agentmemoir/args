@@ -61,7 +61,7 @@ driver_orphan_check() {
 # claim it named has expired and this machine no longer owns the work. The check
 # rides the hold file's own modification time, written when the stop happened.
 stopped_claim_expired() {   # <file>
-  "$PYTHON" - "$ARGUS" "$1" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$1" <<'PY'
 import os
 import sys
 import time
@@ -350,9 +350,8 @@ _drive_cut_branch() {
       # on another phase's branch, where no review reads it (belief 4). The cut is
       # retried on the next tick, and the refusal is named once.
       # One fault gets three attempts; the third raises Needs You once.
-      local refused_prior refused_count=0
-      refused_prior="$(cat "$RUN_DIR/branch-refused" 2>/dev/null || true)"
-      if [ "${refused_prior% *}" = "$number" ]; then refused_count="${refused_prior##* }"; fi
+      local refused_count
+      refused_count="$(state_attempts "$RUN_DIR/branch-refused" "$number")"
       refused_count=$((refused_count + 1))
       printf '%s %s' "$number" "$refused_count" >"$RUN_DIR/branch-refused"
       if [ "$refused_count" -eq 3 ]; then

@@ -41,7 +41,7 @@ resolve_python() {
 # way the other tools import the package, so it works whatever the checkout is
 # named and whatever the working directory is.
 run_config() {
-  "$PYTHON" - "$ARGUS_PKG" "$@" <<'PY'
+  "$PYTHON" -P - "$ARGUS_PKG" "$@" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 import _bootstrap  # noqa: F401
@@ -132,7 +132,7 @@ work_preflight() {
     return 1
   fi
   local pipeline_error
-  if ! pipeline_error="$("$PYTHON" - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY' 2>&1
+  if ! pipeline_error="$("$PYTHON" -P - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY' 2>&1
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])

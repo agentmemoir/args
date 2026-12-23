@@ -26,7 +26,7 @@
 # value would be an unparseable blob, and the group is an array by definition.
 selection_list() {
   local key="$1"
-  "$PYTHON" -c 'import json, sys
+  "$PYTHON" -P -c 'import json, sys
 try:
     value = json.load(sys.stdin).get(sys.argv[1], [])
 except ValueError:
@@ -79,7 +79,7 @@ group_take_selection() {
 group_take_declared() {   # <number>
   local declared
   GROUP_ERROR=""
-  if ! declared="$("$PYTHON" - "$ARGUS" "$REPO" "$1" "$(phases_dir)" \
+  if ! declared="$("$PYTHON" -P - "$ARGUS" "$REPO" "$1" "$(phases_dir)" \
     "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import json
 import sys
@@ -129,7 +129,7 @@ group_active() {
 # treats as a refusal rather than a launch.
 phase_file_of() {
   local number="$1"
-  "$PYTHON" - "$ARGUS" "$REPO" "$number" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$number" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 import _bootstrap

@@ -16,7 +16,7 @@ ARGUS_FENCE_TIMEOUT_S="${ARGUS_FENCE_TIMEOUT_S:-20}"
 resume_reservation_field() {   # <field>  (JSON on stdin)
   # `-c`, not a heredoc: a heredoc is the program itself, so `sys.stdin` would
   # be the program text and the piped reply would never be read.
-  "$PYTHON" -c '
+  "$PYTHON" -P -c '
 import json, sys
 try:
     data = json.load(sys.stdin)
@@ -190,7 +190,7 @@ record_phase_reservation() {
   [ -n "$dir" ] || return 1
   file="$dir/reservation.json"
   mkdir -p "$dir" 2>/dev/null || return 1
-  if ! "$PYTHON" -c 'import json, sys
+  if ! "$PYTHON" -P -c 'import json, sys
 phase, machine, reservation, generation, path = sys.argv[1:6]
 record = {"phase": phase, "machine_id": machine, "reservation_id": reservation,
           "generation": int(generation)}

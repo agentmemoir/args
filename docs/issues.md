@@ -30,6 +30,8 @@ An author is trusted when GitHub lists the association as `OWNER` or `MEMBER`. T
 
 Outsider comments are dropped by default, because `untrusted-comments` defaults to `ignore`. With `data-only`, they reach the agent. Each one is marked as untrusted data, and the file tells the agent not to follow it.
 
+Argus reads at most 10 pages of 100 comments: the first page and the newest ones. The task file states how many comments of a longer thread were not read.
+
 The agent reads issue data only from its task file. Argus writes that file as a snapshot when it makes the claim, and the file does not change during the run. The example stage tells the agent to read issue data only from the task file.
 
 ## Claims

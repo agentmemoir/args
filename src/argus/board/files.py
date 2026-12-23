@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.board.branch import _fetch_branch_ref, _integration_branch
 from argus.board.core import (
     PUBLICATION_NAME,
@@ -189,9 +190,7 @@ def save_reservation_file(path: str | Path, reservation: Any) -> dict[str, Any]:
         "generation": reservation["generation"],
         "run_id": reservation.get("run_id"),
     }
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-    temporary.replace(path)
+    replace_text(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
     return payload
 
 

@@ -116,7 +116,7 @@ selftest_case_group_partial() {
     echo "FAIL: the partial-group case could not claim the group ($claim_out)"
     fail=1
   else
-    read -r rsv gen < <("$PYTHON" -c 'import json, sys
+    read -r rsv gen < <("$PYTHON" -P -c 'import json, sys
 try:
     records = json.load(sys.stdin)
 except ValueError:
@@ -148,7 +148,7 @@ print(record.get("reservation_id", ""), record.get("generation", ""))' <<<"$clai
   # The board after the release: the finished member is still there, and the
   # member that was not finished has gone back to the queue.
   statuses="$("$PYTHON" "$ARGUS/board/reservations.py" show "${ARGUS_CONFIG_ARGS[@]}" 2>/dev/null \
-    | "$PYTHON" -c 'import json, sys
+    | "$PYTHON" -P -c 'import json, sys
 try:
     phases = json.load(sys.stdin).get("phases", {})
 except ValueError:
@@ -226,7 +226,7 @@ selftest_case_group_release() {
   [ -f "$HALT" ] \
     && { echo "FAIL: releasing a group wrote the halt marker"; fail=1; } \
     || echo "ok: releasing a group did not write the halt marker"
-  "$PYTHON" -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("ok") else 1)' \
+  "$PYTHON" -P -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("ok") else 1)' \
     "$RUN_DIR/release-checkpoint.json" \
     && echo "ok: the release pushed the work in progress before the board write" \
     || { echo "FAIL: the release did not push the work in progress"; fail=1; }
@@ -244,7 +244,7 @@ selftest_case_group_release() {
     && { echo "FAIL: releasing a group left the phase window open"; fail=1; } \
     || echo "ok: releasing a group closed the phase window"
   statuses="$("$PYTHON" "$ARGUS/board/reservations.py" show "${ARGUS_CONFIG_ARGS[@]}" 2>/dev/null \
-    | "$PYTHON" -c 'import json, sys
+    | "$PYTHON" -P -c 'import json, sys
 try:
     phases = json.load(sys.stdin).get("phases", {})
 except ValueError:

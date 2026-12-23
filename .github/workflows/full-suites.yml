@@ -142,8 +142,13 @@ jobs:
         run: |
           set -euo pipefail
           title="Full driver suites failed on main"
-          issue=$(gh issue list -R "$REPO" --state open --limit 200 --json number,title \
-            | jq -r --arg t "$title" '[.[] | select(.title | startswith($t))] | sort_by(.number) | .[0].number // empty')
+          # Only an issue that this workflow opened counts. An issue by another author
+          # with the same title is never commented on or closed. gh lists the issues of
+          # an app only together with a label: without one the list is empty.
+          issue=$(gh issue list -R "$REPO" --state open --limit 200 \
+            --author app/github-actions --label bug --label area:tooling \
+            --json number,title,author \
+            | jq -r --arg t "$title" '[.[] | select(.title == $t and .author.login == "app/github-actions")] | sort_by(.number) | .[0].number // empty')
 
           if [ "$SELF_TEST" = "success" ] && [ "$GUARD" = "success" ]; then
             if [ -n "$issue" ]; then
@@ -185,7 +190,8 @@ jobs:
               --body-file "$body"
             exit 0
           fi
-          last=$(gh issue view "$issue" -R "$REPO" --json comments --jq '.comments | last | .body // ""')
+          last=$(gh issue view "$issue" -R "$REPO" --json comments \
+            --jq '[.comments[] | select(.author.login == "github-actions")] | last | .body // ""')
           if [[ "$last" == *"$SHA"* ]]; then
             echo "The latest comment on the open issue already names $SHA."
           else

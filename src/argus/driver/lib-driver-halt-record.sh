@@ -107,7 +107,7 @@ halt_record_write() {   # <phase> <phase_file> <run_dir> <state> <rc> <source> [
   case "$rc" in
     ""|*[!0-9-]*) rc="" ;;
   esac
-  local tmp="$HALT_RECORD.tmp.$$"
+  local tmp="$HALT_RECORD.tmp.$$.$RANDOM$RANDOM"
   # The rename is done in Python, not with `mv`. The installed-command test runs
   # the driver with a PATH holding only the commands the configuration declares,
   # and `mv` is not one of them.
@@ -115,11 +115,12 @@ halt_record_write() {   # <phase> <phase_file> <run_dir> <state> <rc> <source> [
   # argv[9] is the marker FILE, read inside Python, so the record holds the exact
   # marker bytes: folding newlines with `tr` would change the text a reader
   # compares against the marker on disk.
-  "$PYTHON" - "$tmp" "$1" "$2" "$3" "$4" "$rc" "$6" "${7:-}" "$HALT" \
+  "$PYTHON" -P - "$tmp" "$1" "$2" "$3" "$4" "$rc" "$6" "${7:-}" "$HALT" \
     "$reservation_id" "$generation" "$(ts)" "$HALT_RECORD" <<'PY'
 import json, os, sys
 # argv[13] is the destination. The temp file is written beside it and replaced in
-# one step, so a reader never sees half a record.
+# one step, so a reader never sees half a record. Mode "x" refuses a name that
+# exists, so a link there is never written through.
 try:
     with open(sys.argv[9], encoding="utf-8") as handle:
         marker = handle.read()
@@ -139,7 +140,7 @@ record = {
     "generation": sys.argv[11],
     "recorded_at": sys.argv[12],
 }
-with open(sys.argv[1], "w", encoding="utf-8") as handle:
+with open(sys.argv[1], "x", encoding="utf-8") as handle:
     json.dump(record, handle, indent=2, sort_keys=True)
     handle.write("\n")
 os.replace(sys.argv[1], sys.argv[13])
@@ -153,7 +154,7 @@ PY
 # here: the path is an argument, not a data pipe.
 halt_record_identity() {   # <path>
   [ -f "$1" ] || return 0
-  "$PYTHON" - "$1" <<'PY'
+  "$PYTHON" -P - "$1" <<'PY'
 import hashlib, sys
 try:
     with open(sys.argv[1], "rb") as handle:
@@ -175,7 +176,7 @@ halt_record_read() {   # <path>
   HALT_REC_PHASE=""; HALT_REC_PHASE_FILE=""; HALT_REC_RUN_DIR=""
   HALT_REC_STATE=""; HALT_REC_RC=""
   HALT_REC_RESERVATION_ID=""; HALT_REC_GENERATION=""
-  out="$("$PYTHON" - "$1" <<'PY'
+  out="$("$PYTHON" -P - "$1" <<'PY'
 import json, sys
 keys = ("phase", "phase_file", "run_dir", "state", "rc",
         "reservation_id", "generation")
@@ -286,7 +287,7 @@ resume_gate_reason() {   # <state> <run_dir>
 resume_stage() {   # <run_dir>
   local file="$1/resume.json"
   [ -f "$file" ] || return 0
-  "$PYTHON" -c 'import json,sys;print(json.load(open(sys.argv[1])).get("current",""))' \
+  "$PYTHON" -P -c 'import json,sys;print(json.load(open(sys.argv[1])).get("current",""))' \
     "$file" 2>/dev/null || true
 }
 

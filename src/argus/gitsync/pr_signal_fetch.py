@@ -16,37 +16,46 @@ from argus.gitsync.pr_signal_trust import Visibility
 
 Row = dict[str, Any]
 Snapshot = dict[str, Any]
+PAGE_ROWS = 100
+MAX_PAGES = 30
+MAX_BYTES = 32 * 1024 * 1024
 Fetch = Callable[[str, str, int, str | None, Visibility], tuple[Snapshot | None, str]]
 
 
 def _api_rows(path: str, host: str | None, key: str) -> tuple[list[Row] | None, str]:
-    """Every row of a paginated list endpoint, or None and why not."""
-    argv = ["api", "--paginate", "--slurp", path]
+    """Every row of a list endpoint read with per_page=100, or None and why not.
+
+    Anyone can add review comments to a public pull request, so the read stops at a
+    page or byte limit. A list past a limit is not read in part: it is no answer.
+    """
+    argv = ["api"]
     if host and host != "github.com":
-        argv = ["api", "--hostname", host, "--paginate", "--slurp", path]
-    done, why = _gh(argv)
-    if done is None:
-        return None, why
-    if done.returncode != 0:
-        return None, f"gh api exited {done.returncode} reading {key}"
-    try:
-        data: Any = json.loads(done.stdout)
-    except ValueError:
-        return None, f"gh api printed no JSON reading {key}"
-    if not isinstance(data, list):
-        return None, f"gh api printed an unexpected shape reading {key}"
+        argv += ["--hostname", host]
     rows: list[Row] = []
-    for page in cast("list[object]", data):
+    size = 0
+    for number in range(1, MAX_PAGES + 1):
+        done, why = _gh([*argv, f"{path}&page={number}"])
+        if done is None:
+            return None, why
+        if done.returncode != 0:
+            return None, f"gh api exited {done.returncode} reading {key}"
+        try:
+            page: Any = json.loads(done.stdout)
+        except ValueError:
+            return None, f"gh api printed no JSON reading {key}"
         if not isinstance(page, list):
-            return None, f"gh api printed an unexpected page reading {key}"
-        for raw in cast("list[object]", page):
-            if not isinstance(raw, dict):
+            return None, f"gh api printed an unexpected shape reading {key}"
+        page = cast("list[object]", page)
+        for raw in page:
+            if not isinstance(raw, dict) or cast("Row", raw).get(key) is None:
                 return None, f"a row without {key} came back"
-            row = cast("Row", raw)
-            if row.get(key) is None:
-                return None, f"a row without {key} came back"
-            rows.append(row)
-    return rows, ""
+            rows.append(cast("Row", raw))
+        if len(page) < PAGE_ROWS:
+            return rows, ""
+        size += len(done.stdout)
+        if size > MAX_BYTES:
+            break
+    return None, f"gh api has more rows than this read allows, reading {key}"
 
 
 def normalize_alert(row: Row) -> Row:

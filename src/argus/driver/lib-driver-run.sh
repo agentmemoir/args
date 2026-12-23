@@ -5,7 +5,7 @@
 # Run state: the phase run directory, the claim fence, stop handling, and escalation.
 #
 phase_run_dir() {
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "${2:-}" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "${2:-}" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -19,7 +19,7 @@ PY
 
 # The frozen task file of an issue, from issues.task-dir. Empty when none exists.
 issue_task_file_of() {   # <number>
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -40,7 +40,7 @@ PY
 phase_state() {
   local file
   file="$(phase_run_dir "$1" "${2:-}")/run.json"
-  "$PYTHON" -c 'import json,sys;print(json.load(open(sys.argv[1])).get("state",""))' \
+  "$PYTHON" -P -c 'import json,sys;print(json.load(open(sys.argv[1])).get("state",""))' \
     "$file" 2>/dev/null || true
 }
 
@@ -52,7 +52,7 @@ phase_state() {
 terminal_state_of_file() {
   local file="$1" state
   [ -f "$file" ] || return 0
-  state="$("$PYTHON" -c 'import json,sys;print(json.load(open(sys.argv[1])).get("state",""))' \
+  state="$("$PYTHON" -P -c 'import json,sys;print(json.load(open(sys.argv[1])).get("state",""))' \
     "$file" 2>/dev/null || true)"
   case "$state" in
     blocked) return 0 ;;
@@ -125,7 +125,7 @@ claim_read_fields() {   # <file>
 # The names come from the configuration and the pipeline declaration, not from
 # this script, so a pipeline that renames its inputs still gets what it declared.
 glide_input_args() {   # <number> <rel>
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "$2" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "$2" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -177,7 +177,7 @@ on_stop() {
 # The first line of a degraded result's warning in a gitsync JSON file, or
 # nothing. A degraded step exits 0, so the exit code cannot show it did not land.
 run_state_warning() {
-  "$PYTHON" -c 'import json, sys
+  "$PYTHON" -P -c 'import json, sys
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:
         data = json.load(handle)
@@ -217,7 +217,7 @@ gitsync_clean() {
 # The reason a failed leftover sweep gives: its top-level error, or else the first
 # repository's blocker. Prints nothing when the result file gives neither.
 sweep_failure_reason() {
-  "$PYTHON" -c 'import json,sys
+  "$PYTHON" -P -c 'import json,sys
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:
         data = json.load(handle)
@@ -260,7 +260,7 @@ gitsync_land_leftovers() {
       skip) seen="$seen$index "; log_changed "leftovers-skipped-$index" "leftover run state skipped ${work_kind:-phase} $phase ($state): $(cap_length "$(flatten_one_line "$reason")" 500)" ;;
       unreadable) unreadable=1; log_changed "leftovers-unreadable" "could not read the clean sweep result at $RUN_DIR/run-state-leftovers.json; skipped phases are unknown" ;;
     esac
-  done < <("$PYTHON" -c 'import json,sys
+  done < <("$PYTHON" -P -c 'import json,sys
 
 
 def clean(value):

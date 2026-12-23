@@ -150,8 +150,8 @@ def test_failed_size_read_does_not_adopt_an_earlier_payload(
     wrapper = exec_dir / "fake-python"
     wrapper.write_text(
         "#!/usr/bin/env bash\n"
-        'if [ "$1" = "-c" ]; then\n'
-        '  case "$2" in\n'
+        'if [ "$1 $2" = "-P -c" ]; then\n'
+        '  case "$3" in\n'
         "    *getsize*) exit 1 ;;\n"
         "  esac\n"
         "fi\n"

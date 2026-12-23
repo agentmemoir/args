@@ -24,7 +24,7 @@ mkdir -p "$RUN_DIR"
 # The stand-in python answers the sync with FAKE_OUT and exit FAKE_RC; the
 # verdict helper's own python runs for real.
 fake_python() {
-  if [ "$1" = "-c" ]; then "$REAL_PYTHON" "$@"; return $?; fi
+  if [ "$1 $2" = "-P -c" ]; then "$REAL_PYTHON" "$@"; return $?; fi
   printf '%s' "$FAKE_OUT"; return "$FAKE_RC"
 }
 coordination_select() { printf '%s' '{"state": "selected", "notices": []}'; }

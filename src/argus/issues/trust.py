@@ -97,4 +97,8 @@ class Trust:
         # association admits a person, not a bot.
         if author.get("is_bot") is True or author.get("type") == "Bot":
             return canonical_login(login).lower() in apps
+        # A row that does not say what its author is cannot be told from a bot's, so
+        # it is not trusted.
+        if author.get("is_bot") is not False and not author.get("type"):
+            return False
         return association in associations or login.lower() in authors

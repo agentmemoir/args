@@ -18,7 +18,7 @@ SELFTEST_TIMINGS=""
 # bash 3.2 has no EPOCHREALTIME, so this asks the interpreter the driver already
 # runs on.
 selftest_clock() {
-  "${PYTHON:-python3}" -c 'import time; print(f"{time.monotonic():.3f}")'
+  "${PYTHON:-python3}" -P -c 'import time; print(f"{time.monotonic():.3f}")'
 }
 
 # Record one finished case. $1 is its name, $2 the clock reading at its start.

@@ -17,7 +17,7 @@ resume_phase_file_of() {   # <number>
     issue_task_file_of "$1"
     return 0
   fi
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -42,7 +42,7 @@ PY
 # board could not answer. The check reports a failure by exit code only, so no
 # gh text reaches the log.
 issue_leftover_check() {   # <number>
-  "$PYTHON" - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$REPO" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 import _bootstrap
@@ -84,7 +84,7 @@ issue_leftover_release() {
 # Whether an open (draft or ready) or merged Argus pull request owns the issue:
 # prints `owned` or `free`. A read that fails exits non-zero.
 issue_pr_owns() {   # <number>
-  "$PYTHON" - "$ARGUS" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
+  "$PYTHON" -P - "$ARGUS" "$1" "${ARGUS_CONFIG_ARGS[@]}" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 import _bootstrap

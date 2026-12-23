@@ -166,6 +166,15 @@ class PhaseNotificationTests(unittest.TestCase):
         )
         self.assertNotIn("secret-value", secret_message)
 
+    def test_a_bare_token_in_a_reason_is_redacted(self) -> None:
+        for token in ("authorization: Bearer " + "z" * 40, "sk-" + "proj-" + "Ab1" * 9):
+            message = format_notification(
+                "phase-100520-scale-ceilings-docs.md",
+                "interrupted",
+                reason=f"the call used {token}",
+            )
+            self.assertIn("because the call used [redacted].", message)
+
     def test_stopped_includes_exit_code_and_run_command(self) -> None:
         message = format_notification(
             "phase-100520-scale-ceilings-docs.md",

@@ -18,6 +18,8 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
+from argus.atomic_file import replace_text
+
 PENDING_LIMIT_S = 30 * 60
 
 
@@ -32,9 +34,7 @@ def _load(path: Path) -> dict[str, Any]:
 
 
 def _save(path: Path, record: dict[str, Any]) -> None:
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    replace_text(path, json.dumps(record, sort_keys=True) + "\n")
 
 
 def _names(rows: list[dict[str, Any]]) -> str:

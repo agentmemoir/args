@@ -11,7 +11,7 @@ from argus import conventions
 from argus.gitsync.git import current_branch
 from argus.gitsync.issue_modes import mode_issue_branch
 from argus.issues.no_change import CLOSED_FILE
-from issues_fixture import argv, fixture_update
+from issues_fixture import argv, comment_row, fixture_update
 from no_change_fixture import (
     BRANCH,
     DONE,
@@ -145,6 +145,24 @@ def test_an_issue_recorded_by_another_machine_is_not_closed(case: Case) -> None:
     )
     assert case.closes() == []
     assert case.notes() == []
+
+
+def test_a_long_thread_never_gets_a_second_closing_comment(case: Case) -> None:
+    # Given a thread longer than one read, when a close fails after its comment landed,
+    # then the comments that were not read did not stop the attempt.
+    pages = [
+        [comment_row(p * 100 + n, "text") for n in range(100)] for p in range(1, 13)
+    ]
+    fixture_update(case.github, pages=pages, mode="close-failure")
+    case.tick()
+    first = case.closes()
+    assert len(first) == 1 and "--comment" in first[0]
+
+    # When the next attempt runs, then it finds the comment and adds no other.
+    fixture_update(case.github, mode=None)
+    case.pass_time(3600)
+    case.tick()
+    assert len(case.closes()) == 2 and "--comment" not in case.closes()[1]
 
 
 def test_an_issue_already_closed_gets_no_comment_and_no_notice(case: Case) -> None:

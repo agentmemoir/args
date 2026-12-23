@@ -302,7 +302,7 @@ DOC
 #   $4  optional board checkout; $5 optional board file; $6 optional branch
 #   $7  optional phases repository (a work tree; default the root's phases-data)
 selftest_write_config() {
-  "$PYTHON" - "$1" "$2" "$3" "${4:-}" "${5:-claims.json}" \
+  "$PYTHON" -P - "$1" "$2" "$3" "${4:-}" "${5:-claims.json}" \
       "${6:-fixture-claims}" "$PHASE_MACHINE_ID" "${7:-}" <<'PY'
 import json
 import sys

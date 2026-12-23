@@ -184,8 +184,13 @@ tmux_phase_window_close() {
 # session option, and a format like #{window_name} would follow whichever window
 # the attached client happens to be viewing. Verified that a literal reaches an
 # attached client on its own, with no refresh-client, in well under a second.
+#
+# tmux reads the string as a strftime pattern and as a format, so `%` and `#` are
+# doubled, which makes each one literal, and a control character becomes a space.
 tmux_set_title() {
-  "$TMUX_BIN" set-option -t "$SESSION" set-titles-string "$1" 2>/dev/null || true
+  local title="${1//[[:cntrl:]]/ }"
+  title="${title//\%/%%}"
+  "$TMUX_BIN" set-option -t "$SESSION" set-titles-string "${title//\#/##}" 2>/dev/null || true
 }
 
 # Rename the phase window for display. The name is a label, NOT an identity:

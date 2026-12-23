@@ -15,7 +15,7 @@ report_issue_notices() {
     if [ "$(cat "$marker" 2>/dev/null)" = "$text" ]; then continue; fi
     notify "$text"
     printf '%s' "$text" >"$marker"
-  done < <(printf '%s' "$1" | "$PYTHON" -c '
+  done < <(printf '%s' "$1" | "$PYTHON" -P -c '
 import json, sys
 for entry in json.load(sys.stdin).get("notices", []) or []:
     print("\t".join([str(entry.get("key") or ""), str(entry.get("text") or "")]))
@@ -25,7 +25,7 @@ for entry in json.load(sys.stdin).get("notices", []) or []:
 # Prints "stop" or "launch" for a start-sync result. An unreadable result is a
 # state the tick cannot check, so it stops.
 sync_warning_verdict() {
-  "$PYTHON" -c '
+  "$PYTHON" -P -c '
 import json, sys
 
 def verdict(path):

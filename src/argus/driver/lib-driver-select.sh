@@ -62,7 +62,7 @@ coordination_select() {
 # empty field as "no value" and refuses the launch.
 selection_value() {
   local key="$1"
-  "$PYTHON" -c 'import json, sys
+  "$PYTHON" -P -c 'import json, sys
 try:
     print(json.load(sys.stdin).get(sys.argv[1], ""))
 except ValueError:
@@ -84,7 +84,7 @@ except ValueError:
 # can leave the blocking phase unexamined on every tick, which is the stall
 # this whole path exists to end.
 pending_review_lines() {
-  "$PYTHON" -c '
+  "$PYTHON" -P -c '
 import json, sys
 entries = json.load(sys.stdin).get("awaiting_review", []) or []
 for entry in sorted(entries, key=lambda e: str(e.get("phase") or ""), reverse=True):
@@ -104,7 +104,7 @@ report_needs_decision() {
   while IFS=$'\t' read -r phase state path; do
     [ -n "$phase" ] || continue
     log "phase $phase ended $state; skipped until a person decides ($path)"
-  done < <(printf '%s' "$selection" | "$PYTHON" -c '
+  done < <(printf '%s' "$selection" | "$PYTHON" -P -c '
 import json, sys
 entries = json.load(sys.stdin).get("needs_decision", []) or []
 for entry in entries:
@@ -144,7 +144,7 @@ tidy_published_checkout() {
   if [ "$rc" -eq 0 ]; then
     return 0
   fi
-  repaired="$("$PYTHON" - "$RUN_DIR/phase-tidy.json" <<'PROBE' 2>/dev/null || printf 'no'
+  repaired="$("$PYTHON" -P - "$RUN_DIR/phase-tidy.json" <<'PROBE' 2>/dev/null || printf 'no'
 import json, sys
 try:
     with open(sys.argv[1]) as fh:

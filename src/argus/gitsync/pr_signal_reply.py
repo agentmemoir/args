@@ -10,7 +10,6 @@ It never merges, pushes, or edits a pull request body.
 
 import hashlib
 import json
-import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -24,17 +23,13 @@ from argus.gitsync.pr_signal_store import WRITES_FILE, append_log, now, read_sna
 from argus.gitsync.pr_signal_trust import Visibility, build_visibility
 from argus.gitsync.receipts import phase_receipt, pull_request_ref
 from argus.issues.transport import IssuesUnavailable
+from argus.redact import redact_secrets
 
 REACTIONS = frozenset(
     {"+1", "-1", "laugh", "confused", "heart", "hooray", "rocket", "eyes"}
 )
 MAX_REPLY_CHARS = 4000
 REPLY_CHECK_TIMEOUT = 30
-SECRET_PATTERN = re.compile(
-    r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}"
-    r"|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
-)
-REDACTION = "[redacted]"
 
 
 def _refused(reason: str) -> dict[str, Any]:
@@ -105,15 +100,6 @@ def host_reply_refusal(text: str) -> str:
     return ""
 
 
-def _redact(text: str) -> str:
-    """Replace every secret-looking span with the fixed redaction marker.
-
-    The scan never refuses outbound text: a hit is sanitized so the reply can
-    still go out, and the substitution is deterministic, so it cannot fail.
-    """
-    return SECRET_PATTERN.sub(REDACTION, text)
-
-
 def _text_reason(text: str) -> str:
     """Why a reply text may not be posted, or an empty string."""
     if len(text) > MAX_REPLY_CHARS:
@@ -166,7 +152,7 @@ def reply_to_comment(
     if text is not None:
         # The outbound secret scan sanitizes rather than refuses: the reply goes
         # out with each secret-looking span replaced, so a hit never stops the run.
-        text = _redact(text)
+        text = redact_secrets(text)
     text_refusal = _text_reason(text) if text is not None else ""
     if text_refusal:
         return _refused(text_refusal)

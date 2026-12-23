@@ -11,6 +11,7 @@ import pytest
 from argus.gitsync import pr_signal_reply
 from argus.gitsync.pr_signal_reply import reply_to_comment
 from argus.gitsync.pr_signal_store import SNAPSHOT_FILE, WRITES_FILE
+from argus.redact import REDACTION
 from reply_fixture import REF, comment, fresh, no_read, record, snapshot, spy_gh
 
 
@@ -156,12 +157,14 @@ def test_refuses_reply_text_longer_than_the_cap(
     assert posts == []
 
 
+@pytest.mark.parametrize(
+    "fake_token", ["gh" + "p_" + "A" * 36, "sk-" + "ant-api03-" + "Ab1_-" * 18]
+)
 def test_redacts_reply_text_that_looks_like_a_credential(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_token: str
 ) -> None:
     record(tmp_path, {"10": comment(10)})
     posts = spy_gh(monkeypatch)
-    fake_token = "gh" + "p_" + "A" * 36
     out = reply_to_comment(
         tmp_path,
         REF,
@@ -171,7 +174,7 @@ def test_redacts_reply_text_that_looks_like_a_credential(
     )
     assert out["state"] == "POSTED"
     assert fake_token not in posts[0][-1]
-    assert posts[0][-1] == f"body=token {pr_signal_reply.REDACTION}"
+    assert posts[0][-1] == f"body=token {REDACTION}"
 
 
 def test_a_repeat_of_a_posted_reply_is_skipped_from_the_writes_log(
