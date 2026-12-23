@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
+from argus.atomic_file import replace_text
 from argus.gitsync import repair_round
 
 RESULT = "result.json"
@@ -94,7 +95,7 @@ def proven_refusal(folder: Path, before: dict[str, list[int]]) -> bool:
 
 def save_snapshot(folder: Path, out: Path) -> None:
     """Write the run folder's snapshot before a launch, for proven_refusal."""
-    out.write_text(json.dumps(snapshot(folder), sort_keys=True), encoding="utf-8")
+    replace_text(out, json.dumps(snapshot(folder), sort_keys=True))
 
 
 def refused_by_proof(folder: Path, before_path: Path) -> bool:

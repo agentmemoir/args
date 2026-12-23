@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, cast
 
+from argus.atomic_file import replace_text
 from argus.conventions import board_repo, phase_run_dir, setting
 from argus.gitsync.git import (
     ConfigError,
@@ -186,7 +187,7 @@ def _write_publication_receipt(
         # rather than only in the helper's output.
         receipt["engine_written_at_publish"] = sorted(engine_written)
     path = run_dir / "publication.json"
-    path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+    replace_text(path, json.dumps(receipt, indent=2, sort_keys=True) + "\n")
     pushed = commit_leftover_run_state(
         root,
         f"pipeline: publish completion receipt for phase {int(phase):06d}",

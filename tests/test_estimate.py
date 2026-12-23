@@ -170,3 +170,21 @@ def test_push_conflict_reverts_the_local_commit(
     git(setup["repo"], "fetch", "-q", "origin")
     git(setup["repo"], "merge", "-q", "--no-edit", "origin/master")
     assert factor_in(setup["factors"]) == pytest.approx(0.9)
+
+
+def test_a_linked_factor_file_updates_the_file_it_points_to(
+    setup: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = setup["repo"] / "links"
+    folder.mkdir()
+    link = folder / "factors.json"
+    link.symlink_to(setup["factors"])
+    git(setup["repo"], "add", "-A")
+    git(setup["repo"], "commit", "-q", "-m", "link")
+    git(setup["repo"], "push", "-q", "origin", "master")
+    monkeypatch.setitem(conventions._settings, "estimate.factors-file", str(link))  # pyright: ignore[reportPrivateUsage]
+    line = estimate.update(101041, setup["run_dir"], 460 * 60, resumed=False)
+    assert "not committed" not in line
+    assert link.is_symlink()
+    assert factor_in(setup["factors"]) == pytest.approx(1.2)
+    assert git(setup["repo"], "status", "--porcelain") == ""

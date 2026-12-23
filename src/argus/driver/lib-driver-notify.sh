@@ -16,6 +16,7 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 
 branch_state_line() {
   "$PYTHON" -P - "$1" "${BOARD_REPO:-}" <<'PY'
@@ -70,11 +71,11 @@ PY
 # closed, so a hung or interactive hermes can never stall the run.
 send_one() {
   if command -v timeout >/dev/null 2>&1; then
-    lockfree timeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
+    run_file_append "$LOG" with_stderr lockfree timeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null
   elif command -v gtimeout >/dev/null 2>&1; then
-    lockfree gtimeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
+    run_file_append "$LOG" with_stderr lockfree gtimeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null
   else
-    lockfree "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
+    run_file_append "$LOG" with_stderr lockfree "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null
   fi
 }
 
@@ -120,7 +121,7 @@ notify() {
   if [ -n "$FALLBACK" ] && send_one "$FALLBACK" "$msg"; then
     log "notify via fallback channel: $msg"; return 0
   fi
-  printf 'notify broken at %s: %s\n' "$(ts)" "$msg" >"$NOTIFY_BROKEN"
+  run_file_write "$NOTIFY_BROKEN" printf 'notify broken at %s: %s\n' "$(ts)" "$msg"
   NOTIFY_DEAD=1
   log "notify FAILED (wrote $NOTIFY_BROKEN); further sends skipped this run: $msg"
 }
@@ -203,7 +204,7 @@ notify_coordination_outage() {
     fi
   fi
   if mkdir "$marker" 2>/dev/null; then
-    date +%s >"$seen" 2>/dev/null || true
+    run_file_write "$seen" without_stderr date +%s || true
     notify "The coordination board cannot be reached, so no ${work_kind:-phase} can start.
 
 The selector said: $reason

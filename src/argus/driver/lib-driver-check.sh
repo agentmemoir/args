@@ -10,6 +10,7 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 
 check_config_value() {
   local var="$1" value="" source
@@ -208,8 +209,9 @@ check() {
   # healthy machine with an odd value, which is how a typo in a settings file
   # reaches a line that then refuses to advance every ten minutes.
   mkdir -p "$RUN_DIR"
-  "$PYTHON" "$ARGUS/select/next_phase.py" "${ARGUS_CONFIG_ARGS[@]}" --repo "$REPO" \
-    "${WORK_SOURCE_FLAGS[@]+"${WORK_SOURCE_FLAGS[@]}"}" >"$RUN_DIR/check-selector.out" 2>"$RUN_DIR/check-selector.err" || selector_rc=$?
+  run_file_write "$RUN_DIR/check-selector.out" run_file_write_stderr "$RUN_DIR/check-selector.err" \
+    "$PYTHON" "$ARGUS/select/next_phase.py" "${ARGUS_CONFIG_ARGS[@]}" --repo "$REPO" \
+    "${WORK_SOURCE_FLAGS[@]+"${WORK_SOURCE_FLAGS[@]}"}" || selector_rc=$?
   if [ "$selector_rc" -eq 2 ]; then
     echo "work source command line: REFUSED, this machine's ticks will refuse to launch"
     sed 's/^/  /' "$RUN_DIR/check-selector.err" 2>/dev/null || true

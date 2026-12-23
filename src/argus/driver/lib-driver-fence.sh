@@ -8,6 +8,9 @@
 # one works it, so the fence is renewed from the halt or taken fresh, and any
 # conflict fails closed with the board own answer carried into the refusal.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 # The bound on one board call, in seconds. It is the argument this file has
 # always given `timeout`, so a host with a timer behaves exactly as before; the
 # override exists for the test that proves the portable bound below.
@@ -64,11 +67,11 @@ resume_fence_renew() {   # <phase> <reservation_id> <generation>
       return 0 ;;
     reserve|fail) return 1 ;;
   esac
-  "$PYTHON" "$ARGUS/board/reservations.py" renew-group \
+  run_file_write "$RUN_DIR/claim-renew-$phase.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" renew-group \
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
     --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" \
     --reservation-id "$reservation_id" --generation "$generation" \
-    --status running >"$RUN_DIR/claim-renew-$phase.json" 2>&1 || rc=$?
+    --status running || rc=$?
   if [ "$rc" -ne 0 ]; then
     log "claim: renewal of ${work_kind:-phase} $phase refused, trying a fresh reservation: $(tr '\n' ' ' <"$RUN_DIR/claim-renew-$phase.json") (see $RUN_DIR/claim-renew-$phase.json)"
     return 1
@@ -104,7 +107,7 @@ resume_fence_reserve() {   # <phase>
       RESUME_REFUSAL="the board refused both a renewal and a fresh reservation for phase $phase"
       return 1 ;;
   esac
-  out="$(resume_fence_reserve_cmd "$phase" 2>"$RUN_DIR/fence-reserve-$phase.err")" || rc=$?
+  out="$(run_file_write_stderr "$RUN_DIR/fence-reserve-$phase.err" resume_fence_reserve_cmd "$phase")" || rc=$?
   # The reply is not echoed: it can name the machine that holds the phase, and
   # refusals reach the log, the halt record and the notification.
   if [ "$rc" -ne 0 ]; then
@@ -152,11 +155,10 @@ release_refused_claim() {
     CLAIM_RELEASED=0
     return 0
   fi
-  if "$PYTHON" "$ARGUS/board/reservations.py" release-group \
+  if run_file_write "$RUN_DIR/claim-refusal-release-$number.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" release-group \
       "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
       --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" \
-      --reservation-id "$reservation_id" --generation "$generation" \
-      >"$RUN_DIR/claim-refusal-release-$number.json" 2>&1; then
+      --reservation-id "$reservation_id" --generation "$generation"; then
     if claim_read_fields "$CLAIM" && [ "$CLAIM_NUMBER" = "$number" ] \
         && [ "$CLAIM_ID" = "$reservation_id" ] && [ "$CLAIM_GEN" = "$generation" ]; then
       rm -f "$CLAIM"
@@ -190,14 +192,17 @@ record_phase_reservation() {
   [ -n "$dir" ] || return 1
   file="$dir/reservation.json"
   mkdir -p "$dir" 2>/dev/null || return 1
-  if ! "$PYTHON" -P -c 'import json, sys
-phase, machine, reservation, generation, path = sys.argv[1:6]
+  if ! "$PYTHON" -P -c 'import json, os, sys
+phase, machine, reservation, generation, path, temporary = sys.argv[1:7]
 record = {"phase": phase, "machine_id": machine, "reservation_id": reservation,
           "generation": int(generation)}
-with open(path, "w", encoding="utf-8") as handle:
+# Mode "x" refuses a name that exists, so a link there is never written through.
+with open(temporary, "x", encoding="utf-8") as handle:
     json.dump(record, handle, indent=2)
-    handle.write("\n")' \
-      "$phase" "${PHASE_MACHINE_ID:-}" "$reservation_id" "$generation" "$file" 2>/dev/null; then
+    handle.write("\n")
+os.replace(temporary, path)' \
+      "$phase" "${PHASE_MACHINE_ID:-}" "$reservation_id" "$generation" "$file" \
+      "$file.tmp.$$.$RANDOM$RANDOM" 2>/dev/null; then
     log "claim: could not write the reservation file for ${work_kind:-phase} $phase (see $file); the fence reads nothing"
     return 1
   fi
@@ -222,34 +227,32 @@ board_assert_owner_cmd() {   # <phase> <reservation_id> <generation> [nowait]
     timeout_cmd="gtimeout"
   fi
   if [ -n "$timeout_cmd" ]; then
-    "$timeout_cmd" "$ARGUS_FENCE_TIMEOUT_S" "$PYTHON" "$ARGUS/board/reservations.py" assert-owner \
+    run_file_write "$RUN_DIR/assert-owner-$1.json" with_stderr "$timeout_cmd" "$ARGUS_FENCE_TIMEOUT_S" "$PYTHON" "$ARGUS/board/reservations.py" assert-owner \
       "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
       --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" \
       --phase "$1" --reservation-id "$2" \
-      --generation "$3" ${wait_arg:+"$wait_arg"} \
-      >"$RUN_DIR/assert-owner-$1.json" 2>&1
+      --generation "$3" ${wait_arg:+"$wait_arg"}
     return
   fi
-  board_assert_owner_bounded "$@"
+  run_file_write "$RUN_DIR/assert-owner-$1.json" with_stderr board_assert_owner_bounded "$@"
 }
 
 # The portable bound, for a host with no `timeout` and no `gtimeout`.
 #
 # The board call runs in the background so its pid can be polled without a busy
-# spin; the child's stdout and stderr still land in the same file and its own
-# status is still returned, so the normal path is unchanged. A child still alive
+# spin; the child and the timeout line write to the caller's output file, and the
+# child's own status is still returned, so the normal path is unchanged. A child still alive
 # after ARGUS_FENCE_TIMEOUT_S is sent SIGTERM, re-checked briefly, then killed,
 # and the call refuses. No path returns with the child alive.
 board_assert_owner_bounded() {   # <phase> <reservation_id> <generation> [nowait]
-  local out="$RUN_DIR/assert-owner-$1.json" pid="" ticks=0 limit=0 grace=0 wait_arg=""
+  local pid="" ticks=0 limit=0 grace=0 wait_arg=""
   limit=$((ARGUS_FENCE_TIMEOUT_S * 5))
   if [ "${4:-}" = nowait ]; then wait_arg="--no-wait"; fi
   "$PYTHON" "$ARGUS/board/reservations.py" assert-owner \
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
     --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" \
     --phase "$1" --reservation-id "$2" \
-    --generation "$3" ${wait_arg:+"$wait_arg"} \
-    >"$out" 2>&1 &
+    --generation "$3" ${wait_arg:+"$wait_arg"} &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$ticks" -ge "$limit" ]; then
@@ -263,7 +266,7 @@ board_assert_owner_bounded() {   # <phase> <reservation_id> <generation> [nowait
       kill -KILL "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null || true
       printf 'the board did not answer within %ss; the fence is unproved\n' \
-        "$ARGUS_FENCE_TIMEOUT_S" >>"$out"
+        "$ARGUS_FENCE_TIMEOUT_S"
       return 124
     fi
     sleep 0.2

@@ -11,6 +11,9 @@
 # the run it continues: a resume exists to keep the stage state `--fresh` would
 # throw away.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 resume_phase_file_of() {   # <number>
   # An issue run's file is its frozen task file in issues.task-dir, not a phase.
   if [ "${work_kind:-phase}" = issue ]; then
@@ -132,12 +135,11 @@ _drive_resume_branch() {   # <number> <rel>
   fi
   phases_name="$(basename "$rel" .md)"
   local branch_rc=0
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+  run_file_write "$RUN_DIR/phase-branch.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
       --mode branch --phase "$number" --phases "$phases_name" \
       "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
       --phases-directory "$(phases_dir)" \
-      "${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"}" \
-      >"$RUN_DIR/phase-branch.json" 2>/dev/null || branch_rc=$?
+      "${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"}" || branch_rc=$?
   if [ "$branch_rc" -ne 0 ]; then
     local branch_state branch_reason
     branch_state="$(selection_value state <"$RUN_DIR/phase-branch.json")"
@@ -362,7 +364,7 @@ _drive_resume() {   # [<number>]
   _drive_launch
   if [ "${_DRIVE_RC:-0}" != 0 ]; then
     if [ -n "$stopped_claim" ] && [ ! -f "$RUN_DIR/stopped-claim" ]; then
-      printf '%s\n' "$stopped_claim" >"$RUN_DIR/stopped-claim"
+      run_file_write "$RUN_DIR/stopped-claim" printf '%s\n' "$stopped_claim"
     fi
     # No window opened, so the record is kept for a retry and the marker goes
     # back. Without the marker the tick-on-clear branch fires again on every tick,

@@ -4,13 +4,17 @@
 #
 # Timestamps, logging, and the log-line sanitising helpers.
 #
+
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
 ts() { date +%Y-%m-%dT%H:%M:%S%z; }
 
 log() {
   if [ "$DRY_RUN" = 1 ]; then
     printf '%s %s\n' "$(ts)" "$*"
   else
-    printf '%s %s\n' "$(ts)" "$*" >>"$LOG"
+    run_file_append "$LOG" printf '%s %s\n' "$(ts)" "$*"
   fi
 }
 
@@ -34,10 +38,10 @@ log_changed() {
   local key="$1" line="$2" file="$RUN_DIR/log-last-$1"
   if [ "$DRY_RUN" != 1 ]; then
     if [ "$(cat "$file" 2>/dev/null)" = "$line" ]; then
-      touch "$LOG"
+      run_file_replace_link "$LOG" && touch "$LOG"
       return 0
     fi
-    printf '%s\n' "$line" >"$file"
+    run_file_write "$file" printf '%s\n' "$line"
   fi
   log "$line"
 }

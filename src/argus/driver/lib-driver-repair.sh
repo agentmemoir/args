@@ -14,6 +14,7 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 
 # The open pull requests of `issues` work, in the pending-review shape. Only
 # branches that an issue run folder records are read (gitsync/repair_cli.py).
@@ -149,7 +150,7 @@ repair_refuse() {  # <key> <head> <reason>
   local reason
   reason="$(printf '%s' "${3:-no reason recorded}" | head -n 1)"
   log "repair $1: the launch was refused and no agent ran: $reason"
-  printf '%s\n%s\n%s\n' "$2" "$(date +%s)" "$reason" >"$RUN_DIR/repair-$1.refused"
+  run_file_write "$RUN_DIR/repair-$1.refused" printf '%s\n%s\n%s\n' "$2" "$(date +%s)" "$reason"
 }
 
 # The run folder's snapshot before a glide launch. A refused launch is proven only when
@@ -306,7 +307,7 @@ repair_issue_reads() {
     marker="$RUN_DIR/log-last-notice-$key"
     if [ "$(cat "$marker" 2>/dev/null)" = "$text" ]; then continue; fi
     notify "$text"
-    printf '%s' "$text" >"$marker"
+    run_file_write "$marker" printf '%s' "$text"
   done < <(printf '%s' "$issue_rows" | "$PYTHON" -P -c 'import json, sys
 for entry in json.load(sys.stdin).get("notices", []):
     print("\t".join(" ".join(str(entry[k]).split()) for k in ("key", "text")))')
@@ -360,7 +361,7 @@ base_sync_repair() {  # <key> <worktree> <branch>
   esac
   # A failed check keeps its first line, so the Needs You notice can name it.
   if [ "$BASE_SYNC_STATE" = failed ]; then
-    head -n 1 <<<"$out" >"$RUN_DIR/repair-$key.base"
+    run_file_write "$RUN_DIR/repair-$key.base" head -n 1 <<<"$out"
   fi
 }
 
@@ -371,7 +372,7 @@ run_repair_session() {
   # The head the launch was made on: the branch as the launch fetched it.
   head="$(lockfree "$CMD_GIT" -C "$REPO" rev-parse -q --verify "refs/remotes/$(repair_remote "$REPO")/$branch" 2>/dev/null || true)"
   trap 'rm -f "$PIDFILE"; exit 130' HUP INT TERM
-  printf '%s\n' "$$" >"$PIDFILE"
+  run_file_write "$PIDFILE" printf '%s\n' "$$"
   tmux_set_title "repair $key running"
   if ! cd "$wt"; then
     repair_refuse "$key" "$head" "its worktree is missing"

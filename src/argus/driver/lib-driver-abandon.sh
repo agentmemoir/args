@@ -8,6 +8,8 @@
 # tick is no longer how a halted phase is closed out. The run directory is left
 # alone: it holds the evidence a person needs to decide what happens next.
 
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 
 # Stage the abandonment residue beside the run directory, flushed to disk.
 #
@@ -68,10 +70,9 @@ fi
 abandon_board_reason() {   # <number>
   local out=""
   case "${DRIVER_STUB_BOARD_FENCE:-}" in fail) return 1 ;; esac
-  out="$("$PYTHON" "$ARGUS/board/reservations.py" scan \
+  out="$(run_file_write_stderr "$RUN_DIR/abandon-scan-$1.err" "$PYTHON" "$ARGUS/board/reservations.py" scan \
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
-    --repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID" \
-    2>"$RUN_DIR/abandon-scan-$1.err")" || return 1
+    --repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID")" || return 1
   printf '%s' "$out" | "$PYTHON" -P -c '
 import json, sys
 data = json.load(sys.stdin)
@@ -90,10 +91,9 @@ for found in data["phases"]:
 # release expires on its own. Prints the reservation id and its generation.
 abandon_park_reserve() {   # <number>
   local out=""
-  out="$("$PYTHON" "$ARGUS/board/reservations.py" reserve \
+  out="$(run_file_write_stderr "$RUN_DIR/abandon-park-$1.err" "$PYTHON" "$ARGUS/board/reservations.py" reserve \
     "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
-    --repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID" --status running \
-    2>"$RUN_DIR/abandon-park-$1.err")" || return 1
+    --repo-root "$REPO" --phase "$1" --machine-id "$PHASE_MACHINE_ID" --status running)" || return 1
   printf '%s' "$out" | "$PYTHON" -P -c '
 import json, sys
 reservation = json.load(sys.stdin)["reservation"]
@@ -228,11 +228,10 @@ abandon_cmd() {   # <number> [--reason TEXT]
     # self-tests; no fixture board claim was written for them.
     assert|renew|reserve) ;;
     *)
-      if ! "$PYTHON" "$ARGUS/board/reservations.py" release-group \
+      if ! run_file_write "$run_dir/release.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" release-group \
           "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
           --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" \
-          --reservation-id "$fence_id" --generation "$fence_gen" \
-          >"$run_dir/release.json" 2>&1; then
+          --reservation-id "$fence_id" --generation "$fence_gen"; then
         rm -f "$run_dir/abandoned.json.pending"
         printf 'argus abandon: could not release the board group for %s; nothing was parked (see %s/release.json)\n' \
           "$number" "$run_dir" >&2
@@ -250,11 +249,10 @@ abandon_cmd() {   # <number> [--reason TEXT]
   # The park is in place once the residue is renamed, so the park reservation is
   # given back now. If that fails, the reservation expires on its own, and the
   # phase stays parked.
-  if [ "$park" = 1 ] && ! "$PYTHON" "$ARGUS/board/reservations.py" release-group \
+  if [ "$park" = 1 ] && ! run_file_write "$run_dir/park-release.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" release-group \
       "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" \
       --repo-root "$REPO" --machine-id "$PHASE_MACHINE_ID" \
-      --reservation-id "$park_id" --generation "$park_gen" \
-      >"$run_dir/park-release.json" 2>&1; then
+      --reservation-id "$park_id" --generation "$park_gen"; then
     printf 'argus abandon: parked %s, but its park reservation could not be released; it expires on its own (see %s/park-release.json)\n' \
       "$number" "$run_dir" >&2
   fi
