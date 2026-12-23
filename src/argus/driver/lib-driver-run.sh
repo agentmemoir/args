@@ -156,14 +156,19 @@ PY
 # going back to the queue, not being halted. Then no halt marker is written and
 # no halt notification is sent, and the release path finishes the board write.
 on_stop() {
-  local rc="$1"
+  local rc="$1" traps
   [ "$_STOPPED" = 1 ] && exit "$rc"
+  # A second signal must not end the driver before the marker is written, so the
+  # signals are ignored from before _STOPPED is set until the marker is there.
+  traps="$(trap -p HUP INT TERM)"
+  trap '' HUP INT TERM
   _STOPPED=1
   if [ -f "$RELEASE" ]; then
     rm -f "$RELEASE"
   elif [ -n "$CUR_PHASE" ]; then
     run_file_write "$HALT" printf '%s %s stopped by signal (rc=%s) at %s\n' \
       "${work_kind:-phase}" "$CUR_PHASE" "$rc" "$(ts)"
+    eval "$traps"
     notify_phase "$CUR_PHASE_FILE" stopped-signal
   fi
   rm -f "$CURRENT" "$PIDFILE"

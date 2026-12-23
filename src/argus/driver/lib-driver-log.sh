@@ -38,7 +38,7 @@ log_changed() {
   local key="$1" line="$2" file="$RUN_DIR/log-last-$1"
   if [ "$DRY_RUN" != 1 ]; then
     if [ "$(cat "$file" 2>/dev/null)" = "$line" ]; then
-      run_file_unlink "$LOG" && touch "$LOG"
+      run_file_replace_link "$LOG" && touch "$LOG"
       return 0
     fi
     run_file_write "$file" printf '%s\n' "$line"

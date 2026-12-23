@@ -22,7 +22,7 @@ from argus.gitsync.repair_refusal import save_snapshot
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 
 SETUP = """set -euo pipefail
-for name in log checkout drive fence run select control; do
+for name in log checkout drive fence run select control halt-record; do
   . "$DRIVER/lib-driver-$name.sh"
 done
 . "$DRIVER/phase-tmux.sh"
@@ -132,17 +132,91 @@ def test_a_shell_writer_replaces_a_link(tmp_path: Path, case: str) -> None:
     assert path.read_text(encoding="utf-8") == text
 
 
-def test_a_link_that_appears_after_the_name_is_freed_is_refused(tmp_path: Path) -> None:
+def test_a_link_is_replaced_without_a_working_python(tmp_path: Path) -> None:
     outside, path = _linked(tmp_path, "a")
+    done = _shell(tmp_path, 'PYTHON=false; run_file_write "$RUN_DIR/a" echo new\n')
+    assert done.returncode == 0, done.stderr
+    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+    assert not path.is_symlink()
+    assert path.read_text(encoding="utf-8") == "new\n"
+
+
+# What the calls below need, and an rm that shows that a file would be removed.
+MARKERS = """rm() { echo "rm-call $*"; }
+board_assert_owner() { :; }
+tmux_phase_window_alive() { return 1; }
+tmux_session_exists() { return 1; }
+CURRENT="$RUN_DIR/current"; DRY_RUN=1
+RESUME_PHASE_FILE=""; RESUME_RUN_DIR=""; RESUME_FROM_TICK=0; RESUME_REFUSE_QUIET=0
+"""
+# The marker or record, and the driver call that writes it.
+MARKER_WRITERS = {
+    "stop": ("halted", "stop"),
+    "stopped-claim": (
+        "stopped-claim",
+        "printf '7\\tr1\\t3\\n' >\"$CLAIM\"; stop",
+    ),
+    "resume-refuse": ("halted", "resume_refuse 7 reason"),
+    "claim": ("claim", "record_claim 7 r1 3"),
+}
+
+
+@pytest.mark.parametrize("linked", [False, True])
+@pytest.mark.parametrize("case", sorted(MARKER_WRITERS))
+def test_a_marker_is_never_removed_before_it_is_written(
+    tmp_path: Path, case: str, linked: bool
+) -> None:
+    name, call = MARKER_WRITERS[case]
+    _, path = _linked(tmp_path, name)
+    if not linked:
+        path.unlink()
+        path.write_text("old\n", encoding="utf-8")
+        path.chmod(0o600)
+    before = path.lstat()
+    done = _shell(tmp_path, MARKERS + call + "\n")
+    assert done.returncode == 0, done.stderr
+    assert "rm-call" not in done.stdout
+    assert path.read_text(encoding="utf-8") not in ("", "old\n", "ORIGINAL\n")
+    assert not path.is_symlink()
+    if not linked:
+        after = path.stat()
+        assert (after.st_ino, after.st_mode) == (before.st_ino, before.st_mode)
+
+
+@pytest.mark.parametrize("old", [None, "old\n"])
+@pytest.mark.parametrize(("signal", "status"), [("HUP", 129), ("INT", 130)])
+def test_a_second_signal_leaves_the_halt_marker(
+    tmp_path: Path, signal: str, status: int, old: str | None
+) -> None:
+    halt = tmp_path / "run/halted"
+    halt.parent.mkdir()
+    if old is not None:
+        halt.write_text(old, encoding="utf-8")
+    # The time stamp is read while the marker is written, so the second signal
+    # arrives there.
     done = _shell(
         tmp_path,
-        "_run_file_clear() { :; }\n"
-        'run_file_write "$RUN_DIR/a" echo new || echo "rc=$?"\n'
-        'run_file_write_stderr "$RUN_DIR/a" echo new || echo "rc=$?"\n',
+        "_STOPPED=0; CUR_PHASE=7; CUR_PHASE_FILE=7.md; RELEASE=$RUN_DIR/release\n"
+        "CURRENT=$RUN_DIR/current; PIDFILE=$RUN_DIR/pid\n"
+        "ts() { kill -TERM $$; printf fixture-time; }\n"
+        "notify_phase() { trap -p TERM; }\n"
+        "trap 'on_stop 129' HUP; trap 'on_stop 130' INT; trap 'on_stop 143' TERM\n"
+        f"kill -{signal} $$\n",
     )
-    assert done.stdout == "rc=1\nrc=1\n"
-    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
-    assert path.is_symlink()
+    assert done.returncode == status, done.stderr
+    assert halt.read_text(encoding="utf-8") == (
+        f"phase 7 stopped by signal (rc={status}) at fixture-time\n"
+    )
+    assert "on_stop 143" in done.stdout
+
+
+def test_a_failed_command_leaves_no_old_content(tmp_path: Path) -> None:
+    path = tmp_path / "run/a"
+    path.parent.mkdir()
+    path.write_text("old\n", encoding="utf-8")
+    done = _shell(tmp_path, 'run_file_write "$RUN_DIR/a" false || echo "rc=$?"\n')
+    assert done.stdout == "rc=1\n"
+    assert path.read_text(encoding="utf-8") == ""
 
 
 def test_the_command_keeps_its_status_shell_and_options(tmp_path: Path) -> None:

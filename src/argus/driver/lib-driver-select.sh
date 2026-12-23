@@ -34,7 +34,7 @@ selector_run() {
       # The same warnings on every tick are logged once, as for any other
       # repeat. The raw text still reaches stderr every time.
       if cmp -s "$err" "$RUN_DIR/log-last-selector"; then
-        run_file_unlink "$LOG" && touch "$LOG"
+        run_file_replace_link "$LOG" && touch "$LOG"
       else
         run_file_append "$LOG" sed 's/^/selector: /' "$err"
         run_file_write "$RUN_DIR/log-last-selector" cat "$err"

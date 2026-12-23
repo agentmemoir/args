@@ -23,12 +23,12 @@ HARMLESS = re.compile(r"[0-9&]?>>?\s*/dev/null|[0-9]?>&[0-9-]")
 
 SHELL_ALLOWED = {
     # The shared helper.
-    'lib-driver-run-file.sh|{ set +C; "${@:2}"; } >"$1"',
-    'lib-driver-run-file.sh|{ set +C; "${@:2}"; } 2>"$1"',
+    'lib-driver-run-file.sh|"${@:2}" >"$1"',
+    'lib-driver-run-file.sh|"${@:2}" 2>"$1"',
     'lib-driver-run-file.sh|"${@:2}" >>"$1"',
     # A link at the name is replaced first; the call adds no text.
-    'lib-driver-log.sh|run_file_unlink "$LOG" && touch "$LOG"',
-    'lib-driver-select.sh|run_file_unlink "$LOG" && touch "$LOG"',
+    'lib-driver-log.sh|run_file_replace_link "$LOG" && touch "$LOG"',
+    'lib-driver-select.sh|run_file_replace_link "$LOG" && touch "$LOG"',
     'lib-driver-drive.sh|exec 9>>"$LOCK"',
     # The command tmux runs replaces a link itself.
     'phase-tmux.sh|[ -z "$logfile" ] || "$TMUX_BIN" pipe-pane -t "$wid" -o '
@@ -46,8 +46,10 @@ PYTHON_ALLOWED = {
     "atomic_file.py": 3,  # the shared helpers
     "board/fetch_lock.py": 1,  # a lock in the board's git directory
     "board/remedy.py": 2,  # its self-test's own temporary folder
+    "estimate.py": 1,  # the user's factor file, also through a link
     "exec_tempdir.py": 1,  # a temporary folder it has just made
     "issues/client.py": 1,  # a temporary folder it has just made
+    "phases/index.py": 2,  # the user's phase index, also through a link
 }
 
 

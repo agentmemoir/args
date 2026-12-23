@@ -29,7 +29,7 @@ driver_lock_drop() {
 driver_lock_take() {
   mkdir -p "$RUN_DIR"
   # Opened to append: the lock is on the file, and its text is never changed.
-  run_file_unlink "$LOCK"
+  run_file_replace_link "$LOCK"
   exec 9>>"$LOCK"
   driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
 }
@@ -40,7 +40,7 @@ driver_lock_take() {
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"
   local tries="${1:-10}" i=0
-  run_file_unlink "$LOCK"
+  run_file_replace_link "$LOCK"
   exec 9>>"$LOCK"
   while [ "$i" -lt "$tries" ]; do
     driver_flock 9 && return 0

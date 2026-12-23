@@ -84,3 +84,19 @@ def test_index_annotation_lands_on_the_configured_branch(
     # The transaction writes in a detached checkout, so the live one is not
     # touched; only the phases branch carries the change.
     assert "Complete" not in (setup["phases"] / "index.md").read_text()
+
+
+def test_a_linked_index_updates_the_file_it_points_to(
+    setup: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Without a phases branch the index is annotated in place.
+    monkeypatch.setitem(conventions._settings, "phases.branch", None)  # pyright: ignore[reportPrivateUsage]
+    index = setup["phases"] / "index.md"
+    target = setup["repo"] / "index-source.md"
+    index.rename(target)
+    index.symlink_to(target)
+
+    assert audit(setup["repo"], setup["phases"], apply_index=True) == 1
+
+    assert index.is_symlink()
+    assert "| 100155 | A phase | Complete" in target.read_text(encoding="utf-8")
