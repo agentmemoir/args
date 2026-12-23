@@ -48,7 +48,7 @@ The line has this shape. Use the line that `--check` prints for this host, becau
 */5 * * * * flock -n <state-dir>/cron.lock <argus> --config <config-file>
 ```
 
-`flock` is optional. `--check` leaves it out of the line when `flock` is not installed, and the driver's tmux check still guards against a second start. The configuration file names the commands that Argus runs, so cron needs no other `PATH` entry for them.
+`flock` is optional. `--check` leaves it out of the line when `flock` is not installed, and the driver's own lock and its tmux check still guard against a second start. The configuration file names the commands that Argus runs, so cron needs no other `PATH` entry for them.
 
 ## 8. Make the credential logins yourself
 

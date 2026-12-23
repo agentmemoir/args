@@ -111,47 +111,27 @@ selftest_case_launch() {
 selftest_case_locks_stall() {
   # A tick whose output is captured in a command substitution.
   #
-  # The lock a tick takes is created inside the function that takes it, and a
-  # shell drops a function's local variables as soon as the function returns. An
-  # EXIT trap that removes the lock therefore cannot see it by the time the trap
-  # runs in some shells, and the lock is left behind; every later tick then finds a
-  # lock it did not take and skips, so the driver stops ticking while still
-  # reporting success. That is the worst shape a scheduler failure can take, and
-  # it is invisible from the log, which says only that a tick ran.
-  #
-  # A command substitution is the trigger, not decoration: it runs the body in a
-  # subshell, and a subshell's trap runs where the enclosing function's locals are
-  # already gone. Two ticks in one process is the observation that matters, so
-  # this counts skips across the capture the same way the idle case above does,
-  # and it separately confirms the captured tick really ran, because a tick that
-  # did nothing would pass the skip check for the wrong reason.
-  # The lock is asserted by the path that this host actually takes. On a host
-  # with flock(1) the lock is an advisory lock on an open file descriptor, and
-  # the file itself stays on disk after the tick releases it: a persisted
-  # `driver.lock` is normal and not a leak. The portable path is what leaked —
-  # it made a directory and removed it on exit — so its absence is asserted, and
-  # the skip count below proves release on both paths. Growth of the log is what
-  # proves the captured tick ran at all: a tick that decided there was nothing to
-  # do writes a line and leaves, so the log grows either way, whereas a tick that
-  # never started would leave it untouched and pass the lock check for the wrong
-  # reason.
+  # A lock that a captured tick left held would make every later tick skip while
+  # the driver still reports success: the log says only that a tick ran. Two ticks
+  # in one process is the observation that matters, so this counts skips across
+  # the capture the same way the idle case above does. It also confirms that the
+  # captured tick really ran, because a tick that did nothing would pass the skip
+  # check for the wrong reason: the log grows either way, whereas a tick that
+  # never started would leave it untouched.
   selftest_replay_log
   sub_lines_before="$(wc -l <"$LOG" | tr -d '[:space:]')"
   _captured="$(drive --self-test 2>&1)" || true
   sub_lines_after="$(wc -l <"$LOG" | tr -d '[:space:]')"
-  # Count the two lock messages and not the phase-window one. A tick that finds
+  # Count the lock message and not the phase-window one. A tick that finds
   # an open phase window skips too, and that is correct behaviour, so counting it
   # here would fail the case for a reason that has nothing to do with the lock.
-  sub_skips_before="$(grep -c 'holds the portable lock; skip\|holds the lock; skip' "$LOG" || true)"
+  sub_skips_before="$(grep -c 'holds the lock; skip' "$LOG" || true)"
   if [ "$sub_lines_after" -le "$sub_lines_before" ]; then
     echo "FAIL: the tick captured in a substitution did not run, so the lock check proves nothing"
     fail=1
-  elif [ -e "$LOCK.d" ]; then
-    echo "FAIL: a tick captured in a substitution left its portable lock behind ($LOCK.d)"
-    fail=1
   else
     drive --self-test || true
-    sub_skips_after="$(grep -c 'holds the portable lock; skip\|holds the lock; skip' "$LOG" || true)"
+    sub_skips_after="$(grep -c 'holds the lock; skip' "$LOG" || true)"
     if [ "$sub_skips_after" -gt "$sub_skips_before" ]; then
       echo "FAIL: a tick captured in a substitution left a lock that stopped the next tick"
       fail=1

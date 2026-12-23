@@ -42,13 +42,11 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#7
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|flock -n 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#2
     driver/lib-driver-drive.sh	halt_marker	fn:driver_orphan_check|[ -f "$HALT" ] || printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)" >"$HALT"#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_orphan_check|return 1#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|flock -n 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|driver_lock_take || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|reconcile_pending_reviews || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|2) return 1 ;;#1
@@ -314,7 +312,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|lock="$(driver_checkout_lock)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|exec 8<>"$lock" || return 1#1
-    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_checkout_flock || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_flock 8 || return 1#1
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#4
     driver/phase-driver.sh	exit_nonzero	fn:<top>|driver_checkout_take || { driver_checkout_refusal >&2; exit 1; }#1
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#6
@@ -327,10 +325,6 @@ STOP_ALLOWLIST = r"""
     gitsync/issue_modes.py	ok_false	fn:mode_issue_checkpoint|"ok": False,#1
     driver/lib-driver-bash.sh	return_nonzero	fn:require_bash_4_4|return 1#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|require_bash_4_4 "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" || exit 1#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:portable_lock_take|printf '%s\n' "$BASHPID" >"$pending" || return 1#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:portable_lock_take|*) if kill -0 "$holder" 2>/dev/null; then rm -f "$pending"; return 1; fi ;;#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:portable_lock_take|if ! ln "$pending" "$lock" 2>/dev/null; then rm -f "$pending"; return 1; fi#1
-    driver/lib-driver-drive.sh	exit_nonzero	fn:drive|portable_lock_take "$PORTABLE_LOCK" || exit 75#1
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#5
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#2
     gitsync/branch.py	blocked_call	fn:ensure_phase_branch|return blocked(#2

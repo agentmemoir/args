@@ -21,8 +21,6 @@
 # flock. A tmux server that inherits an open lock descriptor keeps the lock for as
 # long as the server lives (#224, #234). The tick's own tmux calls never run while
 # this descriptor is open, and a phase only uses tmux after it has taken the lock.
-#
-# The test uses Python's fcntl, not flock(1), because macOS has no flock command.
 
 # The lock file in the checkout's git common directory. Fails when REPO is not a
 # git checkout, so there is no shared checkout to guard.
@@ -33,10 +31,13 @@ driver_checkout_lock() {
   printf '%s/argus-driver-checkout.lock\n' "$common"
 }
 
-# Try the exclusive lock on descriptor 8. Returns 0 when it is won. The caller
-# must hold descriptor 8 open, or the lock is released when this returns.
-driver_checkout_flock() {
-  "$PYTHON" -c 'import fcntl; fcntl.flock(8, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null
+# Try an exclusive lock on an open descriptor. Returns 0 when it is won. The caller
+# must hold the descriptor open, or the lock is released when this returns. Python
+# takes it, not flock(1), because macOS has no flock command. -I keeps the working
+# directory, which is the checkout, off the import path. The driver lock and the
+# checkout lock both use this.
+driver_flock() {   # <descriptor>
+  "$PYTHON" -I -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX | fcntl.LOCK_NB)' "$1" 2>/dev/null
 }
 
 # Returns 0 when another driver holds the checkout lock. The probe takes the lock
@@ -45,7 +46,7 @@ driver_checkout_flock() {
 driver_checkout_held() {
   local lock
   lock="$(driver_checkout_lock)" || return 1
-  if ( exec 8<>"$lock" && driver_checkout_flock ); then
+  if ( exec 8<>"$lock" && driver_flock 8 ); then
     return 1
   fi
   return 0
@@ -67,7 +68,7 @@ driver_checkout_take() {
   local lock
   lock="$(driver_checkout_lock)" || return 0
   exec 8<>"$lock" || return 1
-  driver_checkout_flock || return 1
+  driver_flock 8 || return 1
   printf '%s\n' "$(basename "${ARGUS_CONFIG_FILE:-config}")" >"$lock"
 }
 
