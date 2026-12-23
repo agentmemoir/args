@@ -7,7 +7,8 @@ The pipeline's pre_run hook refuses a run while the checkout's hooks are missing
 stale. This runs that hook first. When it refuses and the configuration names a hook
 install command (`commands.hooks-install`, an argument list, never a shell string),
 it backs up the checkout's hooks folder, runs the command, and runs the hook again.
-Each outcome is one line. A refusal that remains is named with its action and check.
+It runs nothing without that backup. Each outcome is one line. A refusal that
+remains is named with its action and check.
 
 The driver runs it as `hooks_setup.py <run-state folder> --repo <checkout>` followed
 by the configuration arguments. It exits 0 when the hook accepts the checkout, and 1
@@ -22,6 +23,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -73,16 +75,39 @@ def hooks_folder(repo: Path) -> Path | None:
     return path if path.is_absolute() else repo / path
 
 
-def back_up(hooks: Path | None, run_dir: Path) -> Path | None:
-    """Copy the hooks folder into the run state before anything replaces it."""
-    if hooks is None or not hooks.is_dir():
+def save_linked_content(hooks: Path, saved: Path) -> None:
+    """Copy what each link to a regular file reads now, apart from the links.
+
+    An install command that writes through such a link changes its target, and
+    the copied link alone cannot bring the old content back.
+    """
+    for folder, _, names in os.walk(hooks):
+        for link in (Path(folder, name) for name in names):
+            if link.is_symlink() and link.is_file():
+                copy = saved / link.relative_to(hooks)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(link, copy)
+
+
+def back_up(hooks: Path, run_dir: Path) -> Path | None:
+    """Copy the hooks folder into the run state before anything replaces it.
+
+    The backup holds `hooks`, with links kept as links (a dangling one is no
+    failure), and `linked-content`. A failed copy leaves nothing behind.
+    """
+    if not hooks.is_dir():
         return None
+    root = run_dir / "hooks-backup"
+    root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-    destination = run_dir / "hooks-backup" / stamp
-    # Links are copied as links: a dangling one is no failure, and a link that
-    # points outside the folder is not followed into the run state.
-    shutil.copytree(hooks, destination, symlinks=True)
-    return destination
+    partial = Path(tempfile.mkdtemp(prefix=f"{stamp}-", suffix=".partial", dir=root))
+    try:
+        shutil.copytree(hooks, partial / "hooks", symlinks=True)
+        save_linked_content(hooks, partial / "linked-content")
+        return partial.rename(partial.with_suffix(""))
+    except OSError:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
 
 
 def ensure_hooks(
@@ -107,6 +132,13 @@ def ensure_hooks(
             f"({exc}). Action: set commands.git to a working git, then run --check "
             f"again. {CHECK}."
         )
+    if hooks is None:
+        return 1, (
+            "Needs You. git does not name the hooks folder of the work checkout, so "
+            "Argus cannot back it up and did not run the hook install command. Action: "
+            "run `git rev-parse --git-path hooks` there to see why, then run --check "
+            f"again. {CHECK}."
+        )
     try:
         backup = back_up(hooks, run_dir)
     except OSError as exc:
@@ -115,16 +147,24 @@ def ensure_hooks(
             f"not run the hook install command: {exc}. Action: fix what the message "
             f"names, then run --check again. {CHECK}."
         )
-    done = subprocess.run(  # noqa: S603 - the argument list from configuration
-        install,
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        stdin=subprocess.DEVNULL,
-        timeout=INSTALL_TIMEOUT_S,
-        check=False,
-    )
+    try:
+        # Its output is not used: reading it would wait for a child that keeps the
+        # pipe open, and fail on text that is not UTF-8.
+        done = subprocess.run(  # noqa: S603 - the argument list from configuration
+            install,
+            cwd=repo,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=INSTALL_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, (
+            "Needs You. The hook install command could not run or did not finish: "
+            f"{exc}. Action: run it by hand to see why, then run --check again. "
+            f"{CHECK}."
+        )
     if done.returncode != 0:
         return 1, (
             f"Needs You. The hook install command exited {done.returncode}: "
