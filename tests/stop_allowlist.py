@@ -73,6 +73,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-fence.sh	return_nonzero	fn:board_assert_owner|[[ $phase =~ ^[0-9]+$ ]] || return 1#1
     driver/lib-driver-fence.sh	return_nonzero	fn:board_assert_owner|fail) return 1 ;;#1
     driver/lib-driver-group.sh	return_nonzero	fn:group_take_declared|return 1#1
+    driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|driver_lock_wait || { printf 'argus: another driver instance holds the lock; try again\n' >&2; return 1; }#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:halt_record_read|)" || return 1#1
     driver/lib-driver-halt-record.sh	resume_refuse	fn:resume_refuse|resume_refuse() { # <phase> <reason>#1
     driver/lib-driver-halt-record.sh	halt_marker	fn:resume_refuse|printf 'resume refused: %s\n' "$reason" >"$HALT"#1
@@ -307,7 +308,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "the tmux window did not open"; repair_worktree_remove "$(repair_worktree "$key")"; return 1; }#1
     driver/lib-driver-repair.sh	exit_nonzero	fn:run_repair_session|trap 'rm -f "$PIDFILE"; exit 130' HUP INT TERM#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 4 ] || { echo "usage: phase-driver.sh --repair-session <id> <task-file> <branch>" >&2; exit 2; }#1
-    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|common="$(${CMD_GIT:-git} -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|common="$(lockfree ${CMD_GIT:-git} -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|[ -n "$common" ] || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|lock="$(driver_checkout_lock)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|return 1#1

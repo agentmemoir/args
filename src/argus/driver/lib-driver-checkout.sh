@@ -22,11 +22,14 @@
 # long as the server lives (#224, #234). The tick's own tmux calls never run while
 # this descriptor is open, and a phase only uses tmux after it has taken the lock.
 
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 # The lock file in the checkout's git common directory. Fails when REPO is not a
 # git checkout, so there is no shared checkout to guard.
 driver_checkout_lock() {
   local common
-  common="$(${CMD_GIT:-git} -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+  common="$(lockfree ${CMD_GIT:-git} -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
   [ -n "$common" ] || return 1
   printf '%s/argus-driver-checkout.lock\n' "$common"
 }

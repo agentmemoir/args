@@ -7,7 +7,8 @@ The pipeline's pre_run hook refuses a run while the checkout's hooks are missing
 stale. This runs that hook first. When it refuses and the configuration names a hook
 install command (`commands.hooks-install`, an argument list, never a shell string),
 it backs up the checkout's hooks folder, runs the command, and runs the hook again.
-Each outcome is one line. A refusal that remains is named with its action and check.
+It runs nothing without that backup. Each outcome is one line. A refusal that
+remains is named with its action and check.
 
 The driver runs it as `hooks_setup.py <run-state folder> --repo <checkout>` followed
 by the configuration arguments. It exits 0 when the hook accepts the checkout, and 1
@@ -22,6 +23,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -64,7 +66,9 @@ def hooks_folder(repo: Path) -> Path | None:
     """The folder git reads hooks from for this checkout, honouring core.hooksPath.
 
     Raises:
-        ConfigError: The configured git command cannot run.
+        ConfigError: The configured git command is not found.
+        OSError: The configured git command cannot run.
+        UnicodeDecodeError: git names a folder that is not UTF-8.
     """
     rc, out, _ = git(repo, "rev-parse", "--git-path", "hooks")
     if rc != 0 or not out:
@@ -73,16 +77,43 @@ def hooks_folder(repo: Path) -> Path | None:
     return path if path.is_absolute() else repo / path
 
 
-def back_up(hooks: Path | None, run_dir: Path) -> Path | None:
-    """Copy the hooks folder into the run state before anything replaces it."""
-    if hooks is None or not hooks.is_dir():
+def save_linked_content(hooks: Path, saved: Path) -> None:
+    """Copy what each link to a regular file reads now, apart from the links.
+
+    An install command that writes through such a link changes its target, and
+    the copied link alone cannot bring the old content back.
+    """
+    for folder, _, names in os.walk(hooks):
+        for link in (Path(folder, name) for name in names):
+            if link.is_symlink() and link.is_file():
+                copy = saved / link.relative_to(hooks)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(link, copy)
+
+
+def back_up(hooks: Path, run_dir: Path) -> Path | None:
+    """Copy the hooks folder into the run state before anything replaces it.
+
+    The backup holds `hooks`, with links kept as links (a dangling one is no
+    failure), and `linked-content`. A failed copy leaves nothing behind.
+    """
+    if not hooks.is_dir():
         return None
+    root = run_dir / "hooks-backup"
+    root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-    destination = run_dir / "hooks-backup" / stamp
-    # Links are copied as links: a dangling one is no failure, and a link that
-    # points outside the folder is not followed into the run state.
-    shutil.copytree(hooks, destination, symlinks=True)
-    return destination
+    partial = Path(tempfile.mkdtemp(prefix=f"{stamp}-", suffix=".partial", dir=root))
+    try:
+        shutil.copytree(hooks, partial / "hooks", symlinks=True)
+        save_linked_content(hooks, partial / "linked-content")
+        return partial.rename(partial.with_suffix(""))
+    except OSError:
+        # The copy takes the source's folder modes, and a read-only folder cannot
+        # be emptied. os.walk does not enter a link.
+        for folder, _, _ in os.walk(partial):
+            Path(folder).chmod(0o700)
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
 
 
 def ensure_hooks(
@@ -101,10 +132,23 @@ def ensure_hooks(
         )
     try:
         hooks = hooks_folder(repo)
-    except ConfigError as exc:
+    except (ConfigError, OSError) as exc:
         return 1, (
             "Needs You. Argus cannot run the configured git to find the hooks folder "
             f"({exc}). Action: set commands.git to a working git, then run --check "
+            f"again. {CHECK}."
+        )
+    except UnicodeDecodeError as exc:
+        return 1, (
+            "Needs You. git names a hooks folder that is not UTF-8, so Argus did not "
+            f"run the hook install command: {exc}. Action: set core.hooksPath to a "
+            f"UTF-8 path, then run --check again. {CHECK}."
+        )
+    if hooks is None:
+        return 1, (
+            "Needs You. git does not name the hooks folder of the work checkout, so "
+            "Argus cannot back it up and did not run the hook install command. Action: "
+            "run `git rev-parse --git-path hooks` there to see why, then run --check "
             f"again. {CHECK}."
         )
     try:
@@ -115,29 +159,37 @@ def ensure_hooks(
             f"not run the hook install command: {exc}. Action: fix what the message "
             f"names, then run --check again. {CHECK}."
         )
-    done = subprocess.run(  # noqa: S603 - the argument list from configuration
-        install,
-        cwd=repo,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        stdin=subprocess.DEVNULL,
-        timeout=INSTALL_TIMEOUT_S,
-        check=False,
-    )
+    kept = f"backup {backup}" if backup else "no earlier hooks folder to back up"
+    try:
+        # Its output is not used: reading it would wait for a child that keeps the
+        # pipe open, and fail on text that is not UTF-8.
+        done = subprocess.run(  # noqa: S603 - the argument list from configuration
+            install,
+            cwd=repo,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=INSTALL_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, (
+            "Needs You. The hook install command could not run or did not finish: "
+            f"{exc}; {kept}. Action: run it by hand to see why, then run --check "
+            f"again. {CHECK}."
+        )
     if done.returncode != 0:
         return 1, (
             f"Needs You. The hook install command exited {done.returncode}: "
-            f"{' '.join(install)}. Action: run it by hand to see why, then run "
-            f"--check again. {CHECK}."
+            f"{' '.join(install)}; {kept}. Action: run it by hand to see why, then "
+            f"run --check again. {CHECK}."
         )
     accepted, report = pre_run_report(pipeline, repo)
     if not accepted:
         return 1, (
             "Needs You. The hook install command ran, but the pre_run hook still "
-            f"refuses: {first_line(report)}. {ACTION}. {CHECK}."
+            f"refuses: {first_line(report)}; {kept}. {ACTION}. {CHECK}."
         )
-    kept = f"backup {backup}" if backup else "no earlier hooks folder to back up"
     return 0, (f"hooks: installed with {' '.join(install)} in {hooks}; {kept}")
 
 

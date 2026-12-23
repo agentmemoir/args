@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+from datetime import datetime, tzinfo
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,8 @@ from argus import conventions, hooks_setup
 
 CHECK_SCRIPT = """\
 import pathlib, sys
-if pathlib.Path(".git/hooks/pre-commit").exists():
+hook = pathlib.Path(".git/hooks/pre-commit")
+if hook.is_file() and "exit 0" in hook.read_text(encoding="utf-8"):
     sys.exit(0)
 print("no hooks installed", file=sys.stderr)
 sys.exit(1)
@@ -72,6 +74,11 @@ def _install_argv(installer: Path) -> list[str]:
     return [sys.executable, str(installer)]
 
 
+def _backup_named(checkout: dict[str, Path]) -> str:
+    [backup] = (checkout["run_dir"] / "hooks-backup").iterdir()
+    return f"backup {backup}"
+
+
 def test_present_hooks_change_nothing(checkout: dict[str, Path]) -> None:
     hooks = checkout["repo"] / ".git" / "hooks"
     hooks.mkdir(parents=True, exist_ok=True)
@@ -101,7 +108,7 @@ def test_missing_hooks_are_installed_after_a_backup(checkout: dict[str, Path]) -
     assert line.startswith("hooks: installed with")
     backups = list((checkout["run_dir"] / "hooks-backup").iterdir())
     assert len(backups) == 1
-    assert (backups[0] / "post-commit").exists()
+    assert (backups[0] / "hooks" / "post-commit").exists()
     assert str(backups[0]) in line
 
 
@@ -120,8 +127,78 @@ def test_the_backup_copies_a_symlink_as_a_link(checkout: dict[str, Path]) -> Non
     )
     assert status == 0, line
     [backup] = (checkout["run_dir"] / "hooks-backup").iterdir()
-    assert (backup / "outside").readlink() == outside
-    assert (backup / "dangling").readlink() == hooks / "gone"
+    assert (backup / "hooks" / "outside").readlink() == outside
+    assert (backup / "hooks" / "dangling").readlink() == hooks / "gone"
+    saved = backup / "linked-content"
+    assert [path.name for path in saved.iterdir()] == ["outside"]
+    assert (saved / "outside").read_text(encoding="utf-8") == "not part of the hooks\n"
+
+
+def test_the_old_content_of_a_linked_hook_can_be_restored(
+    checkout: dict[str, Path],
+) -> None:
+    hooks = checkout["repo"] / ".git" / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    shared = checkout["repo"].parent / "shared-pre-commit"
+    old = "#!/bin/sh\nexit 1  # the old hook\n"
+    shared.write_text(old, encoding="utf-8")
+    (hooks / "pre-commit").symlink_to(shared)
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(checkout["installer"]),
+    )
+    assert status == 0, line
+    assert shared.read_text(encoding="utf-8") != old, "nothing was written through"
+    [backup] = (checkout["run_dir"] / "hooks-backup").iterdir()
+    assert (backup / "linked-content" / "pre-commit").read_text("utf-8") == old
+
+
+def test_a_hooks_folder_git_does_not_name_installs_nothing(
+    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # git refuses a checkout that another user owns, so it names no hooks folder.
+    monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(checkout["installer"]),
+    )
+    assert status == 1, line
+    assert line.startswith("Needs You."), line
+    assert "\n" not in line, line
+    assert not (checkout["repo"] / ".git" / "hooks" / "pre-commit").exists()
+
+
+def test_a_failed_copy_leaves_no_folder_and_a_retry_works(
+    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> Frozen:
+            return cls(2026, 1, 2, 3, 4, 5, tzinfo=tz)
+
+    monkeypatch.setattr(hooks_setup, "datetime", Frozen)
+    hooks = checkout["repo"] / ".git" / "hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    os.mkfifo(hooks / "post-commit")
+    backups = checkout["run_dir"] / "hooks-backup"
+    argv = _install_argv(checkout["installer"])
+    run = (checkout["run_dir"], checkout["repo"], checkout["pipeline"], argv)
+
+    status, line = hooks_setup.ensure_hooks(*run)
+
+    assert status == 1, line
+    assert list(backups.iterdir()) == []
+    (hooks / "post-commit").unlink()
+    # Two installs within the same second keep two backups.
+    for expected in (1, 2):
+        (hooks / "pre-commit").unlink(missing_ok=True)
+        status, line = hooks_setup.ensure_hooks(*run)
+        assert status == 0, line
+        assert len(list(backups.iterdir())) == expected
 
 
 @pytest.mark.parametrize("blocker", ["a named pipe", "no backup folder"])
@@ -171,6 +248,42 @@ def test_a_failing_install_command_is_named(checkout: dict[str, Path]) -> None:
     )
     assert status == 1
     assert "exited 3" in line
+    assert _backup_named(checkout) in line
+
+
+@pytest.mark.parametrize("fault", ["missing", "slow"])
+def test_an_install_command_that_cannot_finish_is_one_needs_you(
+    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    if fault == "missing":
+        command = [str(checkout["run_dir"] / "no-such-installer")]
+    else:
+        monkeypatch.setattr(hooks_setup, "INSTALL_TIMEOUT_S", 1)
+        command = [sys.executable, "-c", "import time; time.sleep(30)"]
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"], checkout["repo"], checkout["pipeline"], command
+    )
+    assert status == 1, line
+    assert line.startswith("Needs You."), line
+    assert "\n" not in line, line
+    assert _backup_named(checkout) in line, line
+
+
+def test_an_install_command_that_prints_other_than_utf_8_still_installs(
+    checkout: dict[str, Path],
+) -> None:
+    noisy = checkout["repo"].parent / "noisy_install.py"
+    noisy.write_text(
+        INSTALL_SCRIPT + "import sys\nsys.stdout.buffer.write(b'\\xff\\n')\n",
+        encoding="utf-8",
+    )
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(noisy),
+    )
+    assert status == 0, line
 
 
 def test_a_hook_that_still_refuses_after_install_is_named(
@@ -186,18 +299,19 @@ def test_a_hook_that_still_refuses_after_install_is_named(
     )
     assert status == 1
     assert "still refuses" in line
+    assert _backup_named(checkout) in line
 
 
+@pytest.mark.parametrize("fault", ["missing", "not executable"])
 def test_a_configured_git_that_cannot_run_is_a_named_refusal(
-    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+    checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch, fault: str
 ) -> None:
-    # Given a refusing hook and a commands.git that does not exist, when the hook
+    # Given a refusing hook and a commands.git that cannot run, when the hook
     # install is asked for, then Argus refuses by name and does not crash or install.
-    monkeypatch.setattr(
-        conventions,
-        "_settings",
-        {"commands.git": str(checkout["run_dir"] / "no-git")},
-    )
+    command = checkout["run_dir"] / "no-git"
+    if fault == "not executable":
+        command.write_text("", encoding="utf-8")
+    monkeypatch.setattr(conventions, "_settings", {"commands.git": str(command)})
     status, line = hooks_setup.ensure_hooks(
         checkout["run_dir"],
         checkout["repo"],
@@ -207,4 +321,24 @@ def test_a_configured_git_that_cannot_run_is_a_named_refusal(
     assert status == 1, line
     assert line.startswith("Needs You."), line
     assert "commands.git" in line, line
+    assert not (checkout["repo"] / ".git" / "hooks" / "pre-commit").exists()
+
+
+def test_a_hooks_path_that_is_not_utf_8_installs_nothing(
+    checkout: dict[str, Path], git_exe: str
+) -> None:
+    config = [git_exe, "-C", str(checkout["repo"]), "config", "core.hooksPath"]
+    subprocess.run([*config, b"h\xff"], check=True)
+
+    status, line = hooks_setup.ensure_hooks(
+        checkout["run_dir"],
+        checkout["repo"],
+        checkout["pipeline"],
+        _install_argv(checkout["installer"]),
+    )
+
+    assert status == 1, line
+    assert line.startswith("Needs You."), line
+    assert "\n" not in line, line
+    assert "not UTF-8" in line, line
     assert not (checkout["repo"] / ".git" / "hooks" / "pre-commit").exists()

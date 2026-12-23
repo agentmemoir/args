@@ -9,9 +9,13 @@
 # callers cannot drift apart.
 
 # The driver lock is an exclusive flock on $LOCK, on descriptor 9, on every host.
-# A tick and every command that changes run state take it, so they exclude each
-# other. The kernel releases it when its last descriptor closes, so a tick killed
-# outright leaves nothing to take over.
+# A tick, --resume, abandon and --clear-halt change run state only while they hold
+# it, so they exclude each other; --stop and --release wait for it briefly and then
+# go on. The kernel releases it when its last descriptor closes, so a killed tick
+# leaves no stale lock. git, hermes and tmux run without it (lockfree), so what
+# they leave behind holds nothing. A command substitution or pipeline of a killed
+# tick still keeps the lock until its git call ends. Any other command the tick was
+# waiting for keeps it until that command ends.
 
 # Give the driver lock back.
 driver_lock_drop() {
@@ -25,8 +29,8 @@ driver_lock_take() {
   driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
 }
 
-# Take the driver lock, waiting briefly for a tick that is finishing. The wait is
-# bounded, and the caller proceeds without the lock when it is not won: a stop
+# Take the driver lock, waiting briefly for a tick that is finishing. Fails when the
+# lock is not won in that time. A stop and a release then go on without it: a stop
 # must still write its halt marker, and a release must still return the group.
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"

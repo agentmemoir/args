@@ -300,8 +300,10 @@ resume_stage() {   # <run_dir>
 # record stays: removing it would silently lose the halt. A malformed record is
 # kept and named, because no reader can tell which case it is.
 #
-# Nothing under the run directory is removed.
+# Nothing under the run directory is removed. It changes run state, so it holds
+# the driver lock, and changes nothing when another process keeps it.
 clear_halt_cmd() {
+  driver_lock_wait || { printf 'argus: another driver instance holds the lock; try again\n' >&2; return 1; }
   if [ -f "$HALT" ]; then
     rm -f "$HALT"
     printf 'removed %s\n' "$HALT"

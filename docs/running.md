@@ -44,7 +44,7 @@ With no mode flag, a tick runs once.
 
 A resume keeps the halt marker, so it starts one phase while later ticks stay halted. `--release` clears the hold whether or not the board write lands.
 
-`--clear-halt` (`make clear-halt`) removes the halt and stall markers. The halt record beside them, `halted.json`, is removed with them only when the phase it names never started: its run directory holds neither `run.json` nor `resume.json`. That phase cannot resume, so clearing it is the only way forward, and the next tick starts it. When either file is present the record stays and the line stays halted, because a resumable run must not lose its halt; a record that cannot be read is kept too. The command prints each path it removed. It removes no run directory, log, or reservation.
+`--clear-halt` (`make clear-halt`) removes the halt and stall markers. The halt record beside them, `halted.json`, is removed with them only when the phase it names never started: its run directory holds neither `run.json` nor `resume.json`. That phase cannot resume, so clearing it is the only way forward, and the next tick starts it. When either file is present the record stays and the line stays halted, because a resumable run must not lose its halt; a record that cannot be read is kept too. The command prints each path it removed. It removes no run directory, log, or reservation. It holds the driver lock while it works. While a tick or another command keeps that lock, it changes nothing and exits 1, so run it again.
 
 Stop and resume can overlap. A resume accepts a matching stop hold just before it opens the phase window. A stop that reaches this point first may be accepted by that explicit resume.
 

@@ -20,6 +20,9 @@
 # seen that group before, and a group's branch name and member list have to come
 # out of the same declared array whichever tick asks.
 
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 # Every string in one JSON array, one per line, or nothing.
 #
 # The one-value getter beside this reads a scalar. An array printed as a single
@@ -193,7 +196,7 @@ sync_branch_args() {
   local branch
   branch="$(group_branch_of)"
   [ -n "$branch" ] || return 0
-  "$CMD_GIT" -C "$REPO" rev-parse --verify --quiet "refs/heads/$branch" >/dev/null 2>&1 \
+  lockfree "$CMD_GIT" -C "$REPO" rev-parse --verify --quiet "refs/heads/$branch" >/dev/null 2>&1 \
     || return 0
   SYNC_BRANCH_ARGS=(--branch "$branch")
   return 0

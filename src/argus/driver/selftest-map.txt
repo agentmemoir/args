@@ -16,6 +16,7 @@
 @shared src/argus/driver/lib-selftest-recover.sh
 @shared src/argus/driver/selftest-support.sh
 @shared src/argus/driver/phase-driver.sh
+@shared src/argus/driver/lib-driver-lockfree.sh
 @shared src/argus/driver/lib-driver-log.sh
 @shared src/argus/driver/lib-stat.sh
 @shared src/argus/driver/phase-tmux.sh

@@ -13,6 +13,10 @@
 # read as a correct launch in the log. Each line below is taken from the
 # checkout's own entry instead, and the public one is named by its path rather
 # than by position, so the line cannot quietly swap the two.
+
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+
 branch_state_line() {
   "$PYTHON" -P - "$1" "${BOARD_REPO:-}" <<'PY'
 import json, sys
@@ -66,11 +70,11 @@ PY
 # closed, so a hung or interactive hermes can never stall the run.
 send_one() {
   if command -v timeout >/dev/null 2>&1; then
-    timeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
+    lockfree timeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
   elif command -v gtimeout >/dev/null 2>&1; then
-    gtimeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
+    lockfree gtimeout 20 "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
   else
-    "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
+    lockfree "$CMD_HERMES" -p "$PROFILE" send --to "$1" "$2" </dev/null >>"$LOG" 2>&1
   fi
 }
 
