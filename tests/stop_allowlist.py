@@ -2,9 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The driver and gitsync stop allowlist: file, rule, owner function, stop line.
 
-Regenerate by importing the test module's scanner and writing its rows; keep one
-row per stop. The owner function is part of the key so a new stop in an existing
-file cannot reuse another function's row.
+Rows come from the test module's scanner, one per stop, keyed by owner function.
 """
 
 STOP_ALLOWLIST = r"""
