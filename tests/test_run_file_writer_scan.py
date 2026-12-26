@@ -48,7 +48,6 @@ PYTHON_ALLOWED = {
     "board/remedy.py": 2,  # its self-test's own temporary folder
     "estimate.py": 1,  # the user's factor file, also through a link
     "exec_tempdir.py": 1,  # a temporary folder it has just made
-    "issues/client.py": 1,  # a temporary folder it has just made
     "phases/index.py": 2,  # the user's phase index, also through a link
 }
 
