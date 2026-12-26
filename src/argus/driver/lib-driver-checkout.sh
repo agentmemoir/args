@@ -76,17 +76,34 @@ driver_checkout_held() {
   return 0
 }
 
+# The lock's first line, read through a descriptor that cannot follow the name.
+# A symbolic link at the name exits 3 and is never read; a name with no
+# readable regular file prints nothing and exits 0.
+driver_checkout_holder() {   # <lock>
+  "${PYTHON:-python3}" -I -c 'import errno, os, sys
+try:
+    descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)
+except OSError as exc:
+    raise SystemExit(3 if exc.errno == errno.ELOOP else 0) from None
+try:
+    with os.fdopen(descriptor, "rb") as handle:
+        sys.stdout.buffer.write(handle.readline())
+except OSError:
+    raise SystemExit(0) from None' "$1" 2>/dev/null
+}
+
 # The one refusal line. It names the holding config by basename only, so no host
-# path reaches a log, a notice, or a check report. A link at the lock name gets
-# the line that says to remove it, and nothing is read through it.
+# path reaches a log, a notice, or a check report. The holder line comes from a
+# descriptor that cannot follow the name, so a symbolic link at the lock name is
+# never read through: it gets the line that says to remove it.
 driver_checkout_refusal() {
   local lock holder=""
   if lock="$(driver_checkout_lock)"; then
-    if [ -L "$lock" ]; then
+    if ! holder="$(driver_checkout_holder "$lock")"; then
       driver_lock_link_line "argus-driver-checkout.lock in the git directory"
       return 0
     fi
-    [ ! -f "$lock" ] || holder="$(head -n 1 "$lock" 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
+    holder="$(printf '%s' "$holder" | tr -cd 'A-Za-z0-9._-')"
   fi
   printf 'argus: checkout is in use by driver config %s; give each driver its own checkout\n' \
     "${holder:-another config}"

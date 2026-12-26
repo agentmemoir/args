@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -18,6 +19,10 @@ def _completed(
     returncode: int, stdout: str = "", stderr: str = ""
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess(["crontab", "-l"], returncode, stdout, stderr)
+
+
+def _flock_installed(_name: str) -> str:
+    return "/usr/bin/flock"
 
 
 def test_an_active_line_for_this_config_is_present(tmp_path: Path) -> None:
@@ -82,15 +87,81 @@ def test_the_exact_line_uses_flock_when_it_is_installed(
 ) -> None:
     config = tmp_path / "argus.jsonc"
 
-    def flock_installed(_name: str) -> str:
-        return "/usr/bin/flock"
-
-    monkeypatch.setattr(schedule_check.shutil, "which", flock_installed)
+    monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
+    lock = (tmp_path / "state").resolve() / "cron.lock"
     line = schedule_check.exact_line(config, tmp_path / "state", ENTRY)
     assert line == (
-        f"*/5 * * * * flock -n {(tmp_path / 'state').resolve() / 'cron.lock'} "
-        f"{ENTRY} --config {config.resolve()}"
+        f"*/5 * * * * [ ! -L {lock} ] || {{ echo "
+        f'"{schedule_check.CRON_LOCK_LINKED}" >&2; exit 1; }}; '
+        f"flock -n {lock} {ENTRY} --config {config.resolve()}"
     )
+    assert schedule_check.runs_config(line, config)
+
+
+def test_the_line_runs_a_tick_when_the_cron_lock_name_is_no_link(
+    tmp_path: Path, exec_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = tmp_path / "argus.jsonc"
+    config.write_text("{}\n", encoding="utf-8")
+    run_dir = tmp_path / "state"
+    run_dir.mkdir()
+    marker = tmp_path / "ran"
+    entry = exec_dir / "entry"
+    entry.write_text(f'#!/bin/sh\ntouch "{marker}"\n', encoding="utf-8")
+    entry.chmod(0o700)
+    stub = exec_dir / "flock"
+    stub.write_text('#!/bin/sh\nshift 2\nexec "$@"\n', encoding="utf-8")
+    stub.chmod(0o700)
+    monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
+    command = schedule_check.exact_line(config, run_dir, str(entry)).split(" ", 5)[5]
+
+    done = subprocess.run(  # noqa: S603 - argv list, no shell
+        ["/bin/sh", "-c", command],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{exec_dir}{os.pathsep}{os.environ['PATH']}"},
+        stdin=subprocess.DEVNULL,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, (done.stdout, done.stderr)
+    assert marker.exists()
+
+
+def test_the_line_refuses_a_link_at_the_cron_lock_name(
+    tmp_path: Path, exec_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = tmp_path / "argus.jsonc"
+    config.write_text("{}\n", encoding="utf-8")
+    run_dir = tmp_path / "state"
+    run_dir.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("ORIGINAL\n", encoding="utf-8")
+    (run_dir / "cron.lock").symlink_to(outside)
+    marker = tmp_path / "ran"
+    entry = exec_dir / "entry"
+    entry.write_text(f'#!/bin/sh\ntouch "{marker}"\n', encoding="utf-8")
+    entry.chmod(0o700)
+    stub = exec_dir / "flock"
+    stub.write_text('#!/bin/sh\nshift 2\nexec "$@"\n', encoding="utf-8")
+    stub.chmod(0o700)
+    monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
+    command = schedule_check.exact_line(config, run_dir, str(entry)).split(" ", 5)[5]
+
+    done = subprocess.run(  # noqa: S603 - argv list, no shell
+        ["/bin/sh", "-c", command],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{exec_dir}{os.pathsep}{os.environ['PATH']}"},
+        stdin=subprocess.DEVNULL,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 1, (done.stdout, done.stderr)
+    assert done.stderr == f"{schedule_check.CRON_LOCK_LINKED}\n"
+    assert not marker.exists()
+    assert (run_dir / "cron.lock").is_symlink()
+    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
 
 
 def test_a_run_without_a_configuration_prints_unknown_and_exits_zero() -> None:

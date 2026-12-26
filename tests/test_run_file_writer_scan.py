@@ -47,13 +47,15 @@ SHELL_ALLOWED = {
     # The command tmux runs replaces a link itself.
     'phase-tmux.sh|[ -z "$logfile" ] || "$TMUX_BIN" pipe-pane -t "$wid" -o '
     '"{ [ ! -L $logfile ] || rm -f $logfile; } && cat >> $logfile" 2>/dev/null || true',
-    # A file in the checkout's git directory, not in a run folder.
-    'lib-driver-repair.sh|printf \'/%s\\n\' "$top" >>"$exclude"',
+    # A read through a descriptor a link at the name cannot follow: a symbolic
+    # link at the lock name is refused, and no file of its target is opened.
+    "lib-driver-checkout.sh|"
+    "descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)",
 }
 
 # The number of direct writers in each Python file that may have one.
 PYTHON_ALLOWED = {
-    "atomic_file.py": 4,  # the shared helpers
+    "atomic_file.py": 6,  # the shared helpers, including the no-link append
     "board/remedy.py": 2,  # its self-test's own temporary folder
     "estimate.py": 1,  # the user's factor file, also through a link
     "exec_tempdir.py": 1,  # a temporary folder it has just made

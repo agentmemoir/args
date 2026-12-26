@@ -65,6 +65,41 @@ def open_lock(path: Path, shown: str) -> TextIO:
     return os.fdopen(descriptor, "a", encoding="utf-8")
 
 
+def append_inside(path: Path, line: str) -> None:
+    """Append one line to the regular file at ``path``, never through a link.
+
+    The folder is opened before the file inside it, and each open refuses a
+    symbolic link, so a link at either name is never followed: nothing is read,
+    created or written through one.
+
+    Raises:
+        LockRefused: The folder or the file is a symbolic link. The text names
+            the name that refused, without a host path.
+    """
+    try:
+        folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError as exc:
+        if not path.parent.is_symlink():
+            raise
+        raise LockRefused(
+            f"{path.parent.name} is a symbolic link, which Argus does not write through"
+        ) from exc
+    try:
+        try:
+            descriptor = os.open(path.name, _APPEND_FLAGS, 0o666, dir_fd=folder)
+        except OSError as exc:
+            if exc.errno != errno.ELOOP:
+                raise
+            raise LockRefused(
+                f"{path.parent.name}/{path.name} is a symbolic link, "
+                "which Argus does not write through"
+            ) from None
+    finally:
+        os.close(folder)
+    with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
+        handle.write(line)
+
+
 def holds_name(handle: TextIO, path: Path) -> bool:
     """Whether the open file is still the one at ``path``; a link never is."""
     try:

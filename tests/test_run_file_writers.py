@@ -4,6 +4,7 @@
 
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -11,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from argus.atomic_file import LockRefused, append_inside
 from argus.board.remedy import RECORD_NAME, record_escalation
 from argus.gitsync.pr_signal_store import EVENTS_FILE, append_log
 from argus.gitsync.repair_refusal import save_snapshot
@@ -203,6 +205,32 @@ def test_a_marker_is_never_removed_before_it_is_written(
     if not linked:
         after = path.stat()
         assert (after.st_ino, after.st_mode) == (before.st_ino, before.st_mode)
+
+
+def test_an_append_inside_refuses_a_link_at_either_name(tmp_path: Path) -> None:
+    folder, outside = tmp_path / "info", tmp_path / "outside.txt"
+    folder.mkdir()
+    outside.write_text("ORIGINAL\n", encoding="utf-8")
+
+    exclude = folder / "exclude"
+    append_inside(exclude, "/state\n")
+    assert exclude.read_text(encoding="utf-8") == "/state\n"
+
+    exclude.unlink()
+    exclude.symlink_to(outside)
+    with pytest.raises(LockRefused, match="info/exclude is a symbolic link"):
+        append_inside(exclude, "/state\n")
+    assert exclude.is_symlink()
+    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (shared / "exclude").write_text("# shared\n", encoding="utf-8")
+    shutil.rmtree(folder)
+    folder.symlink_to(shared)
+    with pytest.raises(LockRefused, match="info is a symbolic link"):
+        append_inside(exclude, "/state\n")
+    assert (shared / "exclude").read_text(encoding="utf-8") == "# shared\n"
 
 
 def test_a_linked_driver_lock_refuses_clear_halt_and_not_a_stop(tmp_path: Path) -> None:

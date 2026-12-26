@@ -152,3 +152,31 @@ def test_the_holder_name_replaces_an_older_longer_one(tmp_path: Path) -> None:
     run = run_as(repo, tmp_path / "b" / "b.jsonc", "driver_checkout_take\n")
     assert run.returncode == 0, run.stderr
     assert lock.read_text() == "b.jsonc\n"
+
+
+def test_a_link_put_at_the_read_is_never_read_through(tmp_path: Path) -> None:
+    repo = make_checkout(tmp_path / "repo")
+    run = run_as(
+        repo,
+        tmp_path / "a" / "config-a.jsonc",
+        """
+lock="$(driver_checkout_lock)" || exit 9
+printf 'config-a.jsonc\\n' >"$lock"
+outside="$REPO/../outside.txt"
+printf 'token-outside\\n' >"$outside"
+head() {
+  if [ ! -L "$lock" ]; then
+    mv "$lock" "$lock.moved"
+    ln -s "$outside" "$lock"
+  fi
+  command head "$@"
+}
+driver_checkout_refusal
+cat "$outside"
+""",
+    )
+    assert run.stdout.splitlines() == [
+        "argus: checkout is in use by driver config config-a.jsonc; "
+        "give each driver its own checkout",
+        "token-outside",
+    ], run.stderr

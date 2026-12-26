@@ -23,6 +23,10 @@ from pathlib import Path
 
 CRON_TIMES = "*/5 * * * *"
 CRONTAB_TIMEOUT_S = 30
+CRON_LOCK_LINKED = (
+    "argus: lock file cron.lock in the run-state folder is a symbolic link; "
+    "remove it and run again"
+)
 
 
 def read_crontab() -> tuple[str, str]:
@@ -66,10 +70,19 @@ def runs_config(text: str, config: Path) -> bool:
 
 
 def exact_line(config: Path, run_dir: Path, entry: str) -> str:
-    """The one crontab line that runs a tick for `config`, with absolute paths."""
+    """The one crontab line that runs a tick for `config`, with absolute paths.
+
+    When `flock` is installed the line first refuses a symbolic link at the cron
+    lock's name: `flock` would open, create and lock the file the link names,
+    and the tick would run under a lock that is not cron.lock's.
+    """
     command = f"{entry} --config {config.resolve()}"
     if shutil.which("flock"):
-        command = f"flock -n {run_dir.resolve() / 'cron.lock'} {command}"
+        lock = run_dir.resolve() / "cron.lock"
+        command = (
+            f'[ ! -L {lock} ] || {{ echo "{CRON_LOCK_LINKED}" >&2; exit 1; }}; '
+            f"flock -n {lock} {command}"
+        )
     return f"{CRON_TIMES} {command}"
 
 
