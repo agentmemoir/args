@@ -12,12 +12,16 @@
 # file keeps its mode.
 
 # Put an empty regular file where a link is. Any other file stays. The rename leaves
-# no moment without a file at the name. Without a Python that can do it, the link is
-# removed and the redirect that follows creates the file.
+# no moment without a file at the name, and the look at the name happens again
+# inside Python, right before the rename, so a regular file that a writer running
+# alongside this one has just put at the name is never replaced. Without a Python
+# that can do it, the link is removed and the redirect that follows creates the file.
 run_file_replace_link() {   # <file>
   [ -L "$1" ] || return 0
   "${PYTHON:-python3}" -I -c 'import os, sys
 path, temporary = sys.argv[1:]
+if not os.path.islink(path):
+    raise SystemExit(0)
 open(temporary, "x").close()
 os.replace(temporary, path)' "$1" "$1.tmp.$$.$RANDOM$RANDOM" >/dev/null 2>&1 || true
   [ ! -L "$1" ] || rm -f "$1"

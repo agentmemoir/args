@@ -143,6 +143,84 @@ def test_eight_contenders_on_a_stale_lock_get_exactly_one_holder(
     assert wrong == [], f"{len(wrong)} of 100 rounds did not have exactly one holder"
 
 
+# One take stands in for two: the flock it wins is immediately followed by the
+# moment a take running alongside this one lands its rename, which moves the
+# name onto its own file. The caller must notice that the file it locked is no
+# longer the one at the name, and take the lock on the file there now.
+SWAP_MID_TAKE = r"""
+set -euo pipefail
+swaps=1
+driver_flock() {
+  if ! "$PYTHON" -I -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX | fcntl.LOCK_NB)' "$1" 2>/dev/null; then
+    return 1
+  fi
+  [ "$swaps" -gt 0 ] || return 0
+  swaps=0
+  printf 'second\n' >"$LOCK.second"
+  mv -f "$LOCK.second" "$LOCK"
+}
+@TAKE@
+"$PYTHON" -I -c 'import os, sys
+held = os.fstat(9)
+named = os.lstat(sys.argv[1])
+raise SystemExit(0 if (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino) else 1)' \
+  "$LOCK" || echo "the lock is not on the file at the name"
+if ( driver_lock_take >/dev/null 2>&1 ); then echo "a second driver took the lock"; fi
+"""
+
+# Two contenders start together under a fresh link at the lock's name, over and
+# over. Exactly one of them may hold the lock at the end of every round.
+LINK_CONTEND = r"""
+cd "$RUN_DIR"
+mkfifo go answer release
+exec 4<>go 5<>answer 6<>release
+outside="$RUN_DIR/outside"
+printf 'original\n' >"$outside"
+for round in $(seq 1 40); do
+  ln -sf "$outside" driver.lock
+  for n in 1 2; do
+    (
+      read -r -n 1 -u 4
+      if driver_lock_take >/dev/null; then printf T >&5; else printf H >&5; fi
+      read -r -n 1 -u 6
+    ) &
+  done
+  printf 'gg' >&4
+  winners=0
+  for n in 1 2; do
+    read -r -n 1 -u 5 answered
+    [ "$answered" != T ] || winners=$((winners + 1))
+  done
+  printf 'rr' >&6
+  wait
+  echo "$winners"
+done
+"""
+
+
+def test_a_take_that_wins_a_file_the_name_has_left_keeps_the_named_file(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "driver.lock").write_text("first\n", encoding="utf-8")
+    for call in ("driver_lock_take", "driver_lock_wait"):
+        done = _run(SWAP_MID_TAKE.replace("@TAKE@", call), tmp_path)
+
+        assert done.returncode == 0, (call, done.stdout, done.stderr)
+        assert done.stdout == "", (call, done.stdout, done.stderr)
+
+
+def test_two_takes_that_start_under_a_link_hold_exactly_one_lock(
+    tmp_path: Path,
+) -> None:
+    done = _run(LINK_CONTEND, tmp_path)
+
+    assert done.returncode == 0, done.stderr
+    rounds = done.stdout.split()
+    assert len(rounds) == 40, (done.stdout, done.stderr)
+    wrong = [n for n in rounds if n != "1"]
+    assert wrong == [], f"{len(wrong)} of 40 rounds did not have exactly one holder"
+
+
 def test_a_module_in_the_checkout_cannot_stand_in_for_the_lock(tmp_path: Path) -> None:
     # A tick takes the lock from inside the checkout, which holds anything.
     (tmp_path / "fcntl.py").write_text(
