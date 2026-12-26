@@ -43,6 +43,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|[ "$try" -lt 10 ] || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
     driver/lib-driver-drive.sh	halt_marker	fn:driver_orphan_check|[ -f "$HALT" ] || run_file_write "$HALT" printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)"#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_orphan_check|return 1#1
