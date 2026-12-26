@@ -89,10 +89,6 @@ _drive_choose_selection() {
         # or taking one over from a dead owner — knows the array and the branch
         # without having claimed anything itself.
         if [ "$work_kind" = issue ]; then group_take_selection ""; else group_take_selection "$selection"; fi
-        if [ "$work_kind" = issue ] && [ "$wait_status" = writeback_pending ]; then
-          log "issue $wait_phase report is still pending; claim kept, no launch"
-          { _DRIVE_RC=0; return 0; }
-        fi
         if [ "$RECOVER_OWN_CLAIM" = 1 ] \
             && [ "$wait_owner" = "$PHASE_MACHINE_ID" ] \
             && [ "$wait_phase" != "" ]; then

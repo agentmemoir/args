@@ -168,10 +168,6 @@ elif args[:2] == ["issue", "close"]:
     fixture["rows"] = [row for row in fixture["rows"] if row["number"] != int(args[2])]
     (root / "github.json").write_text(json.dumps(fixture))
     sys.exit(0)
-elif args[:2] == ["issue", "comment"]:
-    body = Path(args[args.index("--body-file") + 1]).read_text()
-    add_comment(body, "maintainer")
-    sys.exit(0)
 else:
     sys.exit(0)
 print(json.dumps(result))
@@ -228,15 +224,6 @@ class Board:
         key = f"{int(reservation['issue']):06d}"
         self.records.pop(key, None)
         self.released.append(key)
-
-    def set_issue_receipt(
-        self, reservation: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> None:
-        record = self.records[f"{int(reservation['issue']):06d}"]
-        if receipt is None:
-            record.pop("completion_receipt", None)
-        else:
-            record["completion_receipt"] = receipt
 
     def set_issue_pull_request(
         self, reservation: dict[str, Any], pull_request: dict[str, Any]

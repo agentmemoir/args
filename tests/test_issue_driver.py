@@ -114,22 +114,6 @@ def test_tick_binds_key_in_each_state(
         assert f"for {expected_kind} " in log
 
 
-def test_pending_report_cannot_relaunch(tmp_path: Path) -> None:
-    output = shell(
-        tmp_path,
-        'RECOVER_OWN_CLAIM=1\n_drive_choose_selection\nprintf "%s" "$_DRIVE_RC"',
-        {
-            "kind": "issue",
-            "state": "WAIT_FOR_CLAIM",
-            "issue": "23",
-            "owner": "fixture-machine",
-            "status": "writeback_pending",
-        },
-    )
-    assert output == "0"
-    assert "claim kept, no launch" in (tmp_path / "driver.log").read_text()
-
-
 def test_issue_does_not_take_group(tmp_path: Path) -> None:
     output = shell(
         tmp_path,

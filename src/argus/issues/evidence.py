@@ -25,13 +25,6 @@ def left_out(root: str | Path, number: int, record: dict[str, Any] | None) -> bo
     )
 
 
-def pending(record: dict[str, Any] | None) -> bool:
-    return bool(
-        (record or {}).get("completion_receipt", {}).get("state_reason")
-        == "writeback_pending"
-    )
-
-
 class Evidence:
     def __init__(self, client: IssueClient) -> None:
         self.client = client
@@ -95,7 +88,7 @@ def signals(
     return {
         "run": record.get("machine_id") == machine_id
         and record.get("status") in {"claimed", "running", "paused", "blocked"},
-        "ledger": receipt.get("writeback_posted") is True,
+        "ledger": False,
         "finalize_log": receipt.get("report_completed") is True,
         "approval": bool(record.get("accepted_reason"))
         or receipt.get("cleared") is True,

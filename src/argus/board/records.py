@@ -112,8 +112,6 @@ def _expire_records(
     """
     groups: dict[tuple[Any, Any], list[tuple[Any, Any]]] = {}
     for key, record in state["phases"].items():
-        if issues and _receipt_of(record).get("state_reason") == "writeback_pending":
-            continue
         if record.get("status") not in ACTIVE_STATUSES:
             continue
         reservation_id = record.get("reservation_id")

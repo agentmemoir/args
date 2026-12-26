@@ -183,9 +183,9 @@ FAULTS = (
             "of its own",
             "file": "src/argus/driver/lib-driver-select-flow.sh",
             "find": '        if [ "$work_kind" = issue ]; then group_take_selection ""; else group_take_selection "$selection"; fi\n'
-            '        if [ "$work_kind" = issue ] && [ "$wait_status" = writeback_pending ]; then\n',
+            '        if [ "$RECOVER_OWN_CLAIM" = 1 ] \\\n',
             "replace": "        true  # FAULT: the group array is ignored\n"
-            '        if [ "$work_kind" = issue ] && [ "$wait_status" = writeback_pending ]; then\n',
+            '        if [ "$RECOVER_OWN_CLAIM" = 1 ] \\\n',
             "check": "driver",
             "cases": "group_run",
             "verdict": "driver self-test:",

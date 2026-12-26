@@ -139,29 +139,11 @@ class IssuesSource(_Reports, WorkSource):
         """Ask GitHub whether the issue is still open; the search row can be stale."""
         return bool(self.client.view(row["number"], row)["state"].lower() != "open")
 
-    def _cleanup(self, machine: str, reserve: bool) -> dict[str, Any] | None:
-        refusal = claims.pending_refusal(
-            self.repo, self.store, self.client, self.records, machine, reserve
-        )
-        if refusal is None:
-            return None
-        number, record, error = refusal
-        return self._base(
-            "WAIT_FOR_CLAIM",
-            record=record,
-            issue=str(number),
-            status="writeback_pending",
-            error=error,
-        )
-
     def select(
         self, machine_id: str | None = None, *, reserve: bool = True, store: Any = None
     ) -> dict[str, Any]:
         machine = machine_id or conventions.setting("machine.id")
         self._load(reserve=reserve, store=store, listing=False)
-        refused = self._cleanup(machine, reserve)
-        if refused:
-            return refused
         if reserve and self.store.expire_stale():
             state, _ = self.store.read()
             self.records = state["phases"]

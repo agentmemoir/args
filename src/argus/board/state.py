@@ -112,6 +112,8 @@ def _validate_state(state: Any, *, issues: bool = False) -> dict[str, Any]:
             raise CoordinationUnavailable(f"{kind} {key} has invalid base_revisions")
         if issues and "completion_receipt" in record:
             receipt = _receipt_of(record)
+            # An older board can still hold "writeback_pending". Nothing reads it; it
+            # stays valid so that the board loads and the claim ages like any other.
             if receipt.get("state_reason") not in {
                 "writeback_pending",
                 "remedy_escalated",

@@ -6,8 +6,6 @@ The row shapes are the ones GitHub returns. ``gh issue view --json comments`` na
 app by its bare login and says nothing about its kind; the REST row says both.
 """
 
-import hashlib
-import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -15,7 +13,7 @@ from typing import Any
 import pytest
 
 from argus import conventions
-from argus.issues import claims, comments
+from argus.issues import comments
 from argus.issues.client import IssueClient
 from argus.issues.comments import read_comments
 from argus.issues.task import render
@@ -23,7 +21,6 @@ from argus.issues.transport import IssuesUnavailable
 from argus.issues.trust import Trust
 from issues_fixture import (
     GROUPS,
-    Board,
     argv,
     comment_row,
     fake_gh,
@@ -175,71 +172,3 @@ def test_a_page_list_without_an_end_is_a_failure() -> None:
 
     with pytest.raises(IssuesUnavailable, match="comment pages"):
         read_comments(call, "repos/example/project/issues/1")
-
-
-def _posted(repo: Path) -> list[str]:
-    pages = json.loads((repo / "github.json").read_text())["pages"]
-    bodies = [row["body"] for page in pages for row in page]
-    return [body for body in bodies if "<!-- argus-issue-report:" in body]
-
-
-def _post_report(repo: Path, text: str = "The input fix is ready.\n") -> str:
-    report = repo / "report.md"
-    report.write_bytes(text.encode())
-    digest = hashlib.sha256(report.read_bytes()).hexdigest()
-    IssueClient().comment(NUMBER, report, report=True, expected_sha256=digest)
-    return digest
-
-
-@pytest.mark.parametrize("count", [0, 300, 1500])
-@pytest.mark.parametrize("off", [-2, 0, 90])
-def test_a_report_is_posted_once(repo: Path, count: int, off: int) -> None:
-    fixture_update(repo, pages=_thread(count) or [[]], count=max(0, count + off))
-    _post_report(repo)
-    _post_report(repo)
-    assert len(_posted(repo)) == 1
-
-
-def test_a_token_in_a_report_is_replaced_and_the_retry_finds_the_comment(
-    repo: Path,
-) -> None:
-    token = "gh" + "p_" + "A1b2" * 9
-    file_digest = _post_report(repo, f"The log shows {token}.\n")
-    _post_report(repo, f"The log shows {token}.\n")
-    text = "The log shows [redacted].\n"
-    digest = hashlib.sha256(text.encode()).hexdigest()
-    marker = f"<!-- argus-issue-report:issue={NUMBER}:sha256={digest} -->"
-    assert _posted(repo) == [f"{text}\n\n{marker}"]
-    assert file_digest != digest
-
-
-@pytest.mark.parametrize(("count", "size"), [(150, 200), (1101, 20), (260, 65536)])
-def test_a_long_thread_does_not_hold_the_queue(
-    repo: Path, count: int, size: int
-) -> None:
-    rows = [comment_row(n, "x" * size) for n in range(1, count + 1)]
-    fixture_update(repo, pages=[rows[at : at + 100] for at in range(0, count, 100)])
-    report = repo / "report.md"
-    report.write_text("done\n", encoding="utf-8")
-    receipt = {
-        "state_reason": "writeback_pending",
-        "validated": True,
-        "body_file": "report.md",
-        "sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
-    }
-    board = Board()
-    key = f"{NUMBER:06d}"
-    board.records[key] = {
-        "issue": str(NUMBER),
-        "machine_id": "worker-one",
-        "status": "claimed",
-        "reservation_id": "rsv-fixture",
-        "generation": 1,
-        "completion_receipt": receipt,
-    }
-    held = claims.pending_refusal(
-        repo, board, IssueClient(), board.records, "worker-one", True
-    )
-    assert held is None
-    assert key not in board.records
-    assert len(_posted(repo)) == 1
