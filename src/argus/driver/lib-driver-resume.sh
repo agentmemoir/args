@@ -259,7 +259,7 @@ _drive_resume() {   # [<number>]
       rel="$(resume_phase_file_of "$number")" || rel=""
       if [ -z "$rel" ]; then
         printf 'argus resume: issue %s has no task file; the pipeline input %s is missing; nothing resumed\n' \
-          "$number" "${PHASE_FILE_INPUT:-phase_file}" >&2
+          "$number" "${PHASE_FILE_INPUT:-phase_file}" | plain_text >&2
         return 1
       fi
     fi
@@ -396,7 +396,7 @@ resume_cmd() {   # [<number>]
   case "$requested" in
     "") ;;
     *[!0-9]*)
-      printf 'argus: --resume takes a phase number, not %s\n' "$requested" >&2
+      printf 'argus: --resume takes a phase number, not %s\n' "$requested" | plain_text >&2
       exit 2 ;;
   esac
   # The same prologue the tick runs, in the same order. `--resume` enters the
@@ -414,9 +414,9 @@ resume_cmd() {   # [<number>]
   fi
   RESUME_FROM_TICK=0
   if ! _drive_resume "$requested"; then
-    printf 'argus: resume refused: %s\n' "$RESUME_REFUSAL" >&2
+    printf 'argus: resume refused: %s\n' "$RESUME_REFUSAL" | plain_text >&2
     exit 1
   fi
   printf 'resumed %s %s at stage %s; the halt marker is untouched\n' \
-    "${work_kind:-phase}" "$number" "${RESUME_STAGE:-unknown}"
+    "${work_kind:-phase}" "$number" "${RESUME_STAGE:-unknown}" | plain_text
 }

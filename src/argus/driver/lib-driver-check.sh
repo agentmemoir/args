@@ -139,9 +139,9 @@ check() {
   # `clear-halt`, and it is what decides whether the next tick resumes or
   # advances.
   if [ -f "$HALT" ]; then
-    echo "halt: $(tr '\n' ' ' <"$HALT")"
+    echo "halt: $(plain_text <"$HALT" | tr '\n' ' ')"
   elif [ -f "$HALT_RECORD" ] && halt_record_read "$HALT_RECORD"; then
-    echo "halt record: phase $HALT_REC_PHASE (state ${HALT_REC_STATE:-unknown}); the next tick resumes it"
+    echo "halt record: phase $HALT_REC_PHASE (state ${HALT_REC_STATE:-unknown}); the next tick resumes it" | plain_text
   fi
   # The bundled self-tests run for every work source, before either branch returns.
   "$PYTHON" "$ARGUS/select/next_phase.py" --self-test || warned=1
@@ -214,11 +214,11 @@ check() {
     "${WORK_SOURCE_FLAGS[@]+"${WORK_SOURCE_FLAGS[@]}"}" || selector_rc=$?
   if [ "$selector_rc" -eq 2 ]; then
     echo "work source command line: REFUSED, this machine's ticks will refuse to launch"
-    sed 's/^/  /' "$RUN_DIR/check-selector.err" 2>/dev/null || true
+    plain_text 2>/dev/null <"$RUN_DIR/check-selector.err" | sed 's/^/  /' || true
     warned=1
   elif [ "$selector_rc" -eq 1 ] && { [ -s "$RUN_DIR/check-selector.out" ] || [ -s "$RUN_DIR/check-selector.err" ]; }; then
     echo "work source command line: UNEXPECTED (status 1 with output; nothing left to run prints none)"
-    sed 's/^/  /' "$RUN_DIR/check-selector.err" 2>/dev/null || true
+    plain_text 2>/dev/null <"$RUN_DIR/check-selector.err" | sed 's/^/  /' || true
     warned=1
   else
     echo "work source command line: accepted (exit $selector_rc)"

@@ -1,1 +1,1 @@
-The idle window and the terminal title show text from run files as plain text.
+The idle window, the terminal title and the driver commands show text from run files as plain text.
