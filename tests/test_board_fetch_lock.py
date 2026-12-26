@@ -107,6 +107,32 @@ def test_a_failed_fetch_is_reported_once(
     assert git.fetch_calls == 1
 
 
+@pytest.mark.parametrize("dangling", [False, True])
+def test_a_link_at_the_lock_name_is_replaced_and_its_target_is_untouched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dangling: bool
+) -> None:
+    private = _checkout(tmp_path)
+    git = ScriptedGit([(0, "", "")])
+    monkeypatch.setattr(branch, "_git", git)
+    monkeypatch.setattr(fetch_lock, "_git", git)
+    outside = tmp_path / "outside.txt"
+    outside.write_text("ORIGINAL\n", encoding="utf-8")
+    if dangling:
+        outside.unlink()
+    lock_path = private / ".git" / fetch_lock.FETCH_LOCK_NAME
+    lock_path.symlink_to(outside)
+    assert branch._fetch_branch_ref(private, "origin", "fixture-claims") == (
+        REF,
+        "c0ffee",
+    )
+    assert not lock_path.is_symlink()
+    assert lock_path.is_file()
+    if dangling:
+        assert not outside.exists()
+    else:
+        assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+
+
 HOLDER = """
 import fcntl, sys, time
 with open(sys.argv[1], "a+") as handle:

@@ -8,6 +8,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
+from argus.atomic_file import open_append
 from argus.board.core import FETCH_TIMEOUT_S, CoordinationUnavailable
 from argus.board.git import _git
 
@@ -37,7 +38,9 @@ def fetch_serialized(private: str | Path, *, wait: bool = True) -> Generator[Non
     """
     lock_path = _fetch_lock_file(private)
     deadline = time.monotonic() + (FETCH_TIMEOUT_S if wait else 0.0)
-    with lock_path.open("a+", encoding="utf-8") as handle:
+    # The lock is opened only as a regular file: a link at the name is replaced
+    # first, so the file it points to is never opened or created.
+    with open_append(lock_path) as handle:
         while True:
             try:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

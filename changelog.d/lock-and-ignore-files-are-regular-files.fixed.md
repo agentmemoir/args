@@ -1,0 +1,1 @@
+Lock files and the ignore file in the Git directory are written only as regular files, never through a link: a link at a lock file name is replaced by a regular file, and a repair round does not start when `info/exclude` is a link.

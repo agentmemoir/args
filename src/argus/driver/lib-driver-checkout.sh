@@ -10,7 +10,9 @@
 # process takes it when it starts, on descriptor 8, and holds it until it exits.
 # The kernel releases a flock when its last descriptor closes, so a crash cannot
 # leave a stale lock behind. The file's text names the holding config's basename
-# for the refusal line; the lock itself, not the text, decides.
+# for the refusal line; the lock itself, not the text, decides. A link at the lock
+# name is replaced by a regular file before the name is opened or written, so the
+# file the link pointed to is never touched.
 #
 # The tick does not keep the lock. It probes it in a subshell and lets go at once,
 # so a tick that refuses holds nothing. The phase takes the lock inside its own
@@ -24,6 +26,9 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+# A link at a file name is replaced by a regular file before the driver writes it.
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-run-file.sh"
 
 # The lock file in the checkout's git common directory. Fails when REPO is not a
 # git checkout, so there is no shared checkout to guard.
@@ -45,10 +50,12 @@ driver_flock() {   # <descriptor>
 
 # Returns 0 when another driver holds the checkout lock. The probe takes the lock
 # inside a subshell and drops it on exit. A checkout with no lock file path is not
-# held.
+# held. A link at the lock name is replaced by a regular file first, so the lock is
+# opened only as a regular file and the file a link pointed to is never opened.
 driver_checkout_held() {
   local lock
   lock="$(driver_checkout_lock)" || return 1
+  run_file_replace_link "$lock"
   if ( exec 8<>"$lock" && driver_flock 8 ); then
     return 1
   fi
@@ -56,20 +63,27 @@ driver_checkout_held() {
 }
 
 # The one refusal line. It names the holding config by basename only, so no host
-# path reaches a log, a notice, or a check report.
+# path reaches a log, a notice, or a check report. The holder name is read only
+# from a regular file at the lock name: a link there names no holder, and nothing
+# is read through it.
 driver_checkout_refusal() {
   local lock holder=""
-  lock="$(driver_checkout_lock)" && holder="$(head -n 1 "$lock" 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
+  if lock="$(driver_checkout_lock)" && [ -f "$lock" ] && [ ! -L "$lock" ]; then
+    holder="$(head -n 1 "$lock" 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
+  fi
   printf 'argus: checkout is in use by driver config %s; give each driver its own checkout\n' \
     "${holder:-another config}"
 }
 
 # Phase process: take the lock for the whole run. Returns 1 when another driver
 # holds it, and the caller stops before any work. Writes this config's basename
-# into the lock file so a refused driver can name it.
+# into the lock file so a refused driver can name it. A link at the lock name is
+# replaced by a regular file first, so the name is written only as a regular file
+# and the file a link pointed to is never written or created.
 driver_checkout_take() {
   local lock
   lock="$(driver_checkout_lock)" || return 0
+  run_file_replace_link "$lock"
   exec 8<>"$lock" || return 1
   driver_flock 8 || return 1
   printf '%s\n' "$(basename "${ARGUS_CONFIG_FILE:-config}")" >"$lock"
