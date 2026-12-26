@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
-from argus.atomic_file import open_append
+from argus.atomic_file import LockRefused, holds_name, open_append, open_lock
 
 SNAPSHOT_FILE = "pr-signals.json"
 EVENTS_FILE = "pr-signal-events.jsonl"
@@ -48,10 +48,18 @@ def write_snapshot(run_dir: Path, snapshot: dict[str, Any]) -> None:
 
 @contextmanager
 def snapshot_lock(run_dir: Path) -> Generator[None, None, None]:
-    """Hold the run folder's lock while a reader changes the signal files."""
-    with open_append(run_dir / LOCK_FILE) as handle:
+    """Hold the run folder's lock while a reader changes the signal files.
+
+    Raises:
+        LockRefused: The lock name is a link, or left the locked file.
+    """
+    path = run_dir / LOCK_FILE
+    shown = f"{run_dir.name}/{LOCK_FILE}"
+    with open_lock(path, shown) as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         try:
+            if not holds_name(handle, path):
+                raise LockRefused(f"lock file {shown} changed while it was locked")
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)

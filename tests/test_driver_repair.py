@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """The tick's CI repair step and the repair round's own worktree."""
 
+import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from driver_maintenance_support import shell
 
@@ -193,14 +196,21 @@ repair_worktree_add 7 feature/fixture || echo refused
     assert "NOTIFY Repair 7 did not start" in events.read_text(encoding="utf-8")
 
 
-def test_a_linked_exclude_file_refuses_the_round_and_is_not_written(
-    tmp_path: Path,
+@pytest.mark.parametrize("linked", ["info/exclude", "info"])
+def test_a_linked_exclude_file_or_info_folder_refuses_the_round(
+    tmp_path: Path, linked: str
 ) -> None:
     repo = _checkout(tmp_path, "state/\n")
-    shared = tmp_path / "shared-exclude"
+    outside = tmp_path / "shared-info"
+    outside.mkdir()
+    shared = outside / "exclude"
     shared.write_text("# shared\n", encoding="utf-8")
-    (repo / ".git/info/exclude").unlink(missing_ok=True)
-    (repo / ".git/info/exclude").symlink_to(shared)
+    name = repo / ".git" / linked
+    if name.is_dir():
+        shutil.rmtree(name)
+    else:
+        name.unlink(missing_ok=True)
+    name.symlink_to(shared if linked == "info/exclude" else outside)
     out = shell(
         tmp_path,
         WORKTREE
@@ -212,7 +222,7 @@ repair_worktree_add 7 feature/fixture || echo refused
     assert out.split() == ["refused", "removed"]
     assert shared.read_text(encoding="utf-8") == "# shared\n"
     events = repo / "state/runs/.driver/events"
-    assert "info/exclude is a symbolic link" in events.read_text(encoding="utf-8")
+    assert f"{linked} is a symbolic link" in events.read_text(encoding="utf-8")
 
 
 def test_an_issue_tick_without_the_repair_pipeline_skips_the_snapshot(

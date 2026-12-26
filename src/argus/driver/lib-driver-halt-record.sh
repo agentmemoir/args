@@ -306,6 +306,7 @@ resume_stage() {   # <run_dir>
 # Nothing under the run directory is removed. It changes run state, so it holds
 # the driver lock, and changes nothing when another process keeps it.
 clear_halt_cmd() {
+  ! driver_lock_is_link || return 1
   driver_lock_wait || { printf 'argus: another driver instance holds the lock; try again\n' >&2; return 1; }
   if [ -f "$HALT" ]; then
     rm -f "$HALT"

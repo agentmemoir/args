@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from stop_allowlist import STOP_ALLOWLIST as _ALLOWLIST
+from stop_allowlist import STOP_ALLOWLIST
+from stop_allowlist_gitsync import STOP_ALLOWLIST_GITSYNC
 
 ROOT = Path(__file__).resolve().parents[1] / "src/argus"
 DRIVER = ROOT / "driver"
@@ -66,7 +67,7 @@ REASONS = {
 
 def _allowed() -> set[tuple[str, str, str]]:
     out: set[tuple[str, str, str]] = set()
-    for line in _ALLOWLIST.strip().splitlines():
+    for line in (STOP_ALLOWLIST.rstrip() + STOP_ALLOWLIST_GITSYNC).strip().splitlines():
         rel, rule, anchor = line.strip().split("\t", 2)
         out.add((rel, rule, anchor))
     return out

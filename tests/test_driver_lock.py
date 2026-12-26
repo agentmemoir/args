@@ -143,11 +143,9 @@ def test_eight_contenders_on_a_stale_lock_get_exactly_one_holder(
     assert wrong == [], f"{len(wrong)} of 100 rounds did not have exactly one holder"
 
 
-# One take stands in for two: the flock it wins is immediately followed by the
-# moment a take running alongside this one lands its rename, which moves the
-# name onto its own file. The caller must notice that the file it locked is no
-# longer the one at the name, and take the lock on the file there now.
-SWAP_MID_TAKE = r"""
+# The flock a take wins is followed at once by another file landing on the lock's
+# name, so the file that was locked is no longer the one at the name.
+SWAP_FLOCK = r"""
 set -euo pipefail
 swaps=1
 driver_flock() {
@@ -159,7 +157,12 @@ driver_flock() {
   printf 'second\n' >"$LOCK.second"
   mv -f "$LOCK.second" "$LOCK"
 }
-@TAKE@
+"""
+
+SWAP_MID_WAIT = (
+    SWAP_FLOCK
+    + r"""
+driver_lock_wait
 "$PYTHON" -I -c 'import os, sys
 held = os.fstat(9)
 named = os.lstat(sys.argv[1])
@@ -167,58 +170,72 @@ raise SystemExit(0 if (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino)
   "$LOCK" || echo "the lock is not on the file at the name"
 if ( driver_lock_take >/dev/null 2>&1 ); then echo "a second driver took the lock"; fi
 """
+)
 
-# Two contenders start together under a fresh link at the lock's name, over and
-# over. Exactly one of them may hold the lock at the end of every round.
-LINK_CONTEND = r"""
-cd "$RUN_DIR"
-mkfifo go answer release
-exec 4<>go 5<>answer 6<>release
-outside="$RUN_DIR/outside"
-printf 'original\n' >"$outside"
-for round in $(seq 1 40); do
-  ln -sf "$outside" driver.lock
-  for n in 1 2; do
-    (
-      read -r -n 1 -u 4
-      if driver_lock_take >/dev/null; then printf T >&5; else printf H >&5; fi
-      read -r -n 1 -u 6
-    ) &
-  done
-  printf 'gg' >&4
-  winners=0
-  for n in 1 2; do
-    read -r -n 1 -u 5 answered
-    [ "$answered" != T ] || winners=$((winners + 1))
-  done
-  printf 'rr' >&6
-  wait
-  echo "$winners"
-done
-"""
+SAY = 'say() { printf "%s\\n" "$*"; }\n'
+LINKED = (
+    "argus: lock file driver.lock in the run-state folder is a symbolic link; "
+    "remove it and run again\n"
+)
 
 
-def test_a_take_that_wins_a_file_the_name_has_left_keeps_the_named_file(
+def test_a_wait_that_wins_a_file_the_name_has_left_takes_the_named_file(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "driver.lock").write_text("first\n", encoding="utf-8")
-    for call in ("driver_lock_take", "driver_lock_wait"):
-        done = _run(SWAP_MID_TAKE.replace("@TAKE@", call), tmp_path)
+    done = _run(SWAP_MID_WAIT, tmp_path)
 
-        assert done.returncode == 0, (call, done.stdout, done.stderr)
-        assert done.stdout == "", (call, done.stdout, done.stderr)
+    assert done.returncode == 0, (done.stdout, done.stderr)
+    assert done.stdout == "", (done.stdout, done.stderr)
 
 
-def test_two_takes_that_start_under_a_link_hold_exactly_one_lock(
+def test_a_take_that_wins_a_file_the_name_has_left_does_not_go_on(
     tmp_path: Path,
 ) -> None:
-    done = _run(LINK_CONTEND, tmp_path)
+    (tmp_path / "driver.lock").write_text("first\n", encoding="utf-8")
+    done = _run(SWAP_FLOCK + "driver_lock_take || echo refused\n", tmp_path)
 
-    assert done.returncode == 0, done.stderr
-    rounds = done.stdout.split()
-    assert len(rounds) == 40, (done.stdout, done.stderr)
-    wrong = [n for n in rounds if n != "1"]
-    assert wrong == [], f"{len(wrong)} of 40 rounds did not have exactly one holder"
+    assert done.stdout.splitlines() == [
+        "the driver lock file changed while it was locked; skip",
+        "refused",
+    ], (done.stdout, done.stderr)
+    assert (tmp_path / "driver.lock").read_text(encoding="utf-8") == "second\n"
+
+
+@pytest.mark.parametrize("dangling", [False, True])
+@pytest.mark.parametrize("call", ["driver_lock_take", "driver_lock_wait"])
+def test_a_link_at_the_lock_name_is_refused_and_nothing_is_made_at_its_target(
+    tmp_path: Path, call: str, dangling: bool
+) -> None:
+    outside = tmp_path / "outside.txt"
+    if not dangling:
+        outside.write_text("ORIGINAL\n", encoding="utf-8")
+    lock = tmp_path / "driver.lock"
+    lock.symlink_to(outside)
+
+    done = _run(SAY + call, tmp_path)
+
+    assert (done.returncode, done.stdout, done.stderr) == (1, LINKED, "")
+    assert lock.is_symlink()
+    if dangling:
+        assert not outside.exists()
+    else:
+        assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+
+
+def test_a_live_lock_is_not_replaced_when_its_name_becomes_a_link(
+    tmp_path: Path,
+) -> None:
+    lock = tmp_path / "driver.lock"
+    with lock.open("w") as holder:
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        lock.replace(tmp_path / "moved.lock")
+        lock.symlink_to(tmp_path / "outside.txt")
+        done = _run(SAY + "driver_lock_take\n", tmp_path)
+
+    assert (done.returncode, done.stdout) == (1, LINKED), done.stderr
+    assert lock.is_symlink()
+    assert not (tmp_path / "outside.txt").exists()
 
 
 def test_a_module_in_the_checkout_cannot_stand_in_for_the_lock(tmp_path: Path) -> None:

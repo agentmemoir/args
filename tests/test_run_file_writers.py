@@ -4,6 +4,7 @@
 
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -11,13 +12,9 @@ from pathlib import Path
 
 import pytest
 
+from argus.atomic_file import LockRefused, append_inside
 from argus.board.remedy import RECORD_NAME, record_escalation
-from argus.gitsync.pr_signal_store import (
-    EVENTS_FILE,
-    LOCK_FILE,
-    append_log,
-    snapshot_lock,
-)
+from argus.gitsync.pr_signal_store import EVENTS_FILE, append_log
 from argus.gitsync.repair_refusal import save_snapshot
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
@@ -89,8 +86,6 @@ SHELL_WRITERS = {
         "board_assert_owner() { :; }; record_claim 7 r1 3",
         "7\tr1\t3\n",
     ),
-    "driver-lock": ("driver.lock", "driver_lock_take", ""),
-    "driver-lock-wait": ("driver.lock", "driver_lock_wait", ""),
     "fence": (
         "reservation.json",
         "record_phase_reservation 7 r1 3",
@@ -212,6 +207,50 @@ def test_a_marker_is_never_removed_before_it_is_written(
         assert (after.st_ino, after.st_mode) == (before.st_ino, before.st_mode)
 
 
+def test_an_append_inside_refuses_a_link_at_either_name(tmp_path: Path) -> None:
+    folder, outside = tmp_path / "info", tmp_path / "outside.txt"
+    folder.mkdir()
+    outside.write_text("ORIGINAL\n", encoding="utf-8")
+
+    exclude = folder / "exclude"
+    append_inside(exclude, "/state\n")
+    assert exclude.read_text(encoding="utf-8") == "/state\n"
+
+    exclude.unlink()
+    exclude.symlink_to(outside)
+    with pytest.raises(LockRefused, match="info/exclude is a symbolic link"):
+        append_inside(exclude, "/state\n")
+    assert exclude.is_symlink()
+    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (shared / "exclude").write_text("# shared\n", encoding="utf-8")
+    shutil.rmtree(folder)
+    folder.symlink_to(shared)
+    with pytest.raises(LockRefused, match="info is a symbolic link"):
+        append_inside(exclude, "/state\n")
+    assert (shared / "exclude").read_text(encoding="utf-8") == "# shared\n"
+
+
+def test_a_linked_driver_lock_refuses_clear_halt_and_not_a_stop(tmp_path: Path) -> None:
+    outside, lock = _linked(tmp_path, "driver.lock")
+    halt = lock.parent / "halted"
+    linked = "driver.lock in the run-state folder is a symbolic link"
+    done = _shell(tmp_path, MARKERS + "stop\n")
+    assert done.returncode == 0, done.stderr
+    assert linked in done.stdout
+    assert halt.read_text(encoding="utf-8").startswith("stopped by operator")
+    done = _shell(tmp_path, MARKERS + "release\n")
+    assert linked in done.stdout
+    assert "releasing without it" in done.stdout
+    done = _shell(tmp_path, MARKERS + "clear_halt_cmd\n")
+    assert done.returncode == 1, done.stderr
+    assert halt.exists()
+    assert lock.is_symlink()
+    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+
+
 @pytest.mark.parametrize("old", [None, "old\n"])
 @pytest.mark.parametrize(("signal", "status"), [("HUP", 129), ("INT", 130)])
 def test_a_second_signal_leaves_the_halt_marker(
@@ -270,11 +309,6 @@ def _append(run: Path) -> None:
     append_log(run, EVENTS_FILE, [{"a": 2}])
 
 
-def _lock(run: Path) -> None:
-    with snapshot_lock(run):
-        pass
-
-
 def _before(run: Path) -> None:
     save_snapshot(run / "none", run / "before.json")
 
@@ -286,7 +320,6 @@ def _escalation(run: Path) -> None:
 
 PYTHON_WRITERS: list[tuple[str, Callable[[Path], None]]] = [
     (EVENTS_FILE, _append),
-    (LOCK_FILE, _lock),
     ("before.json", _before),
     (RECORD_NAME, _escalation),
 ]
