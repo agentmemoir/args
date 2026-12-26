@@ -277,6 +277,24 @@ printf '%s\\n' "$PHASE_WORKTREE"
     assert done.stdout.rstrip().endswith(str(root)), done.stdout
 
 
+def test_a_linked_exclude_file_is_not_written_through(
+    tmp_path: Path, exec_dir: Path
+) -> None:
+    root, config = project(tmp_path, exec_dir)
+    shared = tmp_path / "shared-exclude"
+    shared.write_text("data/\n", encoding="utf-8")
+    (root / ".git/info/exclude").unlink()
+    (root / ".git/info/exclude").symlink_to(shared)
+    done = run(
+        config, sys.executable, "-P", str(ROOT / "src/argus/phase_worktree.py"),
+        "open", "--config", str(config), "--root", str(root), "--phase", str(PHASE),
+    )  # fmt: skip
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "is a symbolic link" in done.stderr
+    assert shared.read_text(encoding="utf-8") == "data/\n"
+    assert not (root / WORKTREE).exists()
+
+
 def test_a_glide_without_run_root_is_refused_before_any_claim(
     tmp_path: Path, exec_dir: Path
 ) -> None:

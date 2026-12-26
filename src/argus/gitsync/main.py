@@ -104,6 +104,7 @@ from argus.gitsync.modes import mode_published, mode_ready, mode_tidy, result_ex
 from argus.gitsync.pr_signal_reply import mode_signal_reply
 from argus.gitsync.pr_signals import mode_signals
 from argus.gitsync.publish_phase import publish_phase
+from argus.gitsync.run_branch import off_run_branch
 from argus.gitsync.selftest import self_test
 from argus.gitsync.sync import mode_resync, sync_all
 
@@ -239,9 +240,11 @@ def main() -> int:
     try:
         conventions.configure_from_args(args, follow_worktree=True)
         args.root = str(conventions.setting("repo-root"))
-        issue_result = issue_mode(args) if args.kind == "issue" else None
-        if issue_result is not None:
-            out = issue_result
+        early = off_run_branch(args)
+        if early is None and args.kind == "issue":
+            early = issue_mode(args)
+        if early is not None:
+            out = early
         elif args.mode == "branch":
             if args.phase is None or not args.phases:
                 raise ConfigError(
@@ -297,10 +300,9 @@ def main() -> int:
         elif args.mode == "checkpoint":
             out = mode_checkpoint(args.root, args.paths, args.phase)
         elif args.mode == "open-pr":
-            # As with peek-ci below, this branch sits before the generic
-            # --repo branch, so the flag is honoured here. Without it a caller
-            # who named a checkout got the configured root acted on, and a
-            # draft opened from the wrong one, with no error.
+            # This branch sits before the generic --repo branch, so the flag is
+            # honoured here. Without it a caller who named a checkout got a
+            # draft opened from the configured root, with no error.
             out = mode_open_pr(
                 Path(args.repo).resolve() if args.repo else args.root,
                 phase=args.phase,
@@ -310,9 +312,7 @@ def main() -> int:
                 base=args.base,
             )
         elif args.mode == "peek-ci":
-            # peek-ci reads one checkout, and --repo names it. The dispatch
-            # branch sits before the generic --repo branch, so the flag is
-            # honoured here rather than falling through to the repo root.
+            # As above: peek-ci reads the one checkout --repo names.
             out = mode_peek_ci(
                 Path(args.repo).resolve() if args.repo else args.root,
                 phase=args.phase,

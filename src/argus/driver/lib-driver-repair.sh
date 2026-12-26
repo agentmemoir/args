@@ -113,7 +113,7 @@ repair_worktree_prune() {
 # when that folder is inside the checkout the worktree gets a link to its top
 # directory. The link must be ignored by Git, or the round does not start.
 repair_worktree_add() {
-  local key="$1" branch="$2" wt top remote
+  local key="$1" branch="$2" wt top remote exclude why
   wt="$(repair_worktree "$key")"
   remote="$(repair_remote "$REPO")"
   lockfree "$CMD_GIT" -C "$REPO" fetch --quiet "$remote" \
@@ -129,12 +129,19 @@ repair_worktree_add() {
         # A rule such as `private/` matches the folder but not a link of that
         # name. When the checkout ignores the folder, the link is ignored too,
         # through the shared info/exclude, which Git never commits.
+        why="Git does not ignore '$top' in the checkout, so its link could be committed"
         if ! lockfree "$CMD_GIT" -C "$wt" check-ignore -q "$top" \
             && lockfree "$CMD_GIT" -C "$REPO" check-ignore -q "$top"; then
-          printf '/%s\n' "$top" >>"$(lockfree "$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute --git-path info/exclude)"
+          # Not --git-path: git resolves a link there, and it would pass for a file.
+          exclude="$(lockfree "$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
+          if [ -L "$exclude" ]; then
+            why="info/exclude is a symbolic link, which Argus does not write through"
+          else
+            printf '/%s\n' "$top" >>"$exclude"
+          fi
         fi
         if ! lockfree "$CMD_GIT" -C "$wt" check-ignore -q "$top"; then
-          notify "Repair $key did not start: Git does not ignore '$top' in the checkout, so its link could be committed."
+          notify "Repair $key did not start: $why."
           rm -f "$wt/$top"
           repair_worktree_remove "$wt"
           return 1

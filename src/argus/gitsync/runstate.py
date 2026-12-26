@@ -140,7 +140,11 @@ def _stage_and_commit(
     return None, True
 
 
-def runstate_repo(root: str | Path, phase: int | str | None = None) -> Path | None:
+def runstate_repo(
+    root: str | Path,
+    phase: int | str | None = None,
+    phase_file: str | Path | None = None,
+) -> Path | None:
     """The git working tree that owns the configured run state.
 
     The reservation board and the run state may live in different repositories.
@@ -155,7 +159,11 @@ def runstate_repo(root: str | Path, phase: int | str | None = None) -> Path | No
     if configured is not None:
         return configured
     try:
-        run_dir = runs_dir(root) if phase is None else phase_run_dir(root, int(phase))
+        run_dir = (
+            runs_dir(root)
+            if phase is None
+            else phase_run_dir(root, int(phase), phase_file)
+        )
     except (TypeError, ValueError):
         return board_repo(root)
     return git_toplevel(run_dir) or board_repo(root)

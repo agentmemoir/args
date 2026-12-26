@@ -193,6 +193,28 @@ repair_worktree_add 7 feature/fixture || echo refused
     assert "NOTIFY Repair 7 did not start" in events.read_text(encoding="utf-8")
 
 
+def test_a_linked_exclude_file_refuses_the_round_and_is_not_written(
+    tmp_path: Path,
+) -> None:
+    repo = _checkout(tmp_path, "state/\n")
+    shared = tmp_path / "shared-exclude"
+    shared.write_text("# shared\n", encoding="utf-8")
+    (repo / ".git/info/exclude").unlink(missing_ok=True)
+    (repo / ".git/info/exclude").symlink_to(shared)
+    out = shell(
+        tmp_path,
+        WORKTREE
+        + """
+repair_worktree_add 7 feature/fixture || echo refused
+[ -e "$RUN_DIR/repair-worktree-7" ] || echo removed
+""",
+    )
+    assert out.split() == ["refused", "removed"]
+    assert shared.read_text(encoding="utf-8") == "# shared\n"
+    events = repo / "state/runs/.driver/events"
+    assert "info/exclude is a symbolic link" in events.read_text(encoding="utf-8")
+
+
 def test_an_issue_tick_without_the_repair_pipeline_skips_the_snapshot(
     tmp_path: Path,
 ) -> None:

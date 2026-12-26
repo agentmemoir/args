@@ -38,9 +38,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#5
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#6
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#7
+    driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|glide_fits_layout || return 1#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
-    driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#8
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|[ "$try" -lt 10 ] || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
@@ -157,6 +157,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-session-claim.sh	return_nonzero	fn:session_claim_ensure|return 1#8
     driver/lib-driver-session-claim.sh	return_nonzero	fn:session_claim_start_running|return 1#1
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_open|return 1#1
+    driver/lib-driver-worktree.sh	return_nonzero	fn:glide_fits_layout|return 1#1
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|phase_worktree_open "$1" || return 1#1
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|return 1#1
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|return 1#2
@@ -164,6 +165,7 @@ STOP_ALLOWLIST = r"""
     driver/phase-driver.sh	exit_nonzero	fn:<top>|exit 3#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 3 ] || { echo "usage: phase-driver.sh --session <N> <phase-file>" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|session_claim_ensure "$2" "$3" || exit 1#1
+    driver/phase-driver.sh	exit_nonzero	fn:<top>|glide_fits_layout || { printf 'argus: %s\n' "$PREFLIGHT_REASON" >&2; exit 1; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -le 1 ] || { echo "usage: phase-driver.sh --resume [NUMBER]" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -ge 2 ] || { echo "usage: phase-driver.sh abandon <NUMBER> [--reason TEXT]" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|exit 2#1
@@ -235,9 +237,6 @@ STOP_ALLOWLIST = r"""
     gitsync/mode_peek_ci.py	raise_config	fn:_target_from|raise ConfigError(f"--pull-request {text!r} is not a pull request number or URL")#1
     gitsync/mode_peek_ci.py	ok_false	fn:_row|"ok": False,#1
     gitsync/modes.py	ok_false	fn:mode_published|"ok": False,#1
-    gitsync/modes.py	ok_false	fn:mode_published|"ok": False,#2
-    gitsync/modes.py	ok_false	fn:mode_published|"ok": False,#3
-    gitsync/modes.py	ok_false	fn:mode_published|"ok": False,#4
     gitsync/open_pr_base.py	raise_config	fn:resolve_base|raise ConfigError(#1
     gitsync/open_pr_ready.py	raise_config	fn:text_from_file|raise ConfigError(f"{flag} {str(source)!r} does not exist")#1
     gitsync/open_pr_ready.py	raise_config	fn:text_from_file|raise ConfigError(f"{flag} {str(source)!r} is empty")#1
@@ -254,6 +253,7 @@ STOP_ALLOWLIST = r"""
     gitsync/pr_signals.py	ok_false	fn:mode_signals|return {"ok": False, "state": "UNAVAILABLE", "reasons": [reason], "events": []}#1
     gitsync/publish.py	blocked_call	fn:_commit_phase_receipt|return blocked(#1
     gitsync/publish_issue.py	raise_config	fn:publish_issue|raise ConfigError("public checkout is not on the current issue branch")#1
+    gitsync/run_branch.py	raise_config	fn:off_run_branch|raise ConfigError(why)#1
     gitsync/publish_issue.py	raise_config	fn:publish_issue|raise ConfigError(why or "issue upstream names a different branch")#1
     gitsync/publish_issue.py	raise_config	fn:fence|raise ConfigError("frozen issue task does not belong to the current claim")#1
     gitsync/publish_issue.py	ok_false	fn:fence|ok=False,#1

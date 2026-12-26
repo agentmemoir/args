@@ -75,3 +75,11 @@ phase_worktree_session() {   # <number> <rel>
 glide_has_run_root() {
   [[ "$(lockfree "$CMD_GLIDE" run --help 2>&1 </dev/null)" == *--run-root* ]]
 }
+
+# The same refusal for a run that is about to start. The layout with no worktree
+# never passes the flag, so it takes a glide without it.
+glide_fits_layout() {
+  glide_has_run_root || [ "$(phase_worktree_cli layout 0 2>/dev/null)" = shared ] && return 0
+  PREFLIGHT_REASON="glide ('$CMD_GLIDE') has no 'run --run-root' flag, which Argus needs to run work in its own worktree; update glide"
+  return 1
+}

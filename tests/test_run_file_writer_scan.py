@@ -36,9 +36,7 @@ SHELL_ALLOWED = {
     # Files in the checkout's git directory, not in a run folder.
     'lib-driver-checkout.sh|printf \'%s\\n\' "$(basename "${ARGUS_CONFIG_FILE:-config}")" '
     '>"$lock"',
-    "lib-driver-repair.sh|printf '/%s\\n' \"$top\" "
-    '>>"$(lockfree "$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute '
-    '--git-path info/exclude)"',
+    'lib-driver-repair.sh|printf \'/%s\\n\' "$top" >>"$exclude"',
 }
 
 # The number of direct writers in each Python file that may have one.

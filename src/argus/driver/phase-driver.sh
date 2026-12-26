@@ -316,6 +316,7 @@ case "${1:-}" in
     # One checkout, one driver (issue 199): take the checkout lock before the claim,
     # so a refused phase writes no claim and opens no work.
     driver_checkout_take || { driver_checkout_refusal >&2; exit 1; }
+    glide_fits_layout || { printf 'argus: %s\n' "$PREFLIGHT_REASON" >&2; exit 1; }
     session_claim_ensure "$2" "$3" || exit 1
     run_session "$2" "$3"
     ;;

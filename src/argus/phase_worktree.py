@@ -49,15 +49,26 @@ def worktree_path(home: Path, number: int, kind: str) -> Path:
     return home / WORKTREES / f"{kind}-{number:06d}"
 
 
+def _exclude_file(home: Path) -> Path:
+    """The repository's local exclude file, which is never written through a link."""
+    # Not --git-path: git may resolve a link there, and it would pass for a file.
+    path = home / _run(home, "rev-parse", "--git-common-dir") / "info" / "exclude"
+    if path.is_symlink():
+        raise ConfigError(
+            f"{path} is a symbolic link, which Argus does not write through; "
+            "replace it with a regular file"
+        )
+    return path
+
+
 def _exclude(home: Path, line: str) -> None:
     """Add one line to the repository's local exclude file, once."""
-    path = home / _run(home, "rev-parse", "--git-path", "info/exclude")
+    path = _exclude_file(home)
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     if line not in text.splitlines():
         path.parent.mkdir(parents=True, exist_ok=True)
         end = "" if not text or text.endswith("\n") else "\n"
-        # The file a link names is the one rewritten, so the link stays.
-        replace_text(path.resolve(), f"{text}{end}{line}\n")
+        replace_text(path, f"{text}{end}{line}\n")
 
 
 def _data_folders(home: Path) -> list[Path]:
@@ -108,6 +119,7 @@ def open_worktree(home: Path, path: Path, config: Path, number: int) -> Path:
         # The one layout that keeps the run in the main checkout.
         print(NO_WORKTREE, file=sys.stderr)
         return home
+    _exclude_file(home)  # refused before anything is made
     if not (path / ".git").is_file():
         _run(home, "worktree", "prune")
         _exclude(home, f"/{WORKTREES}/")
@@ -160,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="The git worktree one run works in.", allow_abbrev=False
     )
-    parser.add_argument("action", choices=("open", "close", "path"))
+    parser.add_argument("action", choices=("open", "close", "path", "layout"))
     parser.add_argument("--config")
     parser.add_argument("--repo-root", dest="config_repo_root")
     parser.add_argument("--phases-directory", dest="config_phases_directory")
@@ -174,7 +186,11 @@ def main(argv: list[str] | None = None) -> int:
         config = conventions.configure_from_args(args)
         home = Path(args.root).resolve()
         path = worktree_path(home, args.phase, args.kind)
-        if args.action == "open":
+        if args.action == "layout":
+            # Asked before a phase is chosen; every number names the same tree.
+            own = runstate_repo(home, 0, "phase-000000.md") != home
+            print("worktree" if own else "shared")
+        elif args.action == "open":
             print(open_worktree(home, path, config.path, args.phase))
         elif args.action == "path":
             print(path if worktree_record.read_record(path) else home)
