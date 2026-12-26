@@ -30,6 +30,8 @@
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
+# shellcheck disable=SC1091
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-run-file.sh"
 
 # The two window names. A window whose command exits closes that window, so the
 # phase window disappearing is the completion signal.
@@ -192,8 +194,12 @@ tmux_phase_window_close() {
 #
 # tmux reads the string as a strftime pattern and as a format, so `%` and `#` are
 # doubled, which makes each one literal, and a control character becomes a space.
+# The text can come from a run file, so plain_text covers the ones that
+# [[:cntrl:]] leaves.
 tmux_set_title() {
-  local title="${1//[[:cntrl:]]/ }"
+  local title
+  title="$(printf '%s' "$1" | plain_text)" || title=""
+  title="${title//[[:cntrl:]]/ }"
   title="${title//\%/%%}"
   "$TMUX_BIN" set-option -t "$SESSION" set-titles-string "${title//\#/##}" 2>/dev/null || true
 }

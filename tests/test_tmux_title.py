@@ -33,11 +33,13 @@ def test_a_title_reaches_the_terminal_as_literal_text(tmp_path: Path) -> None:
     if binary is None:
         pytest.skip("tmux is needed to expand the title")
     ran = tmp_path / "ran"
-    title = f"HALTED - #(touch {ran}) #{{session_name}} 50%Y \x1b]0;x\x07 end"
-    shown = f"HALTED - #(touch {ran}) #{{session_name}} 50%Y  ]0;x  end"
+    title = f"HALTED - #(touch {ran}) #{{session_name}} 50%Y \x1b]0;x\x07 \x9b31m end"
+    shown = f"HALTED - #(touch {ran}) #{{session_name}} 50%Y  ]0;x   31m end"
     scratch = exec_tempdir(purpose="a tmux server socket")
     tmux = [binary, "-S", str(Path(scratch.name) / "s"), "-f", "/dev/null"]
     env = {k: v for k, v in os.environ.items() if k != "TMUX"} | {"TERM": "xterm"}
+    # The locale cron gives the driver.
+    env["LC_ALL"] = "C"
     script = (
         f'SESSION={SESSION}; . "$1"; TMUX_BIN=private\n'
         f'private() {{ {shlex.join(tmux)} "$@"; }}\n'

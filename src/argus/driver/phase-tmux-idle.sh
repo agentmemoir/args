@@ -27,6 +27,7 @@
 #   - the tail of the driver log
 #
 # Reads only. It writes nothing and starts nothing, so it cannot perturb a run.
+# Text from a run file goes through plain_text before it reaches the pane.
 
 set -uo pipefail
 
@@ -79,6 +80,9 @@ fi
 # Portable mtime helper, shared with the driver so the fix lives in one place.
 # shellcheck disable=SC1091
 . "$SCRIPT_DIR/lib-stat.sh"
+# plain_text, for what the pane shows from a run file.
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/lib-driver-run-file.sh"
 RUN_DIR="$WF/$DRIVER_STATE"
 LOG="$RUN_DIR/driver.log"
 HALT="$RUN_DIR/halted"
@@ -113,9 +117,13 @@ file_age() {
 
 last_result() {
   local line
-  line="$(grep -E 'completed|HALTED|blocked|rejected' "$LOG" 2>/dev/null \
-    | grep -v 'notify' | tail -1)"
-  [ -n "$line" ] && printf '%s' "${line#* }" || printf 'no run recorded yet'
+  line="$(grep -a -E 'completed|HALTED|blocked|rejected' "$LOG" 2>/dev/null \
+    | grep -a -v 'notify' | tail -1)"
+  if [ -n "$line" ]; then
+    printf '%s' "${line#* }" | plain_text
+  else
+    printf 'no run recorded yet'
+  fi
 }
 
 # The whole body is guarded: a missing file, an unreadable one, or a grep that
@@ -130,22 +138,22 @@ draw() {
     # alone is not enough because the titlebar may not be visible.
     printf '\033[1;41;97m  HALTED  \033[0m  %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S')"
     printf '  reason: '
-    tr '\n' ' ' <"$HALT" 2>/dev/null | cut -c1-100
+    plain_text <"$HALT" 2>/dev/null | tr '\n' ' ' | cut -c1-100
     printf '\n\n'
   else
     printf '\033[1;32m  RUNNING\033[0m  (no halt marker)\n\n'
   fi
 
-  cur="$(cat "$CURRENT" 2>/dev/null || true)"
+  cur="$(plain_text 2>/dev/null <"$CURRENT" || true)"
   printf '  %-14s %s\n' 'phase now:' "${cur:-none}"
   printf '  %-14s %s\n' 'last result:' "$(last_result)"
   printf '  %-14s %s\n' 'last log:' "$(file_age "$LOG")"
   if [ -f "$STALL" ]; then
-    printf '  %-14s %s\n' 'stalled:' "$(tr '\n' ' ' <"$STALL" 2>/dev/null | cut -c1-60)"
+    printf '  %-14s %s\n' 'stalled:' "$(plain_text <"$STALL" 2>/dev/null | tr '\n' ' ' | cut -c1-60)"
   fi
 
   printf '\n  ---- driver log (last %s lines) ----\n' "$TAIL_LINES"
-  tail -n "$TAIL_LINES" "$LOG" 2>/dev/null || printf '  (no log yet at %s)\n' "$LOG"
+  tail -n "$TAIL_LINES" "$LOG" 2>/dev/null | plain_text || printf '  (no log yet at %s)\n' "$LOG"
   printf '\n'
 }
 
