@@ -12,7 +12,7 @@ ts() { date +%Y-%m-%dT%H:%M:%S%z; }
 
 log() {
   if [ "$DRY_RUN" = 1 ]; then
-    printf '%s %s\n' "$(ts)" "$*"
+    printf '%s %s\n' "$(ts)" "$*" | plain_text
   else
     run_file_append "$LOG" printf '%s %s\n' "$(ts)" "$*"
   fi

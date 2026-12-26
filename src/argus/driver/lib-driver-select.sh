@@ -16,10 +16,9 @@
 #
 # It is captured and passed through, not moved. The file is the raw reason for a
 # human to read; driver.log gets it under a prefix so a line the driver wrote is
-# distinguishable from one the selector wrote; and stderr still carries the raw
-# text, which is exactly what reached the cron log before this was captured at
-# all. Passing it through is therefore additive, and an unconfigured machine's
-# log surface is unchanged rather than reshaped.
+# distinguishable from one the selector wrote; and stderr still carries the text,
+# as plain text. Passing it through is therefore additive, and an unconfigured
+# machine's log surface keeps its shape.
 selector_run() {
   local err="$RUN_DIR/selection.err" out rc=0
   mkdir -p "$RUN_DIR"
@@ -28,11 +27,11 @@ selector_run() {
   if [ -s "$err" ]; then
     # Not log() on the driver.log side: on a dry run log() prints to stdout, and
     # this function's stdout is the captured result, so the reason would land
-    # inside it. A dry run keeps the raw text on stderr and records nothing,
+    # inside it. A dry run keeps the text on stderr and records nothing,
     # which is what it did before.
     if [ "$DRY_RUN" != 1 ]; then
       # The same warnings on every tick are logged once, as for any other
-      # repeat. The raw text still reaches stderr every time.
+      # repeat. The text still reaches stderr every time.
       if cmp -s "$err" "$RUN_DIR/log-last-selector"; then
         run_file_replace_link "$LOG" && touch "$LOG"
       else
@@ -40,7 +39,7 @@ selector_run() {
         run_file_write "$RUN_DIR/log-last-selector" cat "$err"
       fi
     fi
-    cat "$err" >&2
+    plain_text <"$err" >&2
   else
     rm -f "$RUN_DIR/log-last-selector"
   fi

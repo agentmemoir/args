@@ -325,9 +325,9 @@ clear_halt_cmd() {
   fi
   if [ -f "$HALT_REC_RUN_DIR/run.json" ] || [ -f "$HALT_REC_RUN_DIR/resume.json" ]; then
     printf 'kept %s: phase %s has a run result or resume state in %s\n' \
-      "$HALT_RECORD" "$HALT_REC_PHASE" "$HALT_REC_RUN_DIR"
+      "$HALT_RECORD" "$HALT_REC_PHASE" "$HALT_REC_RUN_DIR" | plain_text
     return 0
   fi
   rm -f "$HALT_RECORD"
-  printf 'removed %s (phase %s never started)\n' "$HALT_RECORD" "$HALT_REC_PHASE"
+  printf 'removed %s (phase %s never started)\n' "$HALT_RECORD" "$HALT_REC_PHASE" | plain_text
 }

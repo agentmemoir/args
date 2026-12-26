@@ -2,9 +2,10 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
 #
-# How the driver shell writes a file in a run folder or the driver state folder.
+# How the driver shell writes a file in a run folder or the driver state folder,
+# and how it shows the text of one on a terminal.
 #
-# Sourced by each library that writes one; not executable on its own. Each writer
+# Sourced by each file that does either; not executable on its own. Each writer
 # gives the file name and then the command whose output goes there, and the command
 # runs in the calling shell. A link at the name is replaced by a regular file first;
 # the file it points to stays as it is. A file that is already there is never
@@ -39,6 +40,15 @@ run_file_write_stderr() {   # <file> <command> [args...]
 run_file_append() {   # <file> <command> [args...]
   run_file_replace_link "$1" || return
   "${@:2}" >>"$1"
+}
+
+# Run file text for a terminal, from stdin to stdout. Control characters and bytes
+# that are not text become a space, in any locale; newlines stay.
+plain_text() {
+  "${PYTHON:-python3}" -I -c 'import sys
+text = sys.stdin.buffer.read().decode("utf-8", "replace")
+text = "".join(c if c == "\n" or c.isprintable() else " " for c in text)
+sys.stdout.buffer.write(text.encode("utf-8"))'
 }
 
 # Where the error output of a command given to the writers above goes.
