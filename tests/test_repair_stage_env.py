@@ -73,7 +73,7 @@ def test_repair_glide_gets_the_run_root_for_a_runs_folder_in_the_checkout(
     tmp_path: Path, inside: bool
 ) -> None:
     repo = tmp_path / "repo"
-    runs = (repo if inside else tmp_path / "elsewhere") / "private/runs"
+    runs = (repo if inside else tmp_path / "elsewhere") / "data/runs"
     done = subprocess.run(
         ["bash", "-c", SCRIPT, "bash", str(REPAIR_LIB)],
         env={**os.environ, "STAGE_ROOT": str(tmp_path), "WF_AT": str(runs)},

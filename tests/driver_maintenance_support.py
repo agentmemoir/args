@@ -50,6 +50,8 @@ _drive_choose_selection() { log SELECT; _DRIVE_RC=0; }
 _drive_cut_branch() { log BRANCH; }
 _drive_launch() { log LAUNCH; }
 tidy_published_checkout() { log TIDY; }
+# The run's worktree has its own tests; the steps here work in the checkout.
+phase_worktree_open() { PHASE_WORKTREE="$REPO"; }
 pending_review_snapshot() {
   printf '{"awaiting_review":[{"phase":"100010","branch":"feature/fixture","pull_request":"https://example.test/pull/1"}]}'
 }

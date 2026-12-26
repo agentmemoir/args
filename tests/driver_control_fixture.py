@@ -25,6 +25,8 @@ GATE_WAIT_S = 120
 
 def blocked_run(fixture: DriverPublication) -> None:
     """Keep the real claim and branch, but prepare work that can be resumed."""
+    # The run's branch is its worktree's to hold: the checkout stays on its base.
+    assert git(fixture.root, "switch", "-q", "main")[0] == 0
     assert git(fixture.private, "fetch", "-q", "origin")[0] == 0
     assert git(fixture.private, "merge", "-q", "--ff-only", "origin/main")[0] == 0
     (fixture.run / "publication.json").unlink()

@@ -23,7 +23,7 @@ PHASE = 100001
 NAME = f"phase-{PHASE}-greet"
 WORKTREE = f".argus-worktrees/phase-{PHASE}"
 PIPELINE = """version: 1
-run_dir: private/runs/phase-{phase_number:06d}
+run_dir: data/runs/phase-{phase_number:06d}
 inputs:
   phase_number: {type: int, required: true}
   phase_file: {required: true}
@@ -55,7 +55,7 @@ subprocess.run(["git", "commit", "-qm", "phase work"], check=True)
 subprocess.run(
     [sys.executable, GITSYNC, "--mode", "checkpoint", "--phase", "PHASE"], check=True
 )
-run = Path(values.get("--run-root", repo)) / "private/runs/phase-PHASE"
+run = Path(values.get("--run-root", repo)) / "data/runs/phase-PHASE"
 run.mkdir(parents=True, exist_ok=True)
 (run / "run.json").write_text(json.dumps({"state": "completed"}))
 """
@@ -65,9 +65,9 @@ def project(
     tmp_path: Path, exec_dir: Path, glide: str | None = None
 ) -> tuple[Path, Path]:
     """A public checkout with a nested private one, and the configuration."""
-    root, private = tmp_path / "root", tmp_path / "root/private"
+    root, private = tmp_path / "root", tmp_path / "root/data"
     checkout(tmp_path / "pub.git", root, {"a.txt": "one\n"})
-    (root / ".git/info/exclude").write_text("private/\n", encoding="utf-8")
+    (root / ".git/info/exclude").write_text("data/\n", encoding="utf-8")
     checkout(
         tmp_path / "priv.git",
         private,
@@ -164,9 +164,9 @@ def test_a_phase_run_commits_and_pushes_from_its_worktree(
 ) -> None:
     root, config = project(tmp_path, exec_dir)
     tick = argus(config, TMUX_TMPDIR=str(tmux_dir))
-    state = root / "private/runs/driver-state"
+    state = root / "data/runs/driver-state"
     deadline = time.monotonic() + 90
-    ended = root / f"private/runs/phase-{PHASE}/run.json"
+    ended = root / f"data/runs/phase-{PHASE}/run.json"
     while time.monotonic() < deadline:
         if ended.exists() and not (root / WORKTREE).exists():
             break
@@ -195,7 +195,7 @@ def test_closing_keeps_uncommitted_work_and_never_deletes_run_state(
     assert git(tree, "status", "--porcelain") == ""
     assert git(root, "status", "--porcelain") == ""
     # The private data is the main checkout's own, through the link.
-    (tree / "private/runs/note").write_text("run state\n", encoding="utf-8")
+    (tree / "data/runs/note").write_text("run state\n", encoding="utf-8")
     (tree / "loose.txt").write_text("not committed\n", encoding="utf-8")
     assert "uncommitted" in worktree(config, "close")
     assert (tree / "loose.txt").exists()
@@ -204,8 +204,8 @@ def test_closing_keeps_uncommitted_work_and_never_deletes_run_state(
     assert worktree(config, "close") == ""
     assert not tree.exists()
     assert worktree(config, "path") == str(root.resolve())
-    assert (root / "private/runs/note").read_text() == "run state\n"
-    assert (root / f"private/plans/{NAME}.md").exists()
+    assert (root / "data/runs/note").read_text() == "run state\n"
+    assert (root / f"data/plans/{NAME}.md").exists()
 
 
 def test_closing_keeps_a_commit_that_is_on_no_remote(
@@ -224,23 +224,23 @@ def test_a_submodule_data_folder_is_linked_and_the_worktree_still_goes(
     root, config = project(tmp_path, exec_dir)
     (root / ".git/info/exclude").write_text("", encoding="utf-8")
     git(root, "-c", "protocol.file.allow=always", "submodule", "add", "-q",
-        "--force", str(tmp_path / "priv.git"), "private")  # fmt: skip
-    git(root, "commit", "-q", "-m", "private is a submodule")
+        "--force", str(tmp_path / "priv.git"), "data")  # fmt: skip
+    git(root, "commit", "-q", "-m", "data is a submodule")
     git(root, "push", "-q")
     tree = Path(worktree(config, "open"))
-    assert (tree / "private").is_symlink()
+    assert (tree / "data").is_symlink()
     assert git(tree, "status", "--porcelain") == ""
     assert worktree(config, "close") == ""
     assert not tree.exists()
-    assert (root / f"private/plans/{NAME}.md").exists()
+    assert (root / f"data/plans/{NAME}.md").exists()
 
 
 def test_run_state_kept_in_the_checkout_keeps_the_run_there(
     tmp_path: Path, exec_dir: Path
 ) -> None:
     root, config = project(tmp_path, exec_dir)
-    flow = root / "private/flow.yaml"
-    flow.write_text(PIPELINE.replace("private/runs/", "runs/"), encoding="utf-8")
+    flow = root / "data/flow.yaml"
+    flow.write_text(PIPELINE.replace("data/runs/", "runs/"), encoding="utf-8")
     assert worktree(config, "open") == str(root.resolve())
     assert not (root / WORKTREE).exists()
 
@@ -249,8 +249,8 @@ def test_the_driver_logs_why_no_worktree_is_used(
     tmp_path: Path, exec_dir: Path
 ) -> None:
     root, config = project(tmp_path, exec_dir)
-    flow = root / "private/flow.yaml"
-    flow.write_text(PIPELINE.replace("private/runs/", "runs/"), encoding="utf-8")
+    flow = root / "data/flow.yaml"
+    flow.write_text(PIPELINE.replace("data/runs/", "runs/"), encoding="utf-8")
     script = """
 source "$1"
 log() { printf 'log: %s\\n' "$*"; }

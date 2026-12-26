@@ -21,7 +21,7 @@ phase_worktree_cli() {   # <open|path|close> <number>
 phase_worktree_open() {   # <number>
   local reason=()
   mkdir -p "$RUN_DIR"
-  PHASE_WORKTREE="$(phase_worktree_cli open "$1" 2>"$RUN_DIR/phase-worktree.log")" && return 0
+  PHASE_WORKTREE="$(run_file_write_stderr "$RUN_DIR/phase-worktree.log" phase_worktree_cli open "$1")" && return 0
   mapfile -t reason <"$RUN_DIR/phase-worktree.log"
   log "worktree: ${work_kind:-phase} $1 has none; ${reason[*]: -1}"
   return 1

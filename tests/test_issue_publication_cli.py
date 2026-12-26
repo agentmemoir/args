@@ -15,7 +15,7 @@ from test_issue_publication_fixture import (
 )
 
 
-def _keep_settings(_args: object) -> None:
+def _keep_settings(_args: object, **_flags: object) -> None:
     return None
 
 

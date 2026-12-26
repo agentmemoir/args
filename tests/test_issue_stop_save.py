@@ -52,6 +52,7 @@ python() {
 PYTHON=python ARGUS=/argus REPO="$TEST_ROOT" RUN_DIR="$TEST_RUN"
 HALT="$RUN_DIR/halted" HALT_RECORD="$RUN_DIR/halted.json" CLAIM="$RUN_DIR/claim"
 ARGUS_CONFIG_ARGS=() work_kind=issue
+phase_worktree_path() { printf '%s' "$REPO"; }
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }
 ts() { printf fixture-time; }
 notify() { :; }

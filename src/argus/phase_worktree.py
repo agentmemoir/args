@@ -19,6 +19,7 @@ if __package__ in (None, ""):
     from argus import _bootstrap as _bootstrap  # noqa: F401 - register the package
 
 from argus import conventions, worktree_record
+from argus.atomic_file import replace_text
 from argus.config.loader import ConfigError as SettingsError
 from argus.gitsync.git import ConfigError, git, integration_branch
 from argus.gitsync.runstate import runstate_repo
@@ -55,7 +56,8 @@ def _exclude(home: Path, line: str) -> None:
     if line not in text.splitlines():
         path.parent.mkdir(parents=True, exist_ok=True)
         end = "" if not text or text.endswith("\n") else "\n"
-        path.write_text(f"{text}{end}{line}\n", encoding="utf-8")
+        # The file a link names is the one rewritten, so the link stays.
+        replace_text(path.resolve(), f"{text}{end}{line}\n")
 
 
 def _data_folders(home: Path) -> list[Path]:
@@ -112,9 +114,7 @@ def open_worktree(home: Path, path: Path, config: Path, number: int) -> Path:
         _run(home, "worktree", "add", "--quiet", "--detach", str(path), "HEAD")
     record = {"home": str(home), "config": str(config)}
     gitdir = Path(_run(path, "rev-parse", "--absolute-git-dir"))
-    (gitdir / worktree_record.RECORD_NAME).write_text(
-        json.dumps(record), encoding="utf-8"
-    )
+    replace_text(gitdir / worktree_record.RECORD_NAME, json.dumps(record))
     # The run folder exists before it is linked, so no run writes into the worktree.
     runs = conventions.runs_dir(home)
     if runs.is_relative_to(home):
