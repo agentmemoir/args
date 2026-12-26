@@ -264,6 +264,8 @@ abandon_cmd() {   # <number> [--reason TEXT]
   if [ "$(cat "$RUN_DIR/stopped-claim" 2>/dev/null)" = "$number" ]; then
     rm -f "$RUN_DIR/stopped-claim"
   fi
+  # The parked phase's worktree goes, unless it holds work.
+  phase_worktree_close "$number"
   log "abandoned ${work_kind:-phase} $number (state ${state:-unknown}); the selector reports it under needs_decision"
   printf 'abandoned %s %s; the halt marker is left alone\n' "${work_kind:-phase}" "$number"
 }

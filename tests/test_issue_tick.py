@@ -100,7 +100,7 @@ def backlog(tmp_path: Path, exec_dir: Path) -> Path:
     )
     gh = fake_gh(tmp_path, [issue(100001)])
     stub = exec_dir / "glide"
-    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.write_text("#!/bin/sh\necho --run-root\n", encoding="utf-8")
     stub.chmod(0o755)
     (tmp_path / "machine.id").write_text(MACHINE + "\n", encoding="utf-8")
     config = tmp_path / "config.json"
@@ -210,6 +210,12 @@ def test_issue_tick_claims_one_issue_and_launches_only_the_stub(
     assert tick.returncode == 0, (tick.stderr, log)
     assert phase_fence.read_text() == "existing phase fence\n"
     assert "reserved issue 100001 (board/tasks/" in log, log
+    # The issue branch is cut in the run's worktree; the main checkout stays.
+    tree = backlog / "root/.argus-worktrees/issue-100001"
+    head = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    assert head.startswith("issue/100001-"), (head, log)
+    assert git(backlog / "root", "rev-parse", "--abbrev-ref", "HEAD") == "master\n"
+    assert git(backlog / "root", "status", "--porcelain") == "", log
 
     git(board, "fetch", "-q", "origin")
     claims = json.loads(git(board, "show", "origin/fixture-claims:issues.json"))

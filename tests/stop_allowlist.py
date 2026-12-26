@@ -42,6 +42,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#7
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
+    driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#8
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|[ "$try" -lt 10 ] || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
@@ -157,6 +158,10 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-session-claim.sh	return_nonzero	fn:session_claim_ensure|return 1#7
     driver/lib-driver-session-claim.sh	return_nonzero	fn:session_claim_ensure|return 1#8
     driver/lib-driver-session-claim.sh	return_nonzero	fn:session_claim_start_running|return 1#1
+    driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_open|return 1#1
+    driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|phase_worktree_open "$1" || return 1#1
+    driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|return 1#1
+    driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|return 1#2
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -ge 2 ] && [ -n "$2" ] || { printf 'argus: %s needs a value\n' "$1" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|exit 3#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 3 ] || { echo "usage: phase-driver.sh --session <N> <phase-file>" >&2; exit 2; }#1
@@ -310,6 +315,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "the tmux session '$SESSION' could not be created"; repair_worktree_remove "$(repair_worktree "$key")"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "the tmux window did not open"; repair_worktree_remove "$(repair_worktree "$key")"; return 1; }#1
     driver/lib-driver-repair.sh	exit_nonzero	fn:run_repair_session|trap 'rm -f "$PIDFILE"; exit 130' HUP INT TERM#1
+    driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "glide has no 'run --run-root' flag; update glide"; return 1; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 4 ] || { echo "usage: phase-driver.sh --repair-session <id> <task-file> <branch>" >&2; exit 2; }#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|common="$(lockfree ${CMD_GIT:-git} -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|[ -n "$common" ] || return 1#1
@@ -330,7 +336,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-bash.sh	return_nonzero	fn:require_bash_4_4|return 1#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|require_bash_4_4 "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" || exit 1#1
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#5
+    driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|phase_worktree_open "$number" || { _DRIVE_RC=1; return 0; }#1
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#2
+    driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#3
     gitsync/branch.py	blocked_call	fn:ensure_phase_branch|return blocked(#2
     gitsync/branch.py	blocked_call	fn:ensure_phase_branch|return blocked(#3
     gitsync/branch.py	blocked_call	fn:ensure_phase_branch|return blocked(#4

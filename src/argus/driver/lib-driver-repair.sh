@@ -15,6 +15,7 @@
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
 . "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-worktree.sh"
 
 # The open pull requests of `issues` work, in the pending-review shape. Only
 # branches that an issue run folder records are read (gitsync/repair_cli.py).
@@ -181,6 +182,8 @@ PY
 
 repair_launch() {
   local key="$1" task="$2" branch="$3" head="$4" launch quoted setting
+  glide_has_run_root \
+    || { repair_refuse "$key" "$head" "glide has no 'run --run-root' flag; update glide"; return 1; }
   repair_worktree_add "$key" "$branch" \
     || { repair_refuse "$key" "$head" "the worktree for $branch could not be added"; return 1; }
   printf -v launch 'bash %q' "$SELF"
@@ -400,9 +403,13 @@ run_repair_session() {
       # The stage folder under the run state is glide's temporary folder, as in a phase run:
       # the caller's TMPDIR may be mounted noexec.
       mkdir -p "$RUN_DIR/stage-tmp"
+      # A runs folder inside the checkout resolves through the worktree's link to a
+      # place outside the worktree, so glide is told the run folder's root.
+      local root_args=()
+      case "${WF:-}" in "$REPO"/*) root_args=(--run-root "$REPO") ;; esac
       ARGUS_CONFIG_FILE="$ARGUS_CONFIG_FILE" ARGUS_GIT="$CMD_GIT" TMPDIR="$RUN_DIR/stage-tmp" \
         BUN_TMPDIR="$RUN_DIR/stage-tmp" "$CMD_GLIDE" run --pipeline "$REPAIR_PIPELINE" \
-        "${fresh_args[@]+"${fresh_args[@]}"}" \
+        "${root_args[@]+"${root_args[@]}"}" "${fresh_args[@]+"${fresh_args[@]}"}" \
         --input "repair_id=$key" --input "repair_task=$BASE_SYNC_NOTE$task" || rc=$?
       after="$(lockfree "$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"
       if [ "$rc" -ne 0 ] && repair_proven_refusal "$folder" "$before_file"; then

@@ -35,6 +35,7 @@ from argus.gitsync.issue_tidy import mode_issue_tidy
 from argus.gitsync.mode_open_pr import mode_open_pr
 from argus.gitsync.publish_issue import publish_issue
 from argus.gitsync.sync import sync_all
+from argus.worktree_record import home_checkout
 
 
 def mode_issue_branch(
@@ -49,7 +50,8 @@ def mode_issue_branch(
     reservation = load_issue_reservation(root, number)
     store = ReservationStore(root, issues=True)
     store.assert_owner(reservation)
-    synced = sync_all(root, "push")
+    # A fresh phase worktree is detached, so the sync is the main checkout's.
+    synced = sync_all(home_checkout(root), "push")
     if not synced["ok"]:
         return dict(synced, mode="branch", kind="issue", issue=number, branch=branch)
     store.assert_owner(reservation)

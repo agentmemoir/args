@@ -131,6 +131,10 @@ work_preflight() {
     PREFLIGHT_REASON="tmux is missing ('$CMD_TMUX'); install tmux before starting Argus"
     return 1
   fi
+  if ! glide_has_run_root; then
+    PREFLIGHT_REASON="glide ('$CMD_GLIDE') has no 'run --run-root' flag, which Argus needs to run work in its own worktree; update glide"
+    return 1
+  fi
   local pipeline_error
   if ! pipeline_error="$("$PYTHON" -P - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY' 2>&1
 import sys

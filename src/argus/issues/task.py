@@ -16,6 +16,7 @@ from argus.issues.filter import label_names
 from argus.issues.parse import issue_number
 from argus.issues.transport import IssuesUnavailable
 from argus.issues.trust import ASSOCIATIONS, Trust
+from argus.worktree_record import home_checkout
 
 ENCODED = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/=]{40,}(?![A-Za-z0-9+/=])")
 INVISIBLE = (
@@ -47,7 +48,9 @@ def task_directory(repo: Path) -> Path:
     except ValueError as exc:
         raise IssuesUnavailable("configuration", "issues.task-dir is missing") from exc
     path = (path if path.is_absolute() else repo / path).resolve()
-    if not path.is_relative_to(repo.resolve()) or path == repo.resolve():
+    # From a phase worktree the folder is the main checkout's.
+    checkouts = (repo.resolve(), home_checkout(repo))
+    if path in checkouts or not any(path.is_relative_to(one) for one in checkouts):
         raise IssuesUnavailable(
             "configuration", "issues.task-dir must be inside the checkout"
         )

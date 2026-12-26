@@ -11,6 +11,7 @@ from argus.board.git import canonical_remote_url
 from argus.conventions import board_repo, setting
 from argus.gitsync.summary import summarize
 from argus.redact import redact_userinfo
+from argus.worktree_record import checkout_relative
 
 FETCH_TIMEOUT_S = 180
 GIT_TIMEOUT_S = 60
@@ -329,7 +330,7 @@ def _is_private_path(root: str | Path, path: str) -> bool:
     if private is None:
         return False
     try:
-        prefix = str(private.relative_to(Path(root).resolve()))
+        prefix = str(checkout_relative(private, root))
     except ValueError:
         return False
     return path == prefix or path.startswith(prefix + "/")

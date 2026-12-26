@@ -237,7 +237,7 @@ def main() -> int:
     if args.self_test:
         return self_test()
     try:
-        conventions.configure_from_args(args)
+        conventions.configure_from_args(args, follow_worktree=True)
         args.root = str(conventions.setting("repo-root"))
         issue_result = issue_mode(args) if args.kind == "issue" else None
         if issue_result is not None:

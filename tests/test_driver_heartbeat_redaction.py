@@ -39,7 +39,7 @@ def test_check_reports_the_heartbeat_without_its_url(
     tmp_path: Path, exec_dir: Path
 ) -> None:
     stub = exec_dir / "glide"
-    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.write_text("#!/bin/sh\necho --run-root\n", encoding="utf-8")
     stub.chmod(0o755)
     config, root = build(tmp_path, stub, None)
     document = json.loads(config.read_text(encoding="utf-8"))

@@ -135,7 +135,11 @@ _drive_resume_branch() {   # <number> <rel>
   fi
   phases_name="$(basename "$rel" .md)"
   local branch_rc=0
-  run_file_write "$RUN_DIR/phase-branch.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+  if ! phase_worktree_open "$number"; then
+    RESUME_REFUSAL="the worktree of ${work_kind:-phase} $number could not be made; no launch (see $RUN_DIR/phase-worktree.log)"
+    return 1
+  fi
+  run_file_write "$RUN_DIR/phase-branch.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$PHASE_WORKTREE" \
       --mode branch --phase "$number" --phases "$phases_name" \
       "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
       --phases-directory "$(phases_dir)" \

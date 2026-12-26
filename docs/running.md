@@ -2,7 +2,7 @@
 
 One configuration file per tick, and one command. The file names every value the tick uses, including the commands it runs.
 
-Argus needs Bash, Git, tmux, and a Python with PyYAML. The publisher uses the configured `gh`; notifications are optional.
+Argus needs Bash, Git, tmux, a Python with PyYAML, and a `glide` whose `run` takes `--run-root`. The publisher uses the configured `gh`; notifications are optional.
 
 Each driver needs its own checkout. Give every driver config its own `repo-root`. Argus refuses a second driver on a checkout that another driver's phase holds. See [Two drivers on one machine](#two-drivers-on-one-machine).
 
@@ -92,6 +92,20 @@ Before a CI repair round starts its agent, the round checks its pull request bra
 The check needs git 2.38 or newer. `argus --check` refuses an older git and names the version it found.
 
 The phase driver still merges the base once at launch. The phase pipeline declares its stage hooks, so a pipeline that wants the check at its stage boundaries runs the same command from those hooks.
+
+## The run's worktree
+
+Each phase and issue run works in its own git worktree, `.argus-worktrees/phase-<number>` or `.argus-worktrees/issue-<number>` in the main checkout (`repo-root`), so the main checkout keeps its branch and its files. A reservation group shares the worktree of its lowest member, as it shares one branch. Argus adds `/.argus-worktrees/` to the checkout's `.git/info/exclude`. A branch can be checked out in one place only, so a run whose branch the main checkout holds does not start until that checkout is back on its base branch.
+
+Run state stays in the main checkout. The configured data folders inside it (`driver.runs`, `board.repo`, `runstate.repo`, `phases.repo`, the phases folder and `issues.task-dir`) are linked into the worktree when Git does not put them there, and `glide` gets `--repo` with the worktree and `--run-root` with the main checkout, so the pipeline's `run_dir` stays where it was. No other untracked file of the main checkout is in the worktree, including ignored files such as a local environment file or a virtual environment; a pipeline that needs one makes it in its own steps. A pipeline `state_dir` outside the main checkout is refused by `glide`.
+
+A tool that a stage calls without naming a checkout works in the worktree: `gitsync` without `--root` or `--repo-root` uses it, and an Argus tool without `--config` reads the configuration file of the driver that made it.
+
+The session removes the worktree when it ends, with `git worktree remove` and without `--force`; the links are removed and not followed. Argus keeps the worktree, and the log says why, when it holds uncommitted changes, a commit that is on no remote, or files in a run folder that is not the main checkout's. A stopped session keeps it for a release or a resume.
+
+One layout has no worktree: the run state is committed in the main checkout itself, because the pipeline's `run_dir` is in no checkout of its own. A worktree cannot commit it without writing on the base branch, so such a run works in the main checkout as before, and the driver log says `no worktree is used`.
+
+Argus refuses a tick before any claim, and a repair round, when the configured `glide` has no `run --run-root`.
 
 ## Two drivers on one machine
 

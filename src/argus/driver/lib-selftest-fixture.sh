@@ -101,6 +101,7 @@ selftest_fixture_root() {
     "$root/$BOARD_DIR/argus/bin"
   cat >"$root/$BOARD_DIR/argus/bin/glide" <<'SH'
 #!/usr/bin/env bash
+[ "$*" != "run --help" ] || echo "--run-root DIR"
 exit 0
 SH
   chmod +x "$root/$BOARD_DIR/argus/bin/glide"

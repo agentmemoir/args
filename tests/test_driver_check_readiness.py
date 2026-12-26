@@ -20,7 +20,7 @@ def _config(tmp_path: Path, exec_dir: Path) -> tuple[Path, Path]:
     reason alone, so the only failing line in a test is the one under test.
     """
     stub = exec_dir / "glide"
-    stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    stub.write_text("#!/bin/sh\necho --run-root\n", encoding="utf-8")
     stub.chmod(0o755)
     config, root = build(tmp_path, stub, None)
     document = json.loads(config.read_text(encoding="utf-8"))

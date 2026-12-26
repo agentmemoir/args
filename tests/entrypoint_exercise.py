@@ -107,6 +107,9 @@ def exercise(package: Path, base: Path) -> None:
     fake_glide.write_text("""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
+if sys.argv[1:] == ['run', '--help']:
+    print('--run-root DIR')
+    sys.exit(0)
 Path(os.environ['GLIDE_CAPTURE']).write_text(json.dumps(sys.argv[1:]))
 result = Path(os.environ['FIXTURE_RUN_RESULT'])
 result.parent.mkdir(parents=True, exist_ok=True)

@@ -82,7 +82,7 @@ The pipeline's `run_dir` names each issue run directory, for example `runs/issue
 
 ## The Glide Contract
 
-The configured `glide` command runs the pipeline as `glide run --pipeline <file> --input <name>=<value>`. A missing command stops the tick before a claim. Argus names no Glide source tree, sets no `PYTHONPATH`, and keeps no fallback copy. The pipeline's stages and hooks are project content, so Argus needs no project `scripts/` folder.
+The configured `glide` command runs the pipeline as `glide run --pipeline <file> --repo <worktree> --run-root <main checkout> --input <name>=<value>`; a run without a worktree gets neither `--repo` nor `--run-root` ([The run's worktree](running.md#the-runs-worktree)). A missing command, or one whose `run` has no `--run-root`, stops the tick before a claim. Argus names no Glide source tree, sets no `PYTHONPATH`, and keeps no fallback copy. The pipeline's stages and hooks are project content, so Argus needs no project `scripts/` folder.
 
 Argus does not search for project folders. The config file names every project path, so a missing path stops the tick with that path in the error.
 

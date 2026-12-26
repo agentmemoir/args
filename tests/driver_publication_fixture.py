@@ -184,6 +184,9 @@ def driver_publication_fixture(
             )
         )
         binary.chmod(0o755)
+    glide = exec_dir / "glide"
+    glide.write_text("#!/bin/sh\necho --run-root\n", encoding="utf-8")
+    glide.chmod(0o755)
     config = copy.deepcopy(BASE)
     config.update(
         {
@@ -214,7 +217,7 @@ def driver_publication_fixture(
             "python": sys.executable,
             "gh": str(exec_dir / "gh"),
             "tmux": str(exec_dir / "tmux"),
-            "glide": sys.executable,
+            "glide": str(glide),
         }
     )
     (tmp_path / "machine.id").write_text("server-01\n")

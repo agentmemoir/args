@@ -77,8 +77,8 @@ glide_run_once() {
   # The pre_run hook refuses a run while this checkout's git hooks are missing or
   # stale, so they are made ready before glide starts. A refusal that remains stops
   # this launch, as a refused pre_run hook does, and the line says why.
-  local hooks_out hooks_rc=0
-  hooks_out="$("$PYTHON" "$ARGUS/hooks_setup.py" "$RUN_DIR" --repo "$REPO" "${ARGUS_CONFIG_ARGS[@]}" 2>&1)" || hooks_rc=$?
+  local hooks_out hooks_rc=0 checkout="${PHASE_WORKTREE:-$REPO}"
+  hooks_out="$("$PYTHON" "$ARGUS/hooks_setup.py" "$RUN_DIR" --repo "$checkout" "${ARGUS_CONFIG_ARGS[@]}" 2>&1)" || hooks_rc=$?
   [ -z "$hooks_out" ] || log "$hooks_out"
   [ "$hooks_rc" -eq 0 ] || return 1
   # Glide and its stages take their temporary folder from the run state, not from
@@ -87,7 +87,11 @@ glide_run_once() {
   local stage_tmp="$RUN_DIR/stage-tmp"
   mkdir -p "$stage_tmp"
   log "stage temp dir: $stage_tmp (TMPDIR and BUN_TMPDIR for glide)"
+  # The stages work in the run's worktree; the run folder stays in the main checkout.
+  local root_args=()
+  [ "$checkout" = "$REPO" ] || root_args=(--repo "$checkout" --run-root "$REPO")
   TMPDIR="$stage_tmp" BUN_TMPDIR="$stage_tmp" "$CMD_GLIDE" run --pipeline "$PIPELINE" \
+    "${root_args[@]+"${root_args[@]}"}" \
     "${fresh_args[@]+"${fresh_args[@]}"}" "${glide_inputs[@]}"
 }
 

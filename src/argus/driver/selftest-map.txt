@@ -141,4 +141,5 @@ job_completed_issue src/argus/driver/lib-driver-job.sh
 job_completed_issue src/argus/driver/lib-driver-run-session.sh
 repair_round src/argus/driver/lib-selftest-repair.sh
 repair_round src/argus/driver/lib-driver-repair.sh
+repair_round src/argus/driver/lib-driver-worktree.sh
 repair_round src/argus/gitsync/repair_cli.py

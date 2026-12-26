@@ -140,6 +140,11 @@ except OSError:
         # exists to keep, so it is never added here.
         log "${work_kind:-phase} $number is resuming (prior state ${prior_state:-none}); the run is not archived"
       fi
+      # The stages work in the run's own worktree, not in the main checkout.
+      if ! phase_worktree_session "$number" "$rel"; then
+        rm -f "$CURRENT" "$PIDFILE"
+        exit 0
+      fi
       # Retry the job before giving up on it; glide_run_once and job_retry do the work.
       job_retry glide_run_once || { rc=$?; job_failed=1; }
     else
