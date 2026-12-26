@@ -1,0 +1,1 @@
+Two takes of the driver lock that start while a link sits at its name hold no more than one: the take rechecks that the file it locked is the one at the name, and the link replacement no longer replaces a regular file that a writer beside it has just put there.

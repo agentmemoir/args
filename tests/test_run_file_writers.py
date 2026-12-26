@@ -3,6 +3,7 @@
 """A file in a run folder or the driver state folder is never written through a link."""
 
 import os
+import shlex
 import subprocess
 import sys
 from collections.abc import Callable
@@ -139,6 +140,34 @@ def test_a_link_is_replaced_without_a_working_python(tmp_path: Path) -> None:
     assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
     assert not path.is_symlink()
     assert path.read_text(encoding="utf-8") == "new\n"
+
+
+def test_a_regular_file_a_beside_writer_puts_at_the_name_is_kept(
+    tmp_path: Path, exec_dir: Path
+) -> None:
+    # A writer that runs alongside this one puts its own regular file at the
+    # name in the moment between the two looks at it. That file stays.
+    outside, path = _linked(tmp_path, "a")
+    beside = exec_dir / "beside-writer"
+    beside.write_text(
+        "#!/bin/sh\n"
+        'while [ $# -gt 0 ] && [ "$1" != -c ]; do shift; done\n'
+        "# In the moment between the two looks at the name, the writer that runs\n"
+        "alongside puts its own regular file there and answers as Python.\n"
+        'printf "MINE\\n" >"$3.mine"\n'
+        'mv -f "$3.mine" "$3"\n'
+        f'exec {shlex.quote(str(sys.executable))} "$@"\n',
+        encoding="utf-8",
+    )
+    beside.chmod(0o700)
+    done = _shell(
+        tmp_path,
+        f'PYTHON={shlex.quote(str(beside))}; run_file_replace_link "$RUN_DIR/a"\n',
+    )
+    assert done.returncode == 0, done.stderr
+    assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
+    assert not path.is_symlink()
+    assert path.read_text(encoding="utf-8") == "MINE\n"
 
 
 # What the calls below need, and an rm that shows that a file would be removed.
