@@ -21,7 +21,7 @@ from argus.gitsync.group_review import (
 from argus.gitsync.publish import mark_phase_published
 from argus.gitsync.receipts import _phase_run_entries, phase_receipt
 from argus.gitsync.repair_cli import issue_pull_requests
-from argus.gitsync.tidy import return_to_integration, tidy_published_checkout
+from argus.gitsync.tidy import tidy_published_checkout
 
 
 def result_exit_code(out: dict[str, Any]) -> int:
@@ -276,7 +276,9 @@ def mode_published(root: str | Path, phase: int | str) -> dict[str, Any]:
             "repos": repos,
             "summary": summarize(repos, "published"),
         }
-    repos.append(return_to_integration(root))
+    # Only a checkout on this published branch moves. On any other branch it is
+    # the operator's, and its uncommitted work is not committed.
+    repos.append(tidy_published_checkout(root))
     # The private checkout stays on the integration branch by design, so only
     # the public one can drift. A stop there is still a stop: report it rather
     # than claiming the phase is tidied when the checkout is not.

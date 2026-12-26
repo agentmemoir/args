@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 
 import argus.gitsync.group_review as group_review
+import argus.gitsync.modes as modes
 from argus import conventions
 from argus.board.reservations import ReservationStore, save_reservation_file
-from argus.gitsync.git import git
+from argus.gitsync.git import git, integration_branch
 from argus.gitsync.modes import mode_published
 from argus.gitsync.publish_phase import publish_phase
 from argus.gitsync.selftest_publish import _publish_fixture
@@ -87,6 +88,34 @@ def test_an_unreadable_reservation_fails_closed(tmp_path: Path) -> None:
     assert result["state"] == "COORDINATION_UNAVAILABLE", result
     assert not (run_dir / "publication.json").exists()
     assert git(nested, "rev-parse", "HEAD")[1] == before
+
+
+@pytest.mark.parametrize("own_branch", ["", "mine"])
+def test_publication_leaves_a_checkout_off_the_run_branch_as_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, own_branch: str
+) -> None:
+    # A run works in its own worktree, so the main checkout is the operator's:
+    # on the integration branch or their own, with work in progress.
+    pub, _nested, _run_dir = _publish_fixture(tmp_path, "operator", 100456)
+    assert publish_phase(pub, 100456, pull_request="https://example.test/pr/1")["ok"]
+
+    def marked(root: str | Path, phase: int | str) -> dict[str, object]:
+        return {"ok": True, "repo": str(root), "action": "marked", "phase": phase}
+
+    monkeypatch.setattr(modes, "mark_phase_published", marked)
+    base = integration_branch(pub)
+    assert git(pub, "checkout", "-q", base)[0] == 0
+    if own_branch:
+        assert git(pub, "checkout", "-q", "-b", own_branch)[0] == 0
+    (pub / "loose.txt").write_text("work in progress\n")
+    head = git(pub, "rev-parse", "HEAD")[1]
+
+    result = mode_published(pub, 100456)
+
+    assert result["ok"], result
+    assert git(pub, "rev-parse", "HEAD")[1] == head, result
+    assert git(pub, "rev-parse", "--abbrev-ref", "HEAD")[1] == (own_branch or base)
+    assert "?? loose.txt" in git(pub, "status", "--porcelain")[1], result
 
 
 def test_group_ready_history_covers_every_member(
