@@ -19,7 +19,7 @@ if __package__ in (None, ""):
     from argus import _bootstrap as _bootstrap  # noqa: F401 - register the package
 
 from argus import conventions, worktree_record
-from argus.atomic_file import replace_text
+from argus.atomic_file import LockRefused, append_inside, replace_text
 from argus.config.loader import ConfigError as SettingsError
 from argus.gitsync.git import ConfigError, git, integration_branch
 from argus.gitsync.runstate import runstate_repo
@@ -50,14 +50,15 @@ def worktree_path(home: Path, number: int, kind: str) -> Path:
 
 
 def _exclude_file(home: Path) -> Path:
-    """The repository's local exclude file, which is never written through a link."""
+    """The repository's local exclude file, refused when it or its folder is a link."""
     # Not --git-path: git may resolve a link there, and it would pass for a file.
     path = home / _run(home, "rev-parse", "--git-common-dir") / "info" / "exclude"
-    if path.is_symlink():
-        raise ConfigError(
-            f"{path} is a symbolic link, which Argus does not write through; "
-            "replace it with a regular file"
-        )
+    for name in (path.parent, path):
+        if name.is_symlink():
+            raise ConfigError(
+                f"{name} is a symbolic link, which Argus does not write through; "
+                "remove the link and run again"
+            )
     return path
 
 
@@ -68,7 +69,7 @@ def _exclude(home: Path, line: str) -> None:
     if line not in text.splitlines():
         path.parent.mkdir(parents=True, exist_ok=True)
         end = "" if not text or text.endswith("\n") else "\n"
-        replace_text(path, f"{text}{end}{line}\n")
+        append_inside(path, f"{end}{line}\n")
 
 
 def _data_folders(home: Path) -> list[Path]:
@@ -196,7 +197,13 @@ def main(argv: list[str] | None = None) -> int:
             print(path if worktree_record.read_record(path) else home)
         elif reason := close_worktree(home, path):
             print(f"{reason}: {path}")
-    except (ConfigError, SettingsError, ReservationGroupError, OSError) as exc:
+    except (
+        ConfigError,
+        SettingsError,
+        ReservationGroupError,
+        LockRefused,
+        OSError,
+    ) as exc:
         print(exc, file=sys.stderr)
         return 1
     return 0
