@@ -181,13 +181,6 @@ print(f"{step}: {reason}" if step and reason else (reason or step))' \
       exit 0
     fi
   fi
-  if [ "${work_kind:-phase}" = issue ] && [ "$state" = writeback_pending ]; then
-    gitsync_clean "$number"
-    tmux_set_title "issue $number report pending"
-    log "issue $number report is pending; claim kept for the next tick"
-    rm -f "$CURRENT" "$PIDFILE"
-    exit 0
-  fi
   if [ "$state" = "remedy_escalated" ]; then
     # The remedy approver used every round and findings are still open. That is
     # a budget fact, not a verdict: record the residue, release the claim, and

@@ -71,9 +71,7 @@ _drive_dry_run() {
       WAIT_FOR_CLAIM)
         wait_phase="$(printf '%s' "$selection" | selection_value "$item_key")"
         wait_owner="$(printf '%s' "$selection" | selection_value owner)"
-        if [ "$work_kind" = issue ] && [ "$(printf '%s' "$selection" | selection_value status)" = writeback_pending ]; then
-          log "dry-run: issue $wait_phase report is pending; would retry the report, no launch"
-        elif [ "$RECOVER_OWN_CLAIM" = 1 ] \
+        if [ "$RECOVER_OWN_CLAIM" = 1 ] \
             && [ "$wait_owner" = "$PHASE_MACHINE_ID" ] \
             && [ "$wait_phase" != "" ]; then
           log "dry-run: would recover this host's own claim on ${work_kind:-phase} $wait_phase and launch it"

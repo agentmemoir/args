@@ -78,8 +78,6 @@ class _LifecycleOps(_StoreBase):
                 reason = (
                     _receipt_of(record).get("state_reason") if self.issues else None
                 )
-                if reason == "writeback_pending":
-                    continue
                 if reason == "remedy_escalated":
                     record["status"] = EXPIRED_STATUS
                     record.pop("cooldown_until", None)

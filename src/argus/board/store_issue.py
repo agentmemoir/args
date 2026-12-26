@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Fenced issue write-back and escalation records on the shared board."""
+"""Fenced issue escalation and pull request records on the shared board."""
 
 import json
 from typing import Any, cast
@@ -23,10 +23,10 @@ from argus.board.worktree import _transaction
 
 class _IssueOps(_StoreBase):
     def set_issue_receipt(self, reservation: Any, receipt: Any) -> dict[str, Any]:
-        """Keep retry or escalation evidence under the claim's generation fence.
+        """Keep escalation evidence under the claim's generation fence.
 
-        ``None`` clears a successfully posted write-back. An expired escalation
-        record can only be changed to a cleared escalation by its matching token.
+        An expired escalation record can only be changed to a cleared escalation by
+        its matching token.
         """
         if not self.issues:
             raise CoordinationError("issue receipts require the issue board")
@@ -37,27 +37,19 @@ class _IssueOps(_StoreBase):
         machine = _validate_machine_id(reservation.get("machine_id"))
         token = _validate_reservation_id(reservation.get("reservation_id"))
         generation = _validate_generation(reservation.get("generation"))
-        if receipt is not None:
-            if not isinstance(receipt, dict):
-                raise CoordinationError("issue receipt must be an object")
-            receipt = cast("dict[str, Any]", receipt)
-            if receipt.get("state_reason") not in {
-                "writeback_pending",
-                "remedy_escalated",
-            }:
-                raise CoordinationError("issue receipt has an invalid state_reason")
-            if receipt.get("state_reason") == "remedy_escalated" and not isinstance(
-                receipt.get("cleared"), bool
-            ):
-                raise CoordinationError(
-                    "issue escalation receipt needs cleared=true or false"
-                )
-            try:
-                receipt = json.loads(json.dumps(receipt))
-            except (ValueError, TypeError) as exc:
-                raise CoordinationError(
-                    "issue receipt must contain JSON values"
-                ) from exc
+        if not isinstance(receipt, dict):
+            raise CoordinationError("issue receipt must be an object")
+        receipt = cast("dict[str, Any]", receipt)
+        if receipt.get("state_reason") != "remedy_escalated":
+            raise CoordinationError("issue receipt has an invalid state_reason")
+        if not isinstance(receipt.get("cleared"), bool):
+            raise CoordinationError(
+                "issue escalation receipt needs cleared=true or false"
+            )
+        try:
+            receipt = json.loads(json.dumps(receipt))
+        except (ValueError, TypeError) as exc:
+            raise CoordinationError("issue receipt must contain JSON values") from exc
 
         def mutate(state: dict[str, Any]) -> _Mutation:
             record = state["phases"].get(key)
@@ -68,19 +60,13 @@ class _IssueOps(_StoreBase):
             if record.get("status") in TERMINAL_STATUSES:
                 raise ReservationFenced(f"issue {key} is already {record['status']}")
             escalated = _receipt_of(record).get("state_reason") == "remedy_escalated"
-            if receipt is not None and receipt.get("cleared") is True and not escalated:
+            if receipt["cleared"] and not escalated:
                 raise CoordinationError("issue has no escalation receipt to clear")
             if record.get("status") == EXPIRED_STATUS and not (
-                escalated
-                and receipt is not None
-                and receipt.get("state_reason") == "remedy_escalated"
-                and receipt.get("cleared") is True
+                escalated and receipt["cleared"]
             ):
                 raise ReservationFenced(f"issue {key} reservation expired")
-            if receipt is None:
-                record.pop("completion_receipt", None)
-            else:
-                record["completion_receipt"] = receipt
+            record["completion_receipt"] = receipt
             record["heartbeat_at"] = _now()
             return _Mutation(True, self._reservation(record, key))
 

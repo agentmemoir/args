@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Ordering, filter counters, board races, and the selector entry point."""
 
-import hashlib
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -200,63 +199,6 @@ def test_failed_issue_claim_is_skipped_for_the_next_issue(
     assert result["state"] == "AVAILABLE" and result["issue"] == "100002"
     assert result["skipped"]["failed"] == 1
     assert "100001" in board.records
-
-
-def test_pending_validated_writeback_retries_before_search(
-    configured: Configured,
-) -> None:
-    repo, _, board = configured
-    report = repo / "report.md"
-    report.write_text("The input fix is ready for review.", encoding="utf-8")
-    receipt = {
-        "state_reason": "writeback_pending",
-        "body_file": "report.md",
-        "sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
-        "validated": True,
-    }
-    board.records = {
-        "100001": {
-            "status": "claimed",
-            "machine_id": "worker-one",
-            "reservation_id": "rsv-fixture",
-            "generation": 1,
-            "completion_receipt": receipt,
-        }
-    }
-    fixture_update(repo, rows=[])
-    result = IssuesSource(repo).select()
-    calls = argv(repo)
-    assert calls[0]["argv"][0] == "api"
-    assert calls[1]["argv"][:2] == ["issue", "comment"]
-    # The open pull request read for Needs You notices now follows the search.
-    assert ["search", "issues"] in [call["argv"][:2] for call in calls[2:]]
-    assert board.records == {} and result["state"] == "NO_PHASE"
-
-
-def test_changed_writeback_payload_keeps_claim_and_never_launches(
-    configured: Configured,
-) -> None:
-    repo, _, board = configured
-    (repo / "report.md").write_text("Changed", encoding="utf-8")
-    board.records = {
-        "100001": {
-            "status": "claimed",
-            "machine_id": "worker-one",
-            "reservation_id": "rsv-fixture",
-            "generation": 1,
-            "completion_receipt": {
-                "state_reason": "writeback_pending",
-                "body_file": "report.md",
-                "sha256": "0" * 64,
-                "validated": True,
-            },
-        }
-    }
-    result = IssuesSource(repo).select()
-    assert (
-        result["state"] == "WAIT_FOR_CLAIM" and result["status"] == "writeback_pending"
-    )
-    assert board.records and not (repo / "argv.jsonl").exists()
 
 
 @pytest.mark.parametrize(

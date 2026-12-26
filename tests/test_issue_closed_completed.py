@@ -16,8 +16,9 @@ from typing import Any
 import pytest
 
 from argus import conventions
-from argus.board.core import CoordinationError
+from argus.board.core import CoordinationError, _Mutation
 from argus.board.reservations import ReservationStore
+from argus.board.worktree import _transaction
 from argus.gitsync.selftest_fixture import _configure_self_test, _init_remote
 from argus.issues.claims import save
 from argus.issues.client import IssueClient
@@ -110,6 +111,36 @@ def select(state: Tick) -> tuple[dict[str, Any], list[dict[str, str]]]:
     source = IssuesSource(state.root)
     result = source.select(machine_id="worker-one")
     return result, source.notices
+
+
+def test_a_record_with_an_old_pending_report_no_longer_holds_the_queue(
+    tick: Tick,
+) -> None:
+    # Given a board written before the pending report was removed, with a report that
+    # can never post, when a tick runs, then the record releases like any other and
+    # the next issue starts.
+    def leave_old_field(state: dict[str, Any]) -> _Mutation:
+        state["phases"][KEY]["completion_receipt"] = {
+            "state_reason": "writeback_pending",
+            "body_file": "missing.md",
+            "sha256": "0" * 64,
+            "validated": True,
+        }
+        return _Mutation(True, None)
+
+    store = tick.store
+    _transaction(
+        store.private,
+        store.remote,
+        store.branch,
+        leave_old_field,
+        "fixture: a record with the old field",
+        issues=True,
+    )
+    tick.github_says("CLOSED")
+    result, _ = select(tick)
+    assert (result["state"], result["issue"]) == ("RESERVED", str(NEXT)), result
+    assert KEY not in tick.board()
 
 
 def test_a_held_completed_run_on_a_closed_issue_does_not_block_the_next_issue(

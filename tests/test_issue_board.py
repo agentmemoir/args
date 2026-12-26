@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Issue namespaces share Git transactions without sharing phase records."""
 
-import datetime as dt
 import shutil
 import subprocess
 from pathlib import Path
@@ -192,32 +191,6 @@ def test_racing_issue_claim_cannot_overwrite_a_winner(
     assert issues.read()[0]["phases"]["1234567"]["machine_id"] == "machine-winner"
 
 
-def test_pending_writeback_keeps_ownership_until_posted(
-    board: tuple[ReservationStore, ReservationStore, ReservationStore],
-) -> None:
-    _phases, issues, rival = board
-    token = issues.reserve(42, "machine-1")
-    receipt = {"state_reason": "writeback_pending", "body": "Review is ready."}
-    issues.set_issue_receipt(token, receipt)
-    assert issues.release_group(token) == []
-    assert issues.expire_stale(dt.datetime.now(dt.UTC) + dt.timedelta(days=7)) == []
-    with pytest.raises(ReservationConflict):
-        rival.reserve(42, "machine-2")
-    recovered = issues.takeover(
-        42,
-        "machine-1",
-        confirm=True,
-        expected_reservation_id=token["reservation_id"],
-        expected_generation=token["generation"],
-    )
-    assert recovered["completion_receipt"] == receipt
-    with pytest.raises(ReservationFenced):
-        issues.set_issue_receipt(token, None)
-    issues.set_issue_receipt(recovered, None)
-    assert issues.release_group(recovered) == ["000042"]
-    assert rival.reserve(42, "machine-2")["machine_id"] == "machine-2"
-
-
 def test_released_escalation_blocks_claims_until_cleared(
     board: tuple[ReservationStore, ReservationStore, ReservationStore],
 ) -> None:
@@ -265,18 +238,3 @@ def test_deleted_issue_state_is_not_read_as_empty(
     assert _git(rival.private, "push", "origin", f"HEAD:{issues.branch}")[0] == 0
     with pytest.raises(CoordinationUnavailable, match="deleted"):
         issues.read()
-
-
-def test_writeback_receipt_survives_a_released_issue(
-    board: tuple[ReservationStore, ReservationStore, ReservationStore],
-) -> None:
-    _phases, issues, _rival = board
-    token = issues.reserve(43, "machine-1")
-    issues.set_issue_receipt(
-        token, {"state_reason": "writeback_pending", "body": "Review is ready."}
-    )
-    issues.release_group(token)
-    assert (
-        issues.read()[0]["phases"]["000043"]["completion_receipt"]["state_reason"]
-        == "writeback_pending"
-    )

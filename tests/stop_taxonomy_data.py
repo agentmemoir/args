@@ -109,7 +109,7 @@ ALLOWLIST_ROWS = r"""
     board/store_issue.py	raise_coordination	raise CoordinationError("issue receipt must be an object")
     board/store_issue.py	raise_coordination	raise CoordinationError("issue receipt has an invalid state_reason")
     board/store_issue.py	raise_coordination	raise CoordinationError(
-    board/store_issue.py	raise_coordination	raise CoordinationError(
+    board/store_issue.py	raise_coordination	raise CoordinationError("issue receipt must contain JSON values") from exc
     board/store_issue.py	raise_fenced	raise ReservationFenced(
     board/store_issue.py	raise_fenced	raise ReservationFenced(f"issue {key} is already {record['status']}")
     board/store_issue.py	raise_coordination	raise CoordinationError("issue has no escalation receipt to clear")

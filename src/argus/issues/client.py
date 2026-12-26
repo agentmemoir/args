@@ -2,18 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Structured GitHub reads via gh argv."""
 
-import hashlib
 import re
 import sys
-import tempfile
-from pathlib import Path
 from typing import Any, cast
 
 from argus import conventions
 from argus.issues.comments import CommentRead, read_comments
 from argus.issues.parse import issue_number, mapping, objects, same_author
 from argus.issues.transport import IssuesUnavailable, run
-from argus.redact import redact_secrets
 
 REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 BRANCH_RE = re.compile(r"issue/([0-9]+)-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -209,62 +205,6 @@ class IssueClient:
         if any(not isinstance(m, str) or not TOKEN_RE.fullmatch(m) for m in members):
             raise IssuesUnavailable("invalid_response", "team logins")
         return [str(member) for member in members]
-
-    def comment(
-        self,
-        number: int,
-        body_file: Path,
-        *,
-        report: bool = False,
-        expected_sha256: str | None = None,
-    ) -> None:
-        number = issue_number(number)
-        if report:
-            try:
-                raw = body_file.read_bytes()
-            except OSError as exc:
-                raise IssuesUnavailable(
-                    "writeback_payload", "report payload cannot be read"
-                ) from exc
-            try:
-                body = raw.decode("utf-8")
-            except UnicodeError as exc:
-                raise IssuesUnavailable(
-                    "writeback_payload", "report must be UTF-8"
-                ) from exc
-            if hashlib.sha256(raw).hexdigest() != expected_sha256:
-                raise IssuesUnavailable(
-                    "writeback_payload", "report payload changed after validation"
-                )
-            # The marker names the posted text, not the file. The scan gives the same
-            # text each time, so a retry builds the same payload and finds it.
-            posted = redact_secrets(body)
-            digest = hashlib.sha256(posted.encode()).hexdigest()
-            marker = f"<!-- argus-issue-report:issue={number}:sha256={digest} -->"
-            payload = f"{posted}\n\n{marker}"
-            if self.comments(number).holds(lambda body: body == payload):
-                return
-            with tempfile.TemporaryDirectory(prefix="argus-issue-report-") as directory:
-                path = Path(directory) / "report.md"
-                path.write_text(payload, encoding="utf-8")
-                self.comment(number, path)
-            if not self.comments(number).holds(lambda body: body == payload):
-                raise IssuesUnavailable(
-                    "writeback_unconfirmed", "report comment has not been confirmed"
-                )
-            return
-        self.call(
-            [
-                "issue",
-                "comment",
-                str(number),
-                "--repo",
-                self.repo,
-                "--body-file",
-                str(body_file),
-            ],
-            parse=False,
-        )
 
     def add_label(self, number: int, label: str) -> None:
         """Add one label to an issue; create it first when the repo lacks it."""
