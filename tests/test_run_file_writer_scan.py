@@ -15,13 +15,27 @@ ROOT = Path(__file__).resolve().parents[1] / "src/argus"
 
 # A redirect to a named file, or a command that writes one.
 SHELL_WRITER = re.compile(
-    r"(?<![<>=-])>>?\|?(\s*\"(?=\S)|\s*\$|[\w/.~])|(?<![\w./-])(touch|tee|cp|mv)\s"
+    r"(?<![<>=-])(?:>>|<>|>)\|?(\s*\"(?=\S)|\s*'(?=\S)|\s*\$|[\w/.~]|"
+    r"\s+[\w.~/-]*[./~][\w.~/-]*)"
+    r"|(?<![\w./-])(touch|tee|cp|mv|truncate)\s"
+    r"|(?<![\w./-])(?:sed\s+(?:-\S+\s+)*-i|\bdd\s+[^|;&]*of=|ln\s+-\S|"
+    r"install\s+(?:\S+\s+)+\S*[./~]|sort\s+(?:-\S+\s+)*-o\b)"
 )
 # Python inside a driver file that opens a file to write or to append.
-INLINE_WRITER = re.compile(r"""open\([^)]*,\s*["'][wa]|write_text\(|write_bytes\(""")
+INLINE_WRITER = re.compile(
+    r"open\([^)]*,\s*[\"'][wa]|write_text\(|write_bytes\("
+    r"|\.open\(\s*[\"'][wa]|mode\s*=\s*[\"'][wa]|\bos\.open\("
+)
 HARMLESS = re.compile(r"[0-9&]?>>?\s*/dev/null|[0-9]?>&[0-9-]")
 
 SHELL_ALLOWED = {
+    # A lock is opened only when its name is not a link, and checked after the lock.
+    'lib-driver-checkout.sh|if ( exec 8<>"$lock" && driver_flock 8 '
+    '&& driver_lock_fd_holds_the_name 8 "$lock" ); then',
+    'lib-driver-checkout.sh|exec 8<>"$lock" || return 1',
+    # The worktree's own link to its run-folder top: it is made only in a worktree
+    # just added, and the round refuses when Git does not ignore the link.
+    'lib-driver-repair.sh|ln -s "$REPO/$top" "$wt/$top"',
     # The shared helper.
     'lib-driver-run-file.sh|"${@:2}" >"$1"',
     'lib-driver-run-file.sh|"${@:2}" 2>"$1"',
@@ -33,18 +47,15 @@ SHELL_ALLOWED = {
     # The command tmux runs replaces a link itself.
     'phase-tmux.sh|[ -z "$logfile" ] || "$TMUX_BIN" pipe-pane -t "$wid" -o '
     '"{ [ ! -L $logfile ] || rm -f $logfile; } && cat >> $logfile" 2>/dev/null || true',
-    # Files in the checkout's git directory, not in a run folder.
-    'lib-driver-checkout.sh|printf \'%s\\n\' "$(basename "${ARGUS_CONFIG_FILE:-config}")" '
-    '>"$lock"',
-    "lib-driver-repair.sh|printf '/%s\\n' \"$top\" "
-    '>>"$(lockfree "$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute '
-    '--git-path info/exclude)"',
+    # A read through a descriptor a link at the name cannot follow: a symbolic
+    # link at the lock name is refused, and no file of its target is opened.
+    "lib-driver-checkout.sh|"
+    "descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)",
 }
 
 # The number of direct writers in each Python file that may have one.
 PYTHON_ALLOWED = {
-    "atomic_file.py": 3,  # the shared helpers
-    "board/fetch_lock.py": 1,  # a lock in the board's git directory
+    "atomic_file.py": 6,  # the shared helpers, including the no-link append
     "board/remedy.py": 2,  # its self-test's own temporary folder
     "estimate.py": 1,  # the user's factor file, also through a link
     "exec_tempdir.py": 1,  # a temporary folder it has just made
@@ -71,6 +82,13 @@ def _shell_writers(root: Path) -> set[str]:
 def _is_writer(node: ast.Call) -> bool:
     name = getattr(node.func, "attr", getattr(node.func, "id", ""))
     if name in {"write_text", "write_bytes", "touch"}:
+        return True
+    if ast.unparse(node.func) in {
+        "shutil.copy",
+        "os.truncate",
+        "sqlite3.connect",
+        "logging.FileHandler",
+    }:
         return True
     if name != "open":
         return False
@@ -111,14 +129,39 @@ def test_the_scan_finds_each_form_of_shell_writer(tmp_path: Path) -> None:
         'printf x >"$RUN_DIR/a"',
         'printf x >> "$LOG"',
         "printf x >|$HALT",
+        "printf x > out.txt",
+        "printf x > 'out.txt'",
         'tool 2>"$err" || true',
         'tool >"$RUN_DIR/a" 2>&1',
         "tool &>out.txt",
+        'exec 3<>"$RUN_DIR/a"',
+        'sed -i s/old/new/ "$RUN_DIR/a"',
+        'dd of="$RUN_DIR/a"',
+        'ln -sf "$RUN_DIR/b" "$RUN_DIR/a"',
+        'ln -s "$RUN_DIR/b" "$RUN_DIR/a"',
+        'install -m 600 src "$RUN_DIR/a"',
+        'install src "$RUN_DIR/a"',
+        'truncate -s 0 "$RUN_DIR/a"',
+        'sort -o "$RUN_DIR/a" "$RUN_DIR/a"',
         'touch "$LOG"',
         'cp "$a" "$b"',
         'with open(path, "w", encoding="utf-8") as handle:',
+        'python -c \'open("$RUN_DIR/a", mode="w")\'',
+        'python -c \'Path("$RUN_DIR/a").open("w")\'',
+        "python -c 'os.open(\"$RUN_DIR/a\", os.O_CREAT)'",
     ]
-    clean = ['tool >/dev/null 2>&1 || echo "usage: x <N>" >&2', '# printf x >"$a"']
+    clean = [
+        'tool >/dev/null 2>&1 || echo "usage: x <N>" >&2',
+        '# printf x >"$a"',
+        'tool <"$RUN_DIR/a" 2>/dev/null',
+        'sed -n 1p "$RUN_DIR/a"',
+        'dd if="$RUN_DIR/a" count=1',
+        "sort -u",
+        'grep -q "a > b" "$RUN_DIR/a"',
+        "(( count > 10 ))",
+        'python -c \'Path("$RUN_DIR/a").open("rb")\'',
+        'python -c \'open("$RUN_DIR/a", mode="rb")\'',
+    ]
     (tmp_path / "lib-new.sh").write_text("\n".join(lines + clean), encoding="utf-8")
     assert _shell_writers(tmp_path) == {f"lib-new.sh|{line}" for line in lines}
 
@@ -127,7 +170,9 @@ def test_the_scan_finds_each_form_of_python_writer(tmp_path: Path) -> None:
     (tmp_path / "new.py").write_text(
         "path.write_text(text)\npath.write_bytes(raw)\npath.touch()\n"
         'path.open("a")\nopen(path, "w")\nopen(path, mode="x")\nos.open(path, flags)\n'
-        'path.open()\nopen(path)\npath.open("rb")\n',
+        "shutil.copy(src, dst)\nos.truncate(path, size)\nsqlite3.connect(db)\n"
+        "logging.FileHandler(log)\n"
+        'path.open()\nopen(path)\npath.open("rb")\nshutil.copy2(src, dst)\n',
         encoding="utf-8",
     )
-    assert _python_writers(tmp_path) == {"new.py": 7}
+    assert _python_writers(tmp_path) == {"new.py": 11}

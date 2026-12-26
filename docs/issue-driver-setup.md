@@ -45,8 +45,10 @@ Run one tick every few minutes. Argus never edits a crontab, so add the line you
 The line has this shape. Use the line that `--check` prints for this host, because it has the full paths.
 
 ```cron
-*/5 * * * * flock -n <state-dir>/cron.lock <argus> --config <config-file>
+*/5 * * * * [ ! -L <state-dir>/cron.lock ] || { echo "argus: lock file cron.lock in the run-state folder is a symbolic link; remove it and run again" >&2; exit 1; }; flock -n <state-dir>/cron.lock <argus> --config <config-file>
 ```
+
+The line first refuses a symbolic link at the cron lock's name: `flock` alone would open, create and lock the file the link names, and the tick would run under a lock that is not cron.lock's.
 
 `flock` is optional. `--check` leaves it out of the line when `flock` is not installed, and the driver's own lock and its tmux check still guard against a second start. The configuration file names the commands that Argus runs, so cron needs no other `PATH` entry for them.
 

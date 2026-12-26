@@ -10,7 +10,9 @@
 # process takes it when it starts, on descriptor 8, and holds it until it exits.
 # The kernel releases a flock when its last descriptor closes, so a crash cannot
 # leave a stale lock behind. The file's text names the holding config's basename
-# for the refusal line; the lock itself, not the text, decides.
+# for the refusal line; the lock itself, not the text, decides. A lock file is
+# never replaced, removed or written through: a symbolic link at a lock name stops
+# the work, so two processes never hold two different files for one lock.
 #
 # The tick does not keep the lock. It probes it in a subshell and lets go at once,
 # so a tick that refuses holds nothing. The phase takes the lock inside its own
@@ -43,36 +45,84 @@ driver_flock() {   # <descriptor>
   "$PYTHON" -I -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX | fcntl.LOCK_NB)' "$1" 2>/dev/null
 }
 
+# True when the descriptor holds the file that its name names now: device and
+# inode, not text, so a fresh file at the name is seen even when it is empty. A
+# link at the name never matches. A lock won on a file the name has left keeps no
+# one out, so the caller does not go on.
+driver_lock_fd_holds_the_name() {   # <descriptor> <file>
+  "${PYTHON:-python3}" -I -c 'import os, sys
+held = os.fstat(int(sys.argv[1]))
+named = os.lstat(sys.argv[2])
+raise SystemExit(0 if (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino) else 1)' \
+    "$1" "$2" 2>/dev/null
+}
+
+# The error line for a symbolic link at a lock name. <shown> names the lock by its
+# folder, so no host path reaches a log.
+driver_lock_link_line() {   # <shown>
+  printf 'argus: lock file %s is a symbolic link; remove it and run again\n' "$1"
+}
+
 # Returns 0 when another driver holds the checkout lock. The probe takes the lock
 # inside a subshell and drops it on exit. A checkout with no lock file path is not
-# held.
+# held. A link at the lock name is not opened, and the checkout counts as held.
 driver_checkout_held() {
   local lock
   lock="$(driver_checkout_lock)" || return 1
-  if ( exec 8<>"$lock" && driver_flock 8 ); then
+  [ ! -L "$lock" ] || return 0
+  if ( exec 8<>"$lock" && driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ); then
     return 1
   fi
   return 0
 }
 
+# The lock's first line, read through a descriptor that cannot follow the name.
+# A symbolic link at the name exits 3 and is never read; a name with no
+# readable regular file prints nothing and exits 0.
+driver_checkout_holder() {   # <lock>
+  "${PYTHON:-python3}" -I -c 'import errno, os, sys
+try:
+    descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)
+except OSError as exc:
+    raise SystemExit(3 if exc.errno == errno.ELOOP else 0) from None
+try:
+    with os.fdopen(descriptor, "rb") as handle:
+        sys.stdout.buffer.write(handle.readline())
+except OSError:
+    raise SystemExit(0) from None' "$1" 2>/dev/null
+}
+
 # The one refusal line. It names the holding config by basename only, so no host
-# path reaches a log, a notice, or a check report.
+# path reaches a log, a notice, or a check report. The holder line comes from a
+# descriptor that cannot follow the name, so a symbolic link at the lock name is
+# never read through: it gets the line that says to remove it.
 driver_checkout_refusal() {
   local lock holder=""
-  lock="$(driver_checkout_lock)" && holder="$(head -n 1 "$lock" 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
+  if lock="$(driver_checkout_lock)"; then
+    if ! holder="$(driver_checkout_holder "$lock")"; then
+      driver_lock_link_line "argus-driver-checkout.lock in the git directory"
+      return 0
+    fi
+    holder="$(printf '%s' "$holder" | tr -cd 'A-Za-z0-9._-')"
+  fi
   printf 'argus: checkout is in use by driver config %s; give each driver its own checkout\n' \
     "${holder:-another config}"
 }
 
 # Phase process: take the lock for the whole run. Returns 1 when another driver
-# holds it, and the caller stops before any work. Writes this config's basename
-# into the lock file so a refused driver can name it.
+# holds it or the name is a link, and the caller stops before any work. Writes
+# this config's basename into the lock file, through the locked descriptor, so a
+# refused driver can name it.
 driver_checkout_take() {
   local lock
   lock="$(driver_checkout_lock)" || return 0
+  [ ! -L "$lock" ] || return 1
   exec 8<>"$lock" || return 1
   driver_flock 8 || return 1
-  printf '%s\n' "$(basename "${ARGUS_CONFIG_FILE:-config}")" >"$lock"
+  driver_lock_fd_holds_the_name 8 "$lock" || return 1
+  "$PYTHON" -I -c 'import os, sys
+os.ftruncate(8, 0)
+os.pwrite(8, os.fsencode(sys.argv[1]) + b"\n", 0)' "$(basename "${ARGUS_CONFIG_FILE:-config}")"
 }
 
 # Readiness report (`--check`): print the refusal line when another driver holds
