@@ -169,12 +169,17 @@ release() {
       return 1
     fi
   else
-    run_file_write "$RUN_DIR/release-checkpoint.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    # The work is on the branch of the run's worktree, when it still has one.
+    local checkout="$REPO"
+    [ -z "$number" ] || checkout="$(phase_worktree_path "$number")"
+    run_file_write "$RUN_DIR/release-checkpoint.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$checkout" \
       "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
       "${checkpoint_args[@]}" \
       || log "release: could not push the work in progress; the next owner starts from what is already on the branch (see $RUN_DIR/release-checkpoint.json)"
   fi
   [ -z "$number" ] || gitsync_clean "$number"
+  # The released run's worktree goes, unless it holds work.
+  [ -z "$number" ] || phase_worktree_close "$number"
   # The operator asked to release, so the local manual-stop hold goes whatever
   # the board write does; clearing it only on success left an expired release
   # holding the line on a hold nothing would consume.

@@ -163,7 +163,7 @@ for helper in \
   lib-driver-run.sh lib-driver-run-session.sh lib-driver-job.sh lib-driver-select.sh lib-driver-check.sh \
   lib-driver-drive.sh lib-driver-control.sh lib-driver-dryrun.sh lib-driver-select-flow.sh \
   lib-driver-select-stub.sh lib-driver-select-real.sh lib-driver-maintenance.sh lib-driver-repair.sh lib-driver-launch.sh \
-  lib-driver-halt-record.sh lib-driver-fence.sh \
+  lib-driver-halt-record.sh lib-driver-fence.sh lib-driver-worktree.sh \
   lib-driver-resume.sh lib-driver-abandon.sh lib-driver-estimate.sh \
   lib-selftest-timing.sh lib-selftest.sh lib-selftest-launch.sh lib-selftest-flow.sh \
   lib-selftest-unavailable.sh lib-selftest-reasons.sh lib-selftest-recovery.sh \
@@ -202,6 +202,8 @@ done
 # shellcheck disable=SC1091
 . "$ARGUS_DIR/lib-driver-select.sh"
 . "$ARGUS_DIR/lib-driver-maintenance.sh"
+# The run's own git worktree.
+. "$ARGUS_DIR/lib-driver-worktree.sh"
 # CI repair rounds for pull requests that wait on review.
 # shellcheck disable=SC1091
 . "$ARGUS_DIR/lib-driver-repair.sh"
@@ -314,6 +316,7 @@ case "${1:-}" in
     # One checkout, one driver (issue 199): take the checkout lock before the claim,
     # so a refused phase writes no claim and opens no work.
     driver_checkout_take || { driver_checkout_refusal >&2; exit 1; }
+    glide_fits_layout || { printf 'argus: %s\n' "$PREFLIGHT_REASON" >&2; exit 1; }
     session_claim_ensure "$2" "$3" || exit 1
     run_session "$2" "$3"
     ;;

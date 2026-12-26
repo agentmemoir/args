@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from argus.config.errors import ConfigError
+from argus.worktree_record import home_checkout
 
 PREFERENCES = ("newest", "easiest", "hardest", "category", "search")
 TRUST_KEYS = (
@@ -120,7 +121,8 @@ def validate_issues(values: dict[str, object]) -> None:
             raise ConfigError(f"invalid value for key '{key}': must be positive")
     root = cast("Path", values["repo-root"])
     task = cast("Path", values["issues.task-dir"])
-    if not task.is_relative_to(root):
+    # With a phase worktree as the root, the folder is in the main checkout.
+    if not task.is_relative_to(root) and not task.is_relative_to(home_checkout(root)):
         raise ConfigError(
             "invalid value for key 'issues.task-dir': must stay inside repo-root"
         )

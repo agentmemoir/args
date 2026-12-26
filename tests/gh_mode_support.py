@@ -119,7 +119,7 @@ class Workspace:
         return [call for call in self.commands() if call[:2] == ["pr", "checks"]]
 
 
-def keep_settings(_args: object) -> None:
+def keep_settings(_args: object, **_flags: object) -> None:
     return None
 
 

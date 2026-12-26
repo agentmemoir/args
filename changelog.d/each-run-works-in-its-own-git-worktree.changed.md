@@ -1,0 +1,1 @@
+Each phase and issue run works in its own git worktree, so the main checkout keeps its branch and its files; run state stays in the main checkout. This needs a `glide` whose `run` takes `--run-root`. A layout whose run state is committed in the main checkout itself keeps running there, and the driver log says so.

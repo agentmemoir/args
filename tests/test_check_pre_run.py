@@ -122,7 +122,7 @@ def check(config: Path, root: Path) -> subprocess.CompletedProcess[str]:
 
 def stub(exec_dir: Path) -> Path:
     path = exec_dir / "glide"
-    path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    path.write_text("#!/bin/sh\necho --run-root\n", encoding="utf-8")
     path.chmod(0o755)
     return path
 

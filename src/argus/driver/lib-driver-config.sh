@@ -131,6 +131,7 @@ work_preflight() {
     PREFLIGHT_REASON="tmux is missing ('$CMD_TMUX'); install tmux before starting Argus"
     return 1
   fi
+  glide_fits_layout || return 1
   local pipeline_error
   if ! pipeline_error="$("$PYTHON" -P - "$ARGUS" "$REPO" "${ARGUS_CONFIG_ARGS[@]}" <<'PY' 2>&1
 import sys

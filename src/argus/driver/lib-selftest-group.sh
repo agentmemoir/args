@@ -54,9 +54,10 @@ selftest_case_group_run() {
   # One tick. The board holds the group, so the selector answers the next
   # member, and this machine recovers its own claim on it.
   drive || true
-  if [ "$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || true)" = "$group_branch" ] \
+  # The branch is cut in the run's worktree, so the checkout itself never moves.
+  if [ "$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || true)" != "$group_branch" ] \
       && git -C "$REPO" rev-parse --verify "refs/remotes/origin/$group_branch" >/dev/null 2>&1; then
-    echo "ok: the group's one branch is checked out and pushed"
+    echo "ok: the group's one branch is pushed and the checkout stays off it"
   else
     echo "FAIL: the group's one branch covers every member"; fail=1
   fi

@@ -9,6 +9,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from argus.worktree_record import enclosing_worktree, home_checkout, worktree_override
+
 if TYPE_CHECKING:
     from argus.config.loader import Config
 
@@ -47,8 +49,12 @@ def configure_from_file(
     return config
 
 
-def configure_from_args(args: Any) -> "Config":
-    """Load settings and the four shared CLI overrides from parsed arguments."""
+def configure_from_args(args: Any, follow_worktree: bool = False) -> "Config":
+    """Load settings and the four shared CLI overrides from parsed arguments.
+
+    With ``follow_worktree``, a tool run inside a run worktree that names no
+    checkout works in that worktree.
+    """
     overrides: dict[str, object] = {}
     for key, name in (
         ("repo-root", "config_repo_root"),
@@ -59,7 +65,17 @@ def configure_from_args(args: Any) -> "Config":
         value = getattr(args, name, None)
         if value is not None:
             overrides[key] = value
-    return configure_from_file(args.config, overrides)
+    config_path = args.config
+    if config_path is None:
+        # A tool run inside a phase worktree loads the driver's configuration:
+        # the worktree holds no untracked config file of the main checkout.
+        found = enclosing_worktree(Path.cwd())
+        if found:
+            config_path = found[1]["config"]
+    config = configure_from_file(config_path, overrides)
+    if follow_worktree and "repo-root" not in overrides:
+        override(worktree_override(setting("repo-root")))
+    return config
 
 
 def configure_from_cli(argv: list[str]) -> "Config":
@@ -177,7 +193,7 @@ def runs_dir(repo: str | Path | None = None) -> Path:
     """The run-state folder named in the loaded config."""
     path = Path(setting("driver.runs"))
     if not path.is_absolute():
-        path = Path(repo or setting("repo-root")) / path
+        path = home_checkout(repo or setting("repo-root")) / path
     return path
 
 
@@ -327,4 +343,5 @@ def phase_run_dir(
         path = Path(template.format_map(inputs))
     except (KeyError, ValueError, TypeError, AttributeError) as exc:
         raise ValueError(f"cannot resolve pipeline run_dir: {exc}") from exc
-    return path if path.is_absolute() else root / path
+    # Run state stays in the main checkout, as glide's --run-root places it.
+    return path if path.is_absolute() else home_checkout(root) / path

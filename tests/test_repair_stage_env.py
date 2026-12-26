@@ -8,6 +8,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 REPAIR_LIB = ROOT / "src/argus/driver/lib-driver-repair.sh"
 
@@ -27,10 +29,14 @@ repair_refuse() { printf 'refused: %s\n' "$3"; }
 tmux_set_title() { :; }
 log() { printf 'log: %s\n' "$*"; }
 fake_git() { printf 'abc1234\n'; }
-fake_glide() { printf 'glide: TMPDIR=%s BUN_TMPDIR=%s\n' "${TMPDIR-}" "${BUN_TMPDIR-}"; }
+fake_glide() {
+  printf 'glide: TMPDIR=%s BUN_TMPDIR=%s\n' "${TMPDIR-}" "${BUN_TMPDIR-}"
+  printf 'glide-args: %s\n' "$*"
+}
 CMD_GIT=fake_git
 CMD_GLIDE=fake_glide
 REPO="$STAGE_ROOT/repo"
+WF="${WF_AT:-}"
 RUN_DIR="$STAGE_ROOT/run"
 REPAIR_PIPELINE="$STAGE_ROOT/repair.yaml"
 ARGUS_CONFIG_FILE=config.json
@@ -60,3 +66,45 @@ def test_repair_glide_gets_the_stage_folder_as_tmpdir(tmp_path: Path) -> None:
         done.stdout + done.stderr
     )
     assert stage.is_dir()
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_repair_glide_gets_the_run_root_for_a_runs_folder_in_the_checkout(
+    tmp_path: Path, inside: bool
+) -> None:
+    repo = tmp_path / "repo"
+    runs = (repo if inside else tmp_path / "elsewhere") / "data/runs"
+    done = subprocess.run(
+        ["bash", "-c", SCRIPT, "bash", str(REPAIR_LIB)],
+        env={**os.environ, "STAGE_ROOT": str(tmp_path), "WF_AT": str(runs)},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=60,
+        check=False,
+    )
+    assert "glide-args: run --pipeline" in done.stdout, done.stdout + done.stderr
+    assert (f"--run-root {repo}" in done.stdout) is inside, done.stdout
+
+
+def test_a_repair_round_is_refused_when_glide_has_no_run_root(tmp_path: Path) -> None:
+    # The refused launch uses no round, and no worktree is made for it.
+    script = SCRIPT.replace(
+        'run_repair_session 7 "fix the checks" feature/x',
+        'CMD_GLIDE=true\nrepair_launch 7 /task.md feature/x abc1234 || echo "rc=$?"',
+    )
+    done = subprocess.run(
+        ["bash", "-c", script, "bash", str(REPAIR_LIB)],
+        env={**os.environ, "STAGE_ROOT": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        stdin=subprocess.DEVNULL,
+        timeout=60,
+        check=False,
+    )
+    assert "refused: glide has no 'run --run-root' flag" in done.stdout, (
+        done.stdout + done.stderr
+    )
+    assert "rc=1" in done.stdout

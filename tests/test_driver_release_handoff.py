@@ -29,9 +29,11 @@ def _prepare(fixture: DriverPublication) -> Path:
     run.mkdir()
     (run / "run.json").write_text('{"state":"running"}\n')
     # Issue #431: only tracked modifications are handed off, so the partial work is one.
+    assert git(fixture.root, "checkout", "-qb", "feature/handoff")[0] == 0
     (fixture.root / "tracked.txt").write_text("base\n")
     assert git(fixture.root, "add", "tracked.txt")[0] == 0
     assert git(fixture.root, "commit", "-qm", "track tracked.txt")[0] == 0
+    assert git(fixture.root, "push", "-qu", "origin", "feature/handoff")[0] == 0
     (fixture.root / "tracked.txt").write_text("partial work\n")
     return run
 
@@ -50,7 +52,7 @@ def test_release_refreshes_the_proved_claim_before_checkpoint(
     result = fixture.tick("--release")
 
     assert result.returncode == 0, result.stderr
-    assert git(fixture.root, "show", f"origin/{fixture.branch}:tracked.txt")[1] == (
+    assert git(fixture.root, "show", "origin/feature/handoff:tracked.txt")[1] == (
         "partial work"
     )
     assert str(NUMBER) not in ReservationStore(fixture.root).read()[0]["phases"]

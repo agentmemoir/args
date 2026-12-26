@@ -46,7 +46,7 @@ ISSUE_FAULTS = (
     {
         "name": "issue-task-containment-disabled",
         "file": "src/argus/issues/task.py",
-        "find": "    if not path.is_relative_to(repo.resolve()) or path == repo.resolve():",
+        "find": "    if path in checkouts or not any(path.is_relative_to(one) for one in checkouts):",
         "replace": "    if False:  # FAULT: permit snapshots outside the checkout",
         "breaks": "remote issue text can be saved outside its checkout",
         "check": "issues",

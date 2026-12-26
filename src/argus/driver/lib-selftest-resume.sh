@@ -299,13 +299,16 @@ selftest_case_group_resume() {
   printf '{"version": 1, "phase": "100020", "state": "awaiting_review", "branch": "%s", "private_branch": "master", "integration_branch": "master"}\n' \
     "$group_branch" >"$WF/phase-100020/publication.json"
 
-  # The group's one branch, cut the way the group's first tick cuts it, so the
-  # resume starts where a member of a half-run group really starts.
-  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+  # The group's one branch, cut the way the group's first tick cuts it: in the
+  # run's worktree, which its session removes. So the resume starts where a
+  # member of a half-run group really starts.
+  phase_worktree_open 100030 || rc=$?
+  "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$PHASE_WORKTREE" \
     --mode branch --phase 100030 --phases phase-100030-cache-read \
     --phases-directory "$(phases_dir)" --group 100020 --group 100030 \
     >"$RUN_DIR/group-cut.json" 2>&1 || rc=$?
-  head="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  head="$(git -C "$PHASE_WORKTREE" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  phase_worktree_close 100030
   if [ "$rc" -eq 0 ] && [ "$head" = "$group_branch" ]; then
     echo "ok: the group-resume case cut the group's one branch first"
   else
@@ -338,11 +341,12 @@ selftest_case_group_resume() {
   grep -q 'launched phase 100030' "$LOG" \
     && echo "ok: the group's second member resumed and launched" \
     || { echo "FAIL: the resumed group member did not launch"; fail=1; }
-  head="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-  if [ "$head" = "$group_branch" ]; then
+  head="$(selection_value branch <"$RUN_DIR/phase-branch.json" 2>/dev/null || true)"
+  if [ "$head" = "$group_branch" ] \
+      && [ "$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)" != "$group_branch" ]; then
     echo "ok: a resumed group member stays on the group's one branch"
   else
-    echo "FAIL: the resumed group member left the group's branch (HEAD=$head)"; fail=1
+    echo "FAIL: the resumed group member left the group's branch (branch=$head)"; fail=1
   fi
   if git -C "$REPO" rev-parse --verify --quiet "refs/heads/$member_branch" >/dev/null 2>&1 \
       || git -C "$REPO" rev-parse --verify --quiet "refs/remotes/origin/$member_branch" >/dev/null 2>&1; then

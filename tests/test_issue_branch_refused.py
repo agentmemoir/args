@@ -71,6 +71,8 @@ reservation_id=r1; reservation_generation=4
 log() { printf 'log=%s\\n' "$*" >>"$RUN_DIR/events"; }
 gitsync_land_leftovers() { :; }
 tidy_published_checkout() { :; }
+phase_worktree_open() { PHASE_WORKTREE="$REPO"; }
+phase_worktree_path() { printf '%s' "$REPO"; }
 phases_dir() { :; }
 group_active() { return 1; }
 branch_state_line() { printf 'branch line'; }

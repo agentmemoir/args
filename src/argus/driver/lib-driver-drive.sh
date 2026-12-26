@@ -316,6 +316,9 @@ _drive_cut_branch() {
     # A tidy that cannot preserve its work is the narrow lost-work stop. A
     # preserved, degraded, or clean tidy returns 0 and the launch continues.
     tidy_published_checkout "$number" || { _DRIVE_RC=1; return 0; }
+    # The branch is cut in the run's own worktree, so the main checkout keeps
+    # its branch and its files.
+    phase_worktree_open "$number" || { _DRIVE_RC=1; return 0; }
     # The exit code is captured by running the command and reading $? straight
     # after. Putting it behind `if ! cmd; then rc=$?` cannot work: the `!`
     # resets $? to 0 before the body runs, so the guard below saw success even
@@ -330,7 +333,7 @@ _drive_cut_branch() {
     # publishes is what the helper cuts and what the collision scan checks. The
     # name is derived from the group's lowest member, so every tick of the group
     # asks for the same branch whichever member it is launching.
-    run_file_write "$RUN_DIR/phase-branch.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    run_file_write "$RUN_DIR/phase-branch.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$PHASE_WORKTREE" \
       --mode branch --phase "$number" --phases "$phases_name" \
       "${GITSYNC_KIND_ARGS[@]+"${GITSYNC_KIND_ARGS[@]}"}" \
       --phases-directory "$(phases_dir)" \
@@ -414,7 +417,7 @@ _drive_cut_branch() {
     # resolve: the helper leaves it in place and names the paths, and the phase
     # agent finishes it. Refusing to launch would put the human back on the
     # critical path for a conflict the agent is there to fix.
-    run_file_write "$RUN_DIR/phase-resync.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" --mode resync
+    run_file_write "$RUN_DIR/phase-resync.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$PHASE_WORKTREE" --mode resync
     local resync_rc=$?
     log "${work_kind:-phase} $number: $(resync_state_line "$RUN_DIR/phase-resync.json")"
     if [ "$resync_rc" -ne 0 ]; then

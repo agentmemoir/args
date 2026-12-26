@@ -22,7 +22,7 @@ From the repository root:
 make example-check
 ```
 
-That runs the readiness report, which prints every configured value with the flag-or-file source it came from. The exit status is the verdict. It needs no Glide installed: `check-bin/glide` stands in for the `glide` command the configuration names, because the report only asks whether the command resolves. A real project points `commands.glide` at its own Glide command instead.
+That runs the readiness report, which prints every configured value with the flag-or-file source it came from. The exit status is the verdict. It needs no Glide installed: `check-bin/glide` stands in for the `glide` command the configuration names, because the report only asks whether the command resolves and takes `run --run-root`. A real project points `commands.glide` at its own Glide command instead.
 
 The configuration writes its run state under `examples/runs/`, which git ignores. To render the example pipeline with a real Glide, without running an agent:
 

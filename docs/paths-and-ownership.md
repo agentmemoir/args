@@ -35,9 +35,9 @@ Every path that writes reads the board fence before its first write, and a fence
 | `--stop` | `$HALT`, then `stopped-claim` | yes, before `stopped-claim` only | Not fenced: `$HALT` is always written, because it is local to this machine. Only `stopped-claim` is fenced: a bad, empty, unreadable, or mismatched fence writes no `stopped-claim` |
 | `gitsync --mode tidy --phase N` | the checkout move | yes, before either checkout moves | Fenced when a phase is named |
 | `gitsync --mode tidy` (pre-sync) | the checkout move | no | Exempt: it runs before a phase is selected, so there is no phase to name. It preserves a dirty tree in a scoped commit on the phase branch before the switch, so it never moves a checkout that would lose work |
-| `gitsync --mode clean --phase N` | the run-state commit and push | yes, before the commit | Lands unless another machine holds a live claim on the phase's group, or the board cannot answer. A record that is rejected, completed, accepted, released, or expired lands too, as does a claim whose window has passed or this machine's own live claim. A refusal writes no commit and pushes nothing |
+| `gitsync --mode clean --phase N` | the run-state commit and push | yes, before the commit | Lands unless another machine holds a live claim on the phase's group, or the board cannot answer. A record that is rejected, completed, accepted, released, or expired lands too, as does a claim whose window has passed or this machine's own live claim. A refusal writes no commit and pushes nothing. Where the run state is kept in the main checkout, it also commits only on the phase's own branch |
 | `gitsync --mode clean` (whole sweep) | each planned phase's run-state commit | yes, per planned phase | The same rule per planned phase. A refused phase is skipped and named, and the sweep continues |
-| `gitsync --mode checkpoint --phase N` | the commit and push of tracked modifications only; untracked files and unstaged deletions are held and named in `left_untracked` | yes, before the stage | Fenced when a phase is named; `release`, its only production caller, always names one |
+| `gitsync --mode checkpoint --phase N` | the commit and push of tracked modifications only; untracked files and unstaged deletions are held and named in `left_untracked` | yes, before the stage | Fenced when a phase is named; `release` always names one. A named run is checkpointed only on its own branch |
 | `gitsync --mode branch` | the branch cut | yes, before either checkout is touched | Fenced. A refusal creates no branch and leaves both refs where they were |
 
 `--mode published`, `--release`, `abandon`, and `record_claim` were already fenced; `--stop` (its `stopped-claim` record only), `--mode tidy` with a phase, `--mode clean` (one phase and the whole sweep), `--mode checkpoint` with a phase, and `--mode branch` are fenced as of the same change. `gitsync --mode ready` is the one path that writes nothing, so there is nothing for a fence to protect.
@@ -82,7 +82,7 @@ The pipeline's `run_dir` names each issue run directory, for example `runs/issue
 
 ## The Glide Contract
 
-The configured `glide` command runs the pipeline as `glide run --pipeline <file> --input <name>=<value>`. A missing command stops the tick before a claim. Argus names no Glide source tree, sets no `PYTHONPATH`, and keeps no fallback copy. The pipeline's stages and hooks are project content, so Argus needs no project `scripts/` folder.
+The configured `glide` command runs the pipeline as `glide run --pipeline <file> --repo <worktree> --run-root <main checkout> --input <name>=<value>`; a run without a worktree gets neither `--repo` nor `--run-root` ([The run's worktree](running.md#the-runs-worktree)). A missing command, or one whose `run` has no `--run-root`, stops the tick before a claim. Argus names no Glide source tree, sets no `PYTHONPATH`, and keeps no fallback copy. The pipeline's stages and hooks are project content, so Argus needs no project `scripts/` folder.
 
 Argus does not search for project folders. The config file names every project path, so a missing path stops the tick with that path in the error.
 

@@ -35,6 +35,7 @@ from argus.gitsync.issue_tidy import mode_issue_tidy
 from argus.gitsync.mode_open_pr import mode_open_pr
 from argus.gitsync.publish_issue import publish_issue
 from argus.gitsync.sync import sync_all
+from argus.worktree_record import home_checkout
 
 
 def mode_issue_branch(
@@ -49,7 +50,8 @@ def mode_issue_branch(
     reservation = load_issue_reservation(root, number)
     store = ReservationStore(root, issues=True)
     store.assert_owner(reservation)
-    synced = sync_all(root, "push")
+    # A fresh phase worktree is detached, so the sync is the main checkout's.
+    synced = sync_all(home_checkout(root), "push")
     if not synced["ok"]:
         return dict(synced, mode="branch", kind="issue", issue=number, branch=branch)
     store.assert_owner(reservation)
@@ -94,20 +96,14 @@ def _push_issue_branch(root: Path, branch: str) -> dict[str, Any]:
     return {"repo": str(root), "ok": True, "action": "pushed"}
 
 
-def mode_issue_checkpoint(
-    root: str | Path, number: int | str | None = None
-) -> dict[str, Any]:
+def mode_issue_checkpoint(root: str | Path) -> dict[str, Any]:
     """Commit and push the run's edits on its own issue branch.
 
     A stop path calls this before it exits, so the next branch cut finds a
-    clean checkout. A checkout on another issue's branch, or a claim this
-    machine does not hold, is left alone. A failed commit or push is a named
-    state, never a warning.
+    clean checkout. A claim this machine does not hold is left alone. A failed
+    commit or push is a named state, never a warning.
     """
     root = Path(root).resolve()
-    branch = current_branch(root)
-    if number is not None and not branch.startswith(f"issue/{issue_number(number)}-"):
-        return {"repo": str(root), "ok": True, "action": "not-the-run-branch"}
     try:
         owned = _owned_issue_branch(root)
     except ReservationFenced as exc:
@@ -223,7 +219,7 @@ def _issue_mode(args: Namespace) -> dict[str, Any] | None:
     if args.mode == "tidy":
         return mode_issue_tidy(args.root)
     if args.mode == "checkpoint":
-        return mode_issue_checkpoint(args.root, args.phase)
+        return mode_issue_checkpoint(args.root)
     if args.mode == "open-pr":
         # The issue branch comes from the claim, so these flags would be ignored.
         ignored = [

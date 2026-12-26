@@ -13,6 +13,7 @@ from argus.gitsync.git import ConfigError, git, is_git_repo
 from argus.issues.claims import carry_forward, snapshot
 from argus.issues.task import task_directory
 from argus.issues.transport import IssuesUnavailable
+from argus.worktree_record import checkout_relative, home_checkout
 
 
 def issue_number(value: object) -> int:
@@ -36,7 +37,9 @@ def issue_branch(number: int | str, task_file: str | Path | None) -> str:
 def private_layout(root: str | Path) -> tuple[Path, Path]:
     root = Path(root).resolve()
     private = conventions.board_repo(root)
-    if private is None or private == root or not is_git_repo(private):
+    # In a phase worktree the private checkout lies in the main checkout.
+    home = home_checkout(root)
+    if private is None or private in (root, home) or not is_git_repo(private):
         raise ConfigError("issue publication needs a separate private checkout")
     try:
         tasks = task_directory(root)
@@ -52,10 +55,9 @@ def private_layout(root: str | Path) -> tuple[Path, Path]:
             "issue run directory must be inside the private checkout to publish"
         )
     # A nested checkout must not also be tracked by the public repository.
-    if private.is_relative_to(root):
-        rc, tracked, _err = git(
-            root, "ls-files", "--", private.relative_to(root).as_posix()
-        )
+    if private.is_relative_to(root) or private.is_relative_to(home):
+        nested = checkout_relative(private, root)
+        rc, tracked, _err = git(root, "ls-files", "--", nested.as_posix())
         if rc != 0 or tracked:
             raise ConfigError("public checkout tracks private issue data")
     return private, tasks

@@ -148,11 +148,14 @@ issue_stop_save() {   # <issue>
   local out="$RUN_DIR/stop-save-$1.json" fields
   STOP_SAVE_STATE="" STOP_SAVE_REASON=""
   [ "${work_kind:-phase}" = issue ] || return 0
-  case "$(lockfree ${CMD_GIT:-git} -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)" in
+  # The run's edits are in its worktree, when it has one.
+  local checkout
+  checkout="$(phase_worktree_path "$1")"
+  case "$(lockfree ${CMD_GIT:-git} -C "$checkout" rev-parse --abbrev-ref HEAD 2>/dev/null)" in
     "issue/$1-"*) ;;
     *) return 0 ;;
   esac
-  run_file_write "$out" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+  run_file_write "$out" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$checkout" \
     --kind issue --mode checkpoint --phase "$1" && return 0
   fields="$(launchfault_branch_fields "$out")"
   STOP_SAVE_STATE="${fields%%$'\t'*}"

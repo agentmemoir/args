@@ -17,6 +17,7 @@ from argus.board.reservations import (
 )
 from argus.issues.task import write
 from argus.issues.transport import IssuesUnavailable
+from argus.worktree_record import checkout_relative
 
 
 def token(number: int, record: dict[str, Any]) -> dict[str, Any]:
@@ -115,9 +116,9 @@ def snapshot(repo: Path, number: int, record: dict[str, Any]) -> Path | None:
         ):
             return None
         path: Path = (repo / manifest["path"]).resolve()
+        checkout_relative(path, repo)  # ValueError: outside the checkout
         if (
-            not path.is_relative_to(repo)
-            or not path.is_file()
+            not path.is_file()
             or hashlib.sha256(path.read_bytes()).hexdigest() != manifest["sha256"]
         ):
             return None
