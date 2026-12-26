@@ -15,66 +15,55 @@
 # A tick, --resume, abandon and --clear-halt change run state only while they hold
 # it, so they exclude each other; --stop and --release wait for it briefly and then
 # go on. The kernel releases it when its last descriptor closes, so a killed tick
-# leaves no stale lock. A take that wins the flock also checks that the descriptor
-# still holds the file at the lock's name, and takes the lock again when a replace
-# running alongside the open has moved the name onto a new file, so two takes
-# that start together hold no more than one. git, hermes and tmux run without it
-# (lockfree), so what they leave behind holds nothing. A command substitution or
-# pipeline of a killed tick still keeps the lock until its git call ends. Any
-# other command the tick was waiting for keeps it until that command ends.
+# leaves no stale lock. The lock file is never replaced or removed. A symbolic
+# link at its name is not opened: no one takes the lock until it is removed. A
+# take that wins the flock also checks that the descriptor still holds the file at
+# the lock's name. git, hermes and tmux run without it (lockfree), so what they
+# leave behind holds nothing. A command substitution or pipeline of a killed tick
+# still keeps the lock until its git call ends. Any other command the tick was
+# waiting for keeps it until that command ends.
 
 # Give the driver lock back.
 driver_lock_drop() {
   exec 9>&- || true
 }
 
-# True when the descriptor holds the file that its name names now: device and
-# inode, not text, so a fresh file at the name is seen even when it is empty. The
-# lock is on the file, and a replace that runs alongside the open can leave the
-# name on a new file while the descriptor still holds the old one; a lock won on
-# a file the name has left keeps no one out, so the caller takes the lock again.
-driver_lock_fd_holds_the_name() {   # <descriptor> <file>
-  "${PYTHON:-python3}" -I -c 'import os, sys
-held = os.fstat(int(sys.argv[1]))
-named = os.lstat(sys.argv[2])
-raise SystemExit(0 if (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino) else 1)' \
-    "$1" "$2" 2>/dev/null
+# True, after the error line, when the driver lock's name is a symbolic link.
+driver_lock_is_link() {
+  [ -L "$LOCK" ] || return 1
+  say "$(driver_lock_link_line "driver.lock in the run-state folder")"
+  return 0
 }
 
-# Take the driver lock, or report that another instance holds it.
+# Take the driver lock, or report that another instance holds it. A link at the
+# lock's name ends the command here.
 driver_lock_take() {
   mkdir -p "$RUN_DIR"
-  local try=0
-  while :; do
-    # Opened to append: the lock is on the file, and its text is never changed.
-    run_file_replace_link "$LOCK"
-    exec 9>>"$LOCK"
-    driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
-    if driver_lock_fd_holds_the_name 9 "$LOCK"; then return 0; fi
-    # The name moved to a new file while this one was opened, so the lock won
-    # above is not on the file the name points at. Give it back and take the
-    # lock on the file there now.
-    exec 9>&- || true
-    try=$((try + 1))
-    [ "$try" -lt 10 ] || { log "another driver instance holds the lock; skip"; return 1; }
-  done
+  ! driver_lock_is_link || exit 1
+  # Opened to append: the lock is on the file, and its text is never changed.
+  exec 9>>"$LOCK"
+  driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
+  driver_lock_fd_holds_the_name 9 "$LOCK" && return 0
+  exec 9>&- || true
+  log "the driver lock file changed while it was locked; skip"
+  return 1
 }
 
 # Take the driver lock, waiting briefly for a tick that is finishing. Fails when the
-# lock is not won in that time. A stop and a release then go on without it: a stop
-# must still write its halt marker, and a release must still return the group.
+# lock is not won in that time, or at once when its name is a link. A stop and a
+# release then go on without it: a stop must still write its halt marker, and a
+# release must still return the group.
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"
   local tries="${1:-10}" i=0
   while [ "$i" -lt "$tries" ]; do
-    run_file_replace_link "$LOCK"
+    ! driver_lock_is_link || break
     exec 9>>"$LOCK"
     if driver_flock 9 && driver_lock_fd_holds_the_name 9 "$LOCK"; then
       return 0
     fi
-    # The lock was held, or the name moved to a new file while this one was
-    # opened. Either way the descriptor is given back before the next try, so
-    # the wait never ends holding a lock on a file the name has left.
+    # The lock was held, or the name left the file that was locked. Either way
+    # the descriptor is given back before the next try.
     exec 9>&- || true
     i=$((i + 1)); sleep 0.1
   done

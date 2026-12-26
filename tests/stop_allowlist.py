@@ -43,7 +43,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|[ "$try" -lt 10 ] || { log "another driver instance holds the lock; skip"; return 1; }#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_is_link|[ -L "$LOCK" ] || return 1#1
+    driver/lib-driver-drive.sh	exit_nonzero	fn:driver_lock_take|! driver_lock_is_link || exit 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
     driver/lib-driver-drive.sh	halt_marker	fn:driver_orphan_check|[ -f "$HALT" ] || run_file_write "$HALT" printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)"#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_orphan_check|return 1#1
@@ -74,6 +76,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-fence.sh	return_nonzero	fn:board_assert_owner|[[ $phase =~ ^[0-9]+$ ]] || return 1#1
     driver/lib-driver-fence.sh	return_nonzero	fn:board_assert_owner|fail) return 1 ;;#1
     driver/lib-driver-group.sh	return_nonzero	fn:group_take_declared|return 1#1
+    driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|! driver_lock_is_link || return 1#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|driver_lock_wait || { printf 'argus: another driver instance holds the lock; try again\n' >&2; return 1; }#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:halt_record_read|)" || return 1#1
     driver/lib-driver-halt-record.sh	resume_refuse	fn:resume_refuse|resume_refuse() { # <phase> <reason>#1
@@ -248,6 +251,7 @@ STOP_ALLOWLIST = r"""
     gitsync/paths.py	raise_config	fn:group_branch|raise ConfigError(#1
     gitsync/pr_signal_reply.py	ok_false	fn:_refused|return {"ok": False, "state": "REFUSED", "reasons": [reason], "events": []}#1
     gitsync/pr_signals.py	ok_false	fn:watch_pull_request|return {"ok": False, "state": "UNAVAILABLE", "reasons": [why], "events": []}#1
+    gitsync/pr_signals.py	ok_false	fn:watch_pull_request|return {"ok": False, "state": "UNAVAILABLE", "reasons": [reason], "events": []}#1
     gitsync/pr_signals.py	ok_false	fn:mode_signals|return {"ok": False, "state": "UNAVAILABLE", "reasons": [reason], "events": []}#1
     gitsync/publish.py	blocked_call	fn:_commit_phase_receipt|return blocked(#1
     gitsync/publish_issue.py	raise_config	fn:publish_issue|raise ConfigError("public checkout is not on the current issue branch")#1
@@ -315,8 +319,10 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|[ -n "$common" ] || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|lock="$(driver_checkout_lock)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|[ ! -L "$lock" ] || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|exec 8<>"$lock" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_flock 8 || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_lock_fd_holds_the_name 8 "$lock" || return 1#1
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#4
     driver/phase-driver.sh	exit_nonzero	fn:<top>|driver_checkout_take || { driver_checkout_refusal >&2; exit 1; }#1
     driver/lib-driver-control.sh	return_nonzero	fn:release|return 1#6

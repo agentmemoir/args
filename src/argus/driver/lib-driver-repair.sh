@@ -133,7 +133,9 @@ repair_worktree_add() {
             && lockfree "$CMD_GIT" -C "$REPO" check-ignore -q "$top"; then
           # Not --git-path: git resolves a link there, and it would pass for a file.
           exclude="$(lockfree "$CMD_GIT" -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
-          if [ -L "$exclude" ]; then
+          if [ -L "${exclude%/*}" ]; then
+            why="info is a symbolic link, which Argus does not write through"
+          elif [ -L "$exclude" ]; then
             why="info/exclude is a symbolic link, which Argus does not write through"
           else
             printf '/%s\n' "$top" >>"$exclude"

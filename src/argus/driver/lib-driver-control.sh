@@ -21,7 +21,7 @@ stop() {
   # reservation, so it is written on every path: no claim, a bad claim, and a
   # board that cannot answer must all still stop the line. Only the
   # `stopped-claim` hold names a reservation, so only it waits on the board.
-  driver_lock_wait || log "stop: the driver lock is held by a running tick; stopping anyway"
+  driver_lock_wait || log "stop: the driver lock was not taken; stopping anyway"
   run_file_write "$HALT" printf 'stopped by operator at %s\n' "$(ts)"
   local stopped_phase=""
   if ! claim_read_fields "$CLAIM" || [ -z "$CLAIM_NUMBER" ] \
@@ -78,7 +78,7 @@ release() {
   mkdir -p "$RUN_DIR"
   # Best-effort serialize with a tick's own claim and hold reads. A release must
   # still return the group when the lock is busy.
-  driver_lock_wait || log "release: the driver lock is held by a running tick; releasing without it"
+  driver_lock_wait || log "release: the driver lock was not taken; releasing without it"
   local number="" claim_number="" reservation_id="" generation="" rc=0
   number="$(cat "$CURRENT" 2>/dev/null || true)"
   # The claim is parsed by hand (claim_read_fields) because a raw IFS read

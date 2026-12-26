@@ -12,6 +12,7 @@ change".
 from pathlib import Path
 from typing import Any
 
+from argus.atomic_file import LockRefused
 from argus.conventions import phase_run_dir
 from argus.gitsync.pr_signal_diff import diff_snapshots
 from argus.gitsync.pr_signal_fetch import Fetch, Snapshot, fetch_snapshot
@@ -54,12 +55,16 @@ def watch_pull_request(
             "number": ref["number"],
         },
     }
-    with snapshot_lock(run_dir):
-        events = diff_snapshots(read_snapshot(run_dir), snapshot)
-        for event in events:
-            event["at"] = snapshot_at["checked_at"]
-        write_snapshot(run_dir, snapshot_at)
-        append_log(run_dir, EVENTS_FILE, events)
+    try:
+        with snapshot_lock(run_dir):
+            events = diff_snapshots(read_snapshot(run_dir), snapshot)
+            for event in events:
+                event["at"] = snapshot_at["checked_at"]
+            write_snapshot(run_dir, snapshot_at)
+            append_log(run_dir, EVENTS_FILE, events)
+    except LockRefused as exc:
+        reason = str(exc)
+        return {"ok": False, "state": "UNAVAILABLE", "reasons": [reason], "events": []}
     return {"ok": True, "state": "WATCHED", "reasons": [], "events": events}
 
 

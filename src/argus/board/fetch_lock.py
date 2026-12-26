@@ -8,7 +8,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from argus.atomic_file import open_append
+from argus.atomic_file import LockRefused, holds_name, open_lock
 from argus.board.core import FETCH_TIMEOUT_S, CoordinationUnavailable
 from argus.board.git import _git
 
@@ -38,9 +38,12 @@ def fetch_serialized(private: str | Path, *, wait: bool = True) -> Generator[Non
     """
     lock_path = _fetch_lock_file(private)
     deadline = time.monotonic() + (FETCH_TIMEOUT_S if wait else 0.0)
-    # The lock is opened only as a regular file: a link at the name is replaced
-    # first, so the file it points to is never opened or created.
-    with open_append(lock_path) as handle:
+    shown = f"{FETCH_LOCK_NAME} in the board's git directory"
+    try:
+        opened = open_lock(lock_path, shown)
+    except LockRefused as exc:
+        raise CoordinationUnavailable(str(exc)) from None
+    with opened as handle:
         while True:
             try:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -52,6 +55,10 @@ def fetch_serialized(private: str | Path, *, wait: bool = True) -> Generator[Non
                     ) from None
                 time.sleep(FETCH_LOCK_POLL_S)
         try:
+            if not holds_name(handle, lock_path):
+                raise CoordinationUnavailable(
+                    f"lock file {shown} changed while it was locked; no fetch was made"
+                )
             yield
         finally:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)

@@ -29,9 +29,9 @@ INLINE_WRITER = re.compile(
 HARMLESS = re.compile(r"[0-9&]?>>?\s*/dev/null|[0-9]?>&[0-9-]")
 
 SHELL_ALLOWED = {
-    # Both git directory locks open only after a link at the name is replaced by a
-    # regular file.
-    'lib-driver-checkout.sh|if ( exec 8<>"$lock" && driver_flock 8 ); then',
+    # A lock is opened only when its name is not a link, and checked after the lock.
+    'lib-driver-checkout.sh|if ( exec 8<>"$lock" && driver_flock 8 '
+    '&& driver_lock_fd_holds_the_name 8 "$lock" ); then',
     'lib-driver-checkout.sh|exec 8<>"$lock" || return 1',
     # The worktree's own link to its run-folder top: it is made only in a worktree
     # just added, and the round refuses when Git does not ignore the link.
@@ -47,15 +47,13 @@ SHELL_ALLOWED = {
     # The command tmux runs replaces a link itself.
     'phase-tmux.sh|[ -z "$logfile" ] || "$TMUX_BIN" pipe-pane -t "$wid" -o '
     '"{ [ ! -L $logfile ] || rm -f $logfile; } && cat >> $logfile" 2>/dev/null || true',
-    # Files in the checkout's git directory, not in a run folder.
-    'lib-driver-checkout.sh|printf \'%s\\n\' "$(basename "${ARGUS_CONFIG_FILE:-config}")" '
-    '>"$lock"',
+    # A file in the checkout's git directory, not in a run folder.
     'lib-driver-repair.sh|printf \'/%s\\n\' "$top" >>"$exclude"',
 }
 
 # The number of direct writers in each Python file that may have one.
 PYTHON_ALLOWED = {
-    "atomic_file.py": 3,  # the shared helpers
+    "atomic_file.py": 4,  # the shared helpers
     "board/remedy.py": 2,  # its self-test's own temporary folder
     "estimate.py": 1,  # the user's factor file, also through a link
     "exec_tempdir.py": 1,  # a temporary folder it has just made

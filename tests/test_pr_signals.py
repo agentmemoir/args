@@ -2,16 +2,24 @@
 # SPDX-License-Identifier: Apache-2.0
 """Pull request signals: the snapshot read, the diff, and the watch that records changes."""
 
+import fcntl
 import json
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 import pytest
 
+from argus.atomic_file import LockRefused
 from argus.gitsync import pr_signal_fetch
 from argus.gitsync.pr_signal_diff import diff_snapshots
-from argus.gitsync.pr_signal_store import EVENTS_FILE, SNAPSHOT_FILE, read_snapshot
+from argus.gitsync.pr_signal_store import (
+    EVENTS_FILE,
+    LOCK_FILE,
+    SNAPSHOT_FILE,
+    read_snapshot,
+    snapshot_lock,
+)
 from argus.gitsync.pr_signal_trust import Visibility
 from argus.gitsync.pr_signals import watch_pull_request
 
@@ -176,6 +184,65 @@ def test_watch_keeps_the_last_snapshot_when_the_read_fails(tmp_path: Path) -> No
     assert out["state"] == "UNAVAILABLE"
     assert read_snapshot(tmp_path) == previous
     assert not (tmp_path / EVENTS_FILE).exists()
+
+
+@pytest.mark.parametrize("dangling", [False, True])
+def test_watch_refuses_a_linked_lock_name_and_makes_nothing_at_its_target(
+    tmp_path: Path, dangling: bool
+) -> None:
+    run, outside = tmp_path / "phase-000007", tmp_path / "outside.txt"
+    run.mkdir()
+    if not dangling:
+        outside.write_text("ORIGINAL\n")
+    (run / LOCK_FILE).symlink_to(outside)
+
+    def reading(*_args: object) -> Any:
+        return _snapshot([_alert(1)], []), ""
+
+    out = watch_pull_request(run, REF, fetch=reading)
+    assert out["state"] == "UNAVAILABLE"
+    assert out["reasons"] == [
+        "lock file phase-000007/pr-signals.lock is a symbolic link; "
+        "remove it and run again"
+    ]
+    assert (run / LOCK_FILE).is_symlink()
+    assert read_snapshot(run) is None and not (run / EVENTS_FILE).exists()
+    if dangling:
+        assert not outside.exists()
+    else:
+        assert outside.read_text() == "ORIGINAL\n"
+
+
+def test_a_live_signal_lock_is_not_replaced_when_its_name_becomes_a_link(
+    tmp_path: Path,
+) -> None:
+    lock = tmp_path / LOCK_FILE
+    with snapshot_lock(tmp_path):
+        lock.replace(tmp_path / "moved.lock")
+        lock.symlink_to(tmp_path / "outside.txt")
+        with pytest.raises(LockRefused), snapshot_lock(tmp_path):
+            pass
+    assert lock.is_symlink()
+    assert not (tmp_path / "outside.txt").exists()
+
+
+def test_a_signal_lock_won_on_a_file_the_name_has_left_records_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_flock = fcntl.flock
+
+    def lock_and_lose_the_name(handle: TextIO, operation: int) -> None:
+        real_flock(handle, operation)
+        if operation == fcntl.LOCK_EX:
+            (tmp_path / LOCK_FILE).unlink()
+
+    def reading(*_args: object) -> Any:
+        return _snapshot([_alert(1)], []), ""
+
+    monkeypatch.setattr(fcntl, "flock", lock_and_lose_the_name)
+    out = watch_pull_request(tmp_path, REF, fetch=reading)
+    assert out["state"] == "UNAVAILABLE"
+    assert read_snapshot(tmp_path) is None
 
 
 def test_watch_records_each_change_once(tmp_path: Path) -> None:
