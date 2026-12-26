@@ -282,7 +282,8 @@ def test_a_glide_without_run_root_is_refused_before_any_claim(
 ) -> None:
     _root, config = project(tmp_path, exec_dir, glide="echo '--repo DIR'\n")
     tick = argus(config)
-    output = tick.stdout + tick.stderr
-    assert "--run-root" in output, output
+    log = config.parent / "root/data/runs/driver-state/driver.log"
+    output = tick.stdout + tick.stderr + log.read_text(encoding="utf-8")
+    assert "has no 'run --run-root' flag" in output, output
     claims = git(tmp_path / "priv.git", "for-each-ref", "--format=%(refname:short)")
     assert "claims" not in claims.split(), output
