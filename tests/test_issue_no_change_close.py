@@ -8,7 +8,7 @@ and recover-own-claim is false.
 """
 
 from argus import conventions
-from argus.gitsync.git import current_branch
+from argus.gitsync.git import current_branch, git
 from argus.gitsync.issue_modes import mode_issue_branch
 from argus.issues.no_change import CLOSED_FILE
 from issues_fixture import argv, comment_row, fixture_update
@@ -287,6 +287,18 @@ def test_a_lapsed_claim_that_cannot_close_raises_one_notice(case: Case) -> None:
     assert len(case.closes()) == 3
     assert len(case.notes()) == 1
     assert "could not close it after 3 attempts" in case.notes()[0]
+
+
+def test_a_lapsed_claim_with_an_edit_in_its_worktree_closes_nothing(case: Case) -> None:
+    tree = case.root / ".argus-worktrees" / f"issue-{KEY}"
+    exclude = case.root / ".git/info/exclude"
+    exclude.write_text(exclude.read_text("utf-8") + "/.argus-worktrees/\n", "utf-8")
+    assert git(case.root, "checkout", "-q", "main")[0] == 0
+    assert git(case.root, "worktree", "add", "-q", str(tree), BRANCH)[0] == 0
+    (tree / "scratch.txt").write_text("left over\n", encoding="utf-8")
+    assert case.store.expire_stale(now=FAR)
+    case.tick()
+    assert case.closes() == []
 
 
 def test_a_lapsed_claim_with_no_reason_keeps_its_notice_and_closes_nothing(

@@ -6,11 +6,18 @@ import unicodedata
 from pathlib import Path
 
 from argus.board.files import reservation_file
-from argus.gitsync.git import ConfigError, default_remote, git
+from argus.gitsync.git import (
+    ConfigError,
+    current_branch,
+    default_remote,
+    git,
+    git_toplevel,
+)
 from argus.gitsync.issue_paths import issue_branch
 from argus.issues.client import IssueClient
 from argus.issues.evidence import Evidence
 from argus.issues.pulls import history
+from argus.phase_worktree import worktree_path
 from argus.phases.runstate import state_in
 from argus.redact import redact_secrets
 
@@ -60,6 +67,22 @@ def _default_remote(repo: Path) -> str | None:
         return None
 
 
+def _run_tree(home: Path, run_dir: Path, number: int, branch: str) -> Path | None:
+    """The checkout that can still hold the run's uncommitted work, or None.
+
+    The run's worktree while it stays: one that was removed was clean. Without it, the
+    main checkout counts when it keeps the run state, as in the layout with no worktree,
+    or stands on the run's branch.
+    """
+    worktree = worktree_path(home, number, "issue")
+    if (worktree / ".git").is_file():
+        return worktree
+    state_checkout = git_toplevel(run_dir)
+    if state_checkout in (None, home.resolve()) or current_branch(home) == branch:
+        return home
+    return None
+
+
 def checked_no_change_reason(
     repo: Path, run_dir: Path, number: int, task_name: str
 ) -> str:
@@ -84,7 +107,8 @@ def checked_no_change_reason(
     if base is None:
         return ""
     ahead = _git_text(repo, "rev-list", "--count", f"{base.strip()}..{branch}")
-    dirty = _git_text(repo, "status", "--porcelain")
+    tree = _run_tree(repo, run_dir, number, branch)
+    dirty = "" if tree is None else _git_text(tree, "status", "--porcelain")
     if ahead is None or ahead.strip() != "0":
         return ""
     if dirty is None or dirty.strip():
