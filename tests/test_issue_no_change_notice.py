@@ -96,6 +96,47 @@ def _hold(checkout: Path, run: Path, verdict: str, tmp_path: Path) -> list[str]:
     return notes.read_text(encoding="utf-8").splitlines() if notes.exists() else []
 
 
+def _worktree_run(checkout: Path, tmp_path: Path) -> tuple[Path, Path]:
+    """The main checkout on main, the run in its worktree, its state elsewhere."""
+    _git(checkout, "checkout", "-q", "main")
+    (checkout / ".git/info/exclude").write_text("/.argus-worktrees/\n", "utf-8")
+    tree = checkout / ".argus-worktrees" / "issue-000315"
+    _git(checkout, "worktree", "add", "-q", str(tree), BRANCH)
+    vault = tmp_path / "vault"
+    _git(tmp_path, "init", "-q", str(vault))
+    return _run_folder(vault, f"{REASON}\n"), tree
+
+
+def test_an_edit_in_the_runs_worktree_gives_the_old_notice(
+    checkout: Path, tmp_path: Path
+) -> None:
+    run, tree = _worktree_run(checkout, tmp_path)
+    (tree / "scratch.txt").write_text("left over\n", encoding="utf-8")
+    assert _hold(checkout, run, "none", tmp_path) == [OLD_TEXT]
+
+
+@pytest.mark.parametrize("kept", [True, False], ids=["worktree-kept", "removed"])
+def test_an_edit_in_the_main_checkout_does_not_block_a_worktree_run(
+    checkout: Path, tmp_path: Path, kept: bool
+) -> None:
+    run, tree = _worktree_run(checkout, tmp_path)
+    if not kept:
+        _git(checkout, "worktree", "remove", str(tree))
+    (checkout / "scratch.txt").write_text("not the run's\n", encoding="utf-8")
+    assert _hold(checkout, run, "none", tmp_path) == []
+    assert (tmp_path / "driver-run/closed-reason").read_text("utf-8") == REASON
+
+
+def test_an_edit_refuses_on_any_branch_of_a_checkout_that_keeps_the_run(
+    checkout: Path,
+) -> None:
+    _git(checkout, "checkout", "-q", "main")
+    (checkout / ".git/info/exclude").write_text("/run/\n", encoding="utf-8")
+    run = _run_folder(checkout, f"{REASON}\n")
+    (checkout / "scratch.txt").write_text("left over\n", encoding="utf-8")
+    assert checked_no_change_reason(checkout, run, 315, TASK) == ""
+
+
 def test_the_reason_is_returned_when_the_evidence_holds(
     checkout: Path, tmp_path: Path
 ) -> None:
