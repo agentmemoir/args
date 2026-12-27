@@ -14,6 +14,7 @@ These pages cover all of Argus. Start with the [project README](../README.md) fo
 | [program-files.md](program-files.md) | The map of the files inside the program folder. |
 | [checks.md](checks.md) | The checks, and what each one proves. |
 | [issues.md](issues.md) | The GitHub issue work source. |
+| [auditing-args-defensive.md](auditing-args-defensive.md) | The checklist for a read-only security audit, and what it cannot show. |
 
 ## Worked Example
 
