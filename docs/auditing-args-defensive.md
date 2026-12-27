@@ -141,6 +141,7 @@ find_at() {  # find_at <commit> <name>
     shell)       re='shell *= *True|os\.(system|popen)\(|(^|[^a-z_.-])eval +["$]|(^|[^a-z])(ba|da|z)?sh["\047]?,? +["\047]?-[a-z]*c[ "\047]' ;;
     launch)      re='%q|new-window|new-session|respawn-(pane|window)|pipe-pane|send-keys' ;;
     arithmetic)  re='\$\(\(|(^|[^$])\(\( |\[\[ .* -(eq|ne|[lg][te]) |\[\[? -v |printf -v [a-z_]+ .%d' ; in=('src/argus/*.sh' ':(exclude)*selftest*') ;;
+    unquoted)    re='^([^"]*"[^"]*")*[^"]*[[:space:]]\$[A-Za-z_{@*]|\$\([^")]*[[:space:]]\$[A-Za-z_{@*]'; in=('src/argus/driver/*.sh' ':(exclude)*selftest*') ;;
     load)        re='yaml\.[a-z_]+\(|pickle|marshal|literal_eval|(^|[^a-z_.])(exec|eval|compile|__import__)\(|import_module\(' ;;
     network)     re='urllib\.request|urlopen|http\.client|requests\.|socket\.(socket|create)|(^|[^a-z-])(curl|wget|nc) ' ;;
     github)      re='gh_binary\(\)|(^|[^a-z])_gh\(|(self|client)\.call\(' ;;
@@ -199,6 +200,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | GOV-07 | Setting | Secret scanning and push protection are on. | `gh api repos/:owner/:repo`: `security_and_analysis.secret_scanning` and `secret_scanning_push_protection` are `enabled` |
 | GOV-08 | Setting | A vulnerability can be reported in private, and `SECURITY.md` says how. | `gh api repos/:owner/:repo/private-vulnerability-reporting`: `enabled` is `true`; `SECURITY.md` |
 | GOV-09 | Setting | Every open code scanning, secret scanning and Dependabot alert has a recorded decision. | The three alert lists. Counts and content go into the private report only |
+| GOV-10 | Setting | A workflow run for the pull request of a new contributor waits for a person. | `gh api repos/:owner/:repo/actions/permissions/fork-pr-contributor-approval`: `approval_policy` is `first_time_contributors` or `all_external_contributors` |
 
 ### 5.3 SCN: Guards and Scanners
 
@@ -225,6 +227,8 @@ Each row is one check. The third column states what must hold; for a Review row 
 | SUP-08 | Test | That job closes and comments only the issue that this workflow opened. | `test_full_suites_report.py` |
 | SUP-09 | Review | Does every checkout drop its token before a later step runs? | `git grep -n -A6 'actions/checkout@' "$COMMIT" -- .github/workflows` |
 | SUP-10 | Guard | The built package holds the files of `src/argus/` and nothing else, and it runs in a clean environment. | R4 job `self-test static checks`: step `Check the installed package` succeeded |
+| SUP-11 | Setting | PyYAML, the one library of SUP-03, has a licence that a project under Apache-2.0 can use. | `gh api repos/:owner/:repo/dependency-graph/sbom --jq '.sbom.packages[] \| select(.name == "pyyaml") \| .licenseConcluded'` prints `MIT` |
+| SUP-12 | Guard | The addresses in the package data lead to this repository. | `git show "${COMMIT}:pyproject.toml" \| sed -n '/^\[project.urls\]/,/^$/p'` prints only addresses that start with `https://github.com/agentmemoir/args` |
 
 ### 5.5 TRU: Whose Text Counts
 
@@ -280,6 +284,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | EXE-17 | Review | Is every `-F` field of a `gh api` call a number or a fixed word, and does every text go with `-f`, which reads no file? | `git grep -nE '"-[fF]"' "$COMMIT" -- src/argus ':(exclude)*selftest*'` |
 | EXE-18 | Diff | Every new setting since `BASE` that names a command or a path has a check and a test for a wrong value. | `git diff "$BASE" "$COMMIT" -- src/argus/config config.sample.jsonc` |
 | EXE-19 | Guard | A value of the shell reaches inline Python as an argument or as input, never as text of the program. | `git grep -nE '(PYTHON\|python3).* -c +["$]\|[^<]<<-? *"?PY' "$COMMIT" -- 'src/argus/*.sh'` prints nothing |
+| EXE-20 | Review | On every line of search `unquoted`, is the value without quotes a number, a setting of the operator or the text of a message, so that the shell never splits outside text into several arguments? | Search `unquoted`; `src/argus/driver/` |
 
 ### 5.8 PTH: Paths, Links and Files
 
@@ -410,14 +415,14 @@ In each area the checks look at four things. `not checked` stands where no check
 |---|---|---|---|---|
 | Repository gate (INV, SCN, TST) | INV-01, INV-03 | `not checked`: the gate reads only files of the repository | INV-02, INV-05, INV-06, INV-07, TST-03, TST-06, TST-07, TST-08, TST-09 | INV-04, SCN-01, SCN-02, SCN-03, SCN-05, TST-01, TST-02, TST-04, TST-05, TST-10 |
 | Outside text (TRU, TXT) | TRU-01, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TRU-11, TRU-13 | TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06, TXT-07 | TRU-02, TRU-12, TXT-08 | SCN-03 |
-| Commands and arguments (EXE) | EXE-11, EXE-13, EXE-15 | EXE-03, EXE-04, EXE-06, EXE-07, EXE-08, EXE-17, EXE-19 | EXE-09, EXE-10, EXE-12, EXE-14, EXE-16, EXE-18 | EXE-01, EXE-02, EXE-05, SCN-03. No tool reads the Bash code (LIM-09) |
+| Commands and arguments (EXE) | EXE-11, EXE-13, EXE-15 | EXE-03, EXE-04, EXE-06, EXE-07, EXE-08, EXE-17, EXE-19, EXE-20 | EXE-09, EXE-10, EXE-12, EXE-14, EXE-16, EXE-18 | EXE-01, EXE-02, EXE-05, SCN-03. No tool reads the Bash code (LIM-09) |
 | Paths, links and files (PTH) | PTH-06, PTH-07 | PTH-02, PTH-03, PTH-04, PTH-10 | PTH-01, PTH-05, PTH-08, PTH-09, PTH-11 | SCN-03 |
 | Secrets and names in logs, comments and commits (PUB) | PUB-08, PUB-09 | PUB-01, PUB-04, PUB-06 | PUB-05, PUB-07, PUB-13, PUB-14 | SCN-02 |
 | Writes to GitHub (PUB, OWN) | PUB-03, PUB-12, OWN-01, OWN-14 | PUB-02 | PUB-10, PUB-15 | PUB-11 |
 | Owners, state and saved work (OWN, DEL) | OWN-02, OWN-03, OWN-04, OWN-05, OWN-07, OWN-08, OWN-09, OWN-13 | OWN-10, OWN-12 | OWN-06, OWN-11, OWN-15, DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10, DEL-11, DEL-12, DEL-13, DEL-14 | `not checked`: no tool here judges who owns an item |
 | Limits and failures (RES) | `not checked`: a limit holds for everyone | RES-01, RES-05, RES-07 | RES-02, RES-03, RES-04, RES-06, RES-08, RES-09, RES-10, RES-11, RES-12 | SCN-01 |
-| Dependencies, CI and release (SUP) | SUP-07, SUP-08, SUP-09 | SUP-06 | SUP-01, SUP-02, SUP-03, SUP-04, SUP-05, SUP-10 | SCN-06. A release is `not checked`: Args has none (LIM-13) |
-| Repository settings and alerts (GOV, SCN) | GOV-01, GOV-02, GOV-03, GOV-04 | `not checked`: a setting takes no outside text | GOV-05, GOV-06, GOV-08 | GOV-07, GOV-09, SCN-04, SCN-06 |
+| Dependencies, CI and release (SUP) | SUP-07, SUP-08, SUP-09 | SUP-06 | SUP-01, SUP-02, SUP-03, SUP-04, SUP-05, SUP-10, SUP-11, SUP-12 | SCN-06. A release is `not checked`: Args has none (LIM-13) |
+| Repository settings and alerts (GOV, SCN) | GOV-01, GOV-02, GOV-03, GOV-04, GOV-10 | `not checked`: a setting takes no outside text | GOV-05, GOV-06, GOV-08 | GOV-07, GOV-09, SCN-04, SCN-06 |
 | Documents match the code (DOC) | DOC-07 | DOC-01, DOC-05, DOC-06 | DOC-02, DOC-03, DOC-04 | `not checked`: a tool reads the prose, not its facts |
 
 The INV and TST rows serve every other area too: they show that the evidence is for this commit and that it is whole.
@@ -432,7 +437,7 @@ A path passes only when every check in its row passes. One failed check fails th
 | What reaches a public page | `redact.py`, `gitsync/gh_write.py`, `gitsync/pr_signal_reply.py`, `issues/client.py`, `issues/no_change.py`, `issues/completed_run.py`, `board/core.py`, `board/git.py` | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11, PUB-12, PUB-13, PUB-14, PUB-15 | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11 (R1) |
 | Who owns an item | `board/`, `gitsync/fence.py`, `driver/lib-driver-fence.sh`, `driver/phase-driver.sh` | OWN-01, OWN-02, OWN-03, OWN-04, OWN-05, OWN-06, OWN-07, OWN-08, OWN-09, OWN-10, OWN-11, OWN-12, OWN-13, OWN-14, OWN-15 | OWN-01, OWN-02, OWN-03, OWN-04, OWN-05, OWN-06, OWN-07, OWN-08, OWN-09, OWN-10, OWN-11, OWN-12 (R1, R2) |
 | What is deleted, reset or overwritten | `board/worktree.py`, `gitsync/sync.py`, `gitsync/merge.py`, `gitsync/tidy.py`, `gitsync/checkpoint_stage.py`, `phase_worktree.py`, `reclaim.py`, `driver/lib-driver-repair.sh` | DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10, DEL-11, DEL-12, DEL-13, DEL-14 | DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10 (R1) |
-| Which command runs | `driver/lib-driver-launch.sh`, `config/render.py`, `config/schema.py`, `hooks_setup.py`, `prerun_hook.py`, `process_group.py` | EXE-01, EXE-02, EXE-03, EXE-04, EXE-05, EXE-06, EXE-07, EXE-08, EXE-09, EXE-10, EXE-11, EXE-12, EXE-13, EXE-14, EXE-15, EXE-16, EXE-17, EXE-18, EXE-19 | EXE-03, EXE-04, EXE-06, EXE-07, EXE-09, EXE-11, EXE-12, EXE-13, EXE-14 (R1). EXE-04 and EXE-13 also use R2 |
+| Which command runs | `driver/lib-driver-launch.sh`, `config/render.py`, `config/schema.py`, `hooks_setup.py`, `prerun_hook.py`, `process_group.py` | EXE-01, EXE-02, EXE-03, EXE-04, EXE-05, EXE-06, EXE-07, EXE-08, EXE-09, EXE-10, EXE-11, EXE-12, EXE-13, EXE-14, EXE-15, EXE-16, EXE-17, EXE-18, EXE-19, EXE-20 | EXE-03, EXE-04, EXE-06, EXE-07, EXE-09, EXE-11, EXE-12, EXE-13, EXE-14 (R1). EXE-04 and EXE-13 also use R2 |
 
 ### 6.3 Checks That Are Easy to Leave Out
 
