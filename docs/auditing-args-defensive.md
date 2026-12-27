@@ -231,7 +231,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | ID | Kind | What must hold | Answer from |
 |---|---|---|---|
 | TRU-01 | Test | An issue counts only when its author is trusted by name, by association, by the code owners file or as a listed app. An unknown author, kind of author or association is refused. | `test_issues_boundary.py::test_trust_routes_and_default_refusals`, `test_issues_cases.py::test_contributor_is_admitted_when_its_association_is_trusted` |
-| TRU-02 | Test | A trust setting that is wrong, or a code owners file that cannot be read, stops the tick. It never means "everyone". | `test_issues_boundary.py::test_codeowners_union_reports_teams_and_email`, `test_config_issues.py::test_phase_machine_rejects_a_bad_trust_value`, `test_config_issues.py::test_invalid_issue_values_fail_before_selector` |
+| TRU-02 | Test | A trust setting that is wrong, or a code owners file that cannot be read, stops the tick. It never means "everyone". Without a setting, only owners and members are trusted. | `test_issues_boundary.py::test_codeowners_union_reports_teams_and_email`, `test_config_issues.py::test_issue_optional_defaults_are_visible_only_on_issue_machines`, `test_config_issues.py::test_phase_machine_rejects_a_bad_trust_value`, `test_config_issues.py::test_invalid_issue_values_fail_before_selector` |
 | TRU-03 | Test | A bot is trusted only by its name in the list of apps, in both spellings of that name. | `test_trusted_app_spelling.py` |
 | TRU-04 | Test | When the trust check is taken out, a test notices. | fault `issue-trust-disabled` |
 | TRU-05 | Test | A comment of an untrusted author is left out by default. A comment whose kind of author is unknown is not trusted. | `test_issues_boundary.py::test_untrusted_comments_default_to_ignore`, `test_issue_comments.py` |
@@ -426,7 +426,7 @@ A path passes only when every check in its row passes. One failed check fails th
 
 | Critical path | Files | Checks | Of these, a test or a CI job |
 |---|---|---|---|
-| Whose text an agent may act on | `issues/trust.py`, `issues/filter.py`, `issues/task.py`, `gitsync/pr_signal_trust.py`, `gitsync/pr_signal_fetch.py`, `gitsync/repair_round.py`, `config/issue_validation.py` | TRU-01, TRU-02, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TRU-11, TRU-12, TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06, TXT-07, TXT-08 | TRU-01, TRU-02, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06 (R1). TRU-04, TXT-01 and TXT-03 also use R2 |
+| Whose text an agent may act on | `issues/trust.py`, `issues/filter.py`, `issues/task.py`, `gitsync/pr_signal_trust.py`, `gitsync/pr_signal_fetch.py`, `gitsync/repair_round.py`, `config/issue_validation.py`, `config/schema.py` | TRU-01, TRU-02, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TRU-11, TRU-12, TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06, TXT-07, TXT-08 | TRU-01, TRU-02, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06 (R1). TRU-04, TXT-01 and TXT-03 also use R2 |
 | What reaches a public page | `redact.py`, `gitsync/gh_write.py`, `gitsync/pr_signal_reply.py`, `issues/client.py`, `issues/no_change.py`, `issues/completed_run.py`, `board/core.py`, `board/git.py` | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11, PUB-12, PUB-13, PUB-14, PUB-15 | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11 (R1) |
 | Who owns an item | `board/`, `gitsync/fence.py`, `driver/lib-driver-fence.sh`, `driver/phase-driver.sh` | OWN-01, OWN-02, OWN-03, OWN-04, OWN-05, OWN-06, OWN-07, OWN-08, OWN-09, OWN-10, OWN-11, OWN-12, OWN-13, OWN-14, OWN-15 | OWN-01, OWN-02, OWN-03, OWN-04, OWN-05, OWN-06, OWN-07, OWN-08, OWN-09, OWN-10, OWN-11, OWN-12 (R1, R2) |
 | What is deleted, reset or overwritten | `board/worktree.py`, `gitsync/sync.py`, `gitsync/merge.py`, `gitsync/tidy.py`, `gitsync/checkpoint_stage.py`, `phase_worktree.py`, `reclaim.py`, `driver/lib-driver-repair.sh` | DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10, DEL-11, DEL-12, DEL-13, DEL-14 | DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10 (R1) |
@@ -552,8 +552,8 @@ rows | sort | uniq -d | sed 's/^/defined twice: /'
 comm -23 <(ids < "$P") <(rows | ids) | sed 's/^/not defined: /'
 comm -13 <(sed -n '/^### 6\.1/,/^### 6\.2/p' "$P" | ids) <(rows | ids) | grep -v '^LIM' | sed 's/^/not in section 6.1: /'
 
-# Every named search exists and runs.
-named '[Ss]earch' | while IFS= read -r n; do find_at "${COMMIT:-HEAD}" "$n" > /dev/null || echo "no such search: $n"; done
+# Every named search exists and runs. One that finds nothing (1) is no mistake.
+named '[Ss]earch' | while IFS= read -r n; do find_at "${COMMIT:-HEAD}" "$n" > /dev/null || [ $? -eq 1 ] || echo "no such search: $n"; done
 ```
 
 ## 10. Maintenance
