@@ -164,19 +164,29 @@ lock="$(driver_checkout_lock)" || exit 9
 printf 'config-a.jsonc\\n' >"$lock"
 outside="$REPO/../outside.txt"
 printf 'token-outside\\n' >"$outside"
-head() {
-  if [ ! -L "$lock" ]; then
-    mv "$lock" "$lock.moved"
-    ln -s "$outside" "$lock"
-  fi
-  command head "$@"
+real="$PYTHON"
+# The link lands after the lock's path is known and right before it is read.
+swap_then_python() {
+  mv "$lock" "$lock.moved"
+  ln -s "$outside" "$lock"
+  "$real" "$@"
 }
+PYTHON=swap_then_python
 driver_checkout_refusal
 cat "$outside"
 """,
     )
-    assert run.stdout.splitlines() == [
-        "argus: checkout is in use by driver config config-a.jsonc; "
-        "give each driver its own checkout",
-        "token-outside",
-    ], run.stderr
+    assert run.stdout.splitlines() == [LINKED, "token-outside"], run.stderr
+
+
+def test_a_failed_holder_read_does_not_call_the_lock_a_link(tmp_path: Path) -> None:
+    repo = make_checkout(tmp_path / "repo")
+    run = run_as(
+        repo,
+        tmp_path / "a" / "config-a.jsonc",
+        "PYTHON=false\ndriver_checkout_refusal\n",
+    )
+    assert run.stdout.strip() == (
+        "argus: checkout is in use by driver config another config; "
+        "give each driver its own checkout"
+    ), run.stderr

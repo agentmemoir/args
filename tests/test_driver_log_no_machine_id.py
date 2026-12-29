@@ -59,7 +59,7 @@ def _run_tick(tmp_path: Path, stub: str, coordination: str) -> str:
             "ARGUS_CONFIG_ARGS": "",
             "BOARD_KIND_ARGS": "",
             "work_kind": "phase",
-            "PATH": "/usr/bin:/bin",
+            "PATH": f"{Path(__file__).with_name('quiet-bin')}:/usr/bin:/bin",
         },
         capture_output=True,
         text=True,
@@ -85,7 +85,7 @@ def test_a_reserved_phase_is_logged_without_the_machine_id(tmp_path: Path) -> No
 
 
 def test_no_driver_log_line_interpolates_the_machine_id() -> None:
-    pattern = re.compile(r"^\s*(log|say|log_changed)\b.*\$\{?PHASE_MACHINE_ID")
+    pattern = re.compile(r"^\s*(log|log_print|log_changed)\b.*\$\{?PHASE_MACHINE_ID")
     hits = [
         f"{path.relative_to(ROOT)}:{number}"
         for path in sorted(DRIVER.glob("*.sh"))

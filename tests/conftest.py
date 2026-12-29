@@ -12,6 +12,7 @@ fixture exists to remove.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -23,6 +24,11 @@ from argus.exec_tempdir import exec_tempdir
 # No test may depend on the host's git config, such as a signing format or a global
 # hook: every git command a test starts reads only the repository's own config.
 isolate_self_test_git()
+
+# No test may speak aloud: a silent `say` is first on PATH, before any test reads it.
+os.environ["PATH"] = (
+    f"{Path(__file__).with_name('quiet-bin')}{os.pathsep}{os.environ['PATH']}"
+)
 
 
 @pytest.fixture
