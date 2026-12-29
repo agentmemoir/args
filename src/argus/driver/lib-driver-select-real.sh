@@ -15,7 +15,7 @@ report_issue_notices() {
   while IFS=$'\t' read -r key text; do
     [ -n "$key" ] || continue
     marker="$RUN_DIR/log-last-notice-$key"
-    if [ "$(cat "$marker" 2>/dev/null)" = "$text" ]; then continue; fi
+    if [ "$(cat "$marker" 2>/dev/null | LC_ALL=C tr -d '\000')" = "$text" ]; then continue; fi
     notify "$text"
     run_file_write "$marker" printf '%s' "$text"
   done < <(printf '%s' "$1" | "$PYTHON" -P -c '

@@ -248,7 +248,7 @@ for row in json.load(sys.stdin).get("awaiting_review", []):
       unreadable)
         # The record stays unreadable on every tick, so the notice goes out once per message.
         msg="$(selection_value message <<<"$out")"
-        [ "$(cat "$RUN_DIR/log-last-repair-record-$key" 2>/dev/null)" = "$msg" ] || notify "$msg"
+        [ "$(cat "$RUN_DIR/log-last-repair-record-$key" 2>/dev/null | LC_ALL=C tr -d '\000')" = "$msg" ] || notify "$msg"
         log_changed "repair-record-$key" "$msg" ;;
       repair)
         if [ "${REPAIR_HOLD_LAUNCH:-0}" = 1 ]; then
@@ -290,7 +290,7 @@ repair_issue_reads() {
   while IFS=$'\t' read -r key text; do
     [ -n "$key" ] || continue
     marker="$RUN_DIR/log-last-notice-$key"
-    if [ "$(cat "$marker" 2>/dev/null)" = "$text" ]; then continue; fi
+    if [ "$(cat "$marker" 2>/dev/null | LC_ALL=C tr -d '\000')" = "$text" ]; then continue; fi
     notify "$text"
     run_file_write "$marker" printf '%s' "$text"
   done < <(printf '%s' "$issue_rows" | "$PYTHON" -P -c 'import json, sys
@@ -367,7 +367,7 @@ run_repair_session() {
     start="$(lockfree "$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"
     base_sync_repair "$key" "$wt" "$branch"
     if [ "$BASE_SYNC_STATE" = failed ]; then
-      base_line="$(head -n 1 "$RUN_DIR/repair-$key.base" 2>/dev/null || true)"
+      base_line="$(head -n 1 "$RUN_DIR/repair-$key.base" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
       repair_refuse "$key" "$head" "the base check failed${base_line:+: $base_line}"
     else
       # Every round of one pull request shares this run folder. glide refuses a finished
