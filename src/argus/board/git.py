@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from argus import conventions
-from argus.board.core import GIT_TIMEOUT_S, CoordinationUnavailable
+from argus.board.core import GIT_TIMEOUT_S, CoordinationUnavailable, _safe_detail
 
 
 def git_binary() -> str:
@@ -70,15 +70,32 @@ def _is_git_repo(path: str | Path) -> bool:
     return rc == 0 and out == "true"
 
 
-def _remote_urls(repo: str | Path, remote: str, *, push: bool = False) -> list[str]:
-    args = ["remote", "get-url"]
-    if push:
-        args.append("--push")
-    args.extend(["--all", remote])
-    rc, out, _ = _git(repo, *args)
-    if rc != 0:
-        return []
-    return [line.strip() for line in out.splitlines() if line.strip()]
+# What follows the remote name in one line of ``git remote -v``. A partial clone's
+# filter follows "(fetch)", and a remote with no URL has nothing there.
+_REMOTE_ENTRY = re.compile(r"(?P<url>.*) \((?P<use>fetch|push)\)(?: \[.*\])?")
+
+
+def listed_remote_urls(listing: str, *, push: bool) -> list[tuple[str, str]]:
+    """The (remote, URL) pairs for fetch, or push, in ``git remote -v`` output.
+
+    That one command answers for every remote ``git remote`` lists, wherever its
+    URL is configured, with ``pushurl`` and the URL rewrites applied. ``git
+    remote get-url`` fails for a remote that only the global config defines.
+
+    Raises ValueError for a URL it cannot read whole.
+    """
+    wanted = "push" if push else "fetch"
+    pairs: list[tuple[str, str]] = []
+    for line in listing.splitlines():
+        name, _, entry = line.partition("\t")
+        if not entry:
+            continue
+        match = _REMOTE_ENTRY.fullmatch(entry)
+        if match is None:
+            raise ValueError(f"cannot read a URL of remote {name!r}")
+        if match["use"] == wanted:
+            pairs.append((name, match["url"]))
+    return pairs
 
 
 def _all_remote_urls(repo: str | Path, *, push: bool = False) -> list[str]:
@@ -86,15 +103,18 @@ def _all_remote_urls(repo: str | Path, *, push: bool = False) -> list[str]:
 
     Separation is a property of the two repositories' configured destinations,
     not of the branch either happens to be on, so the proof reads all of them.
+    A read that fails or only warns refuses: part of the set proves nothing.
     """
-    rc, out, _ = _git(repo, "remote")
-    if rc != 0:
-        return []
-    urls: list[str] = []
-    for name in out.splitlines():
-        if name.strip():
-            urls.extend(_remote_urls(repo, name, push=push))
-    return urls
+    rc, out, err = _git(repo, "remote", "-v")
+    if rc != 0 or err:
+        raise CoordinationUnavailable(
+            f"cannot read the remote URLs of {repo}: {_safe_detail(err)}"
+        )
+    try:
+        pairs = listed_remote_urls(out, push=push)
+    except ValueError as exc:
+        raise CoordinationUnavailable(f"{exc} in {repo}") from exc
+    return [url for _, url in pairs]
 
 
 _SCP_URL = re.compile(r"^(?:[^/@]+@)?(?P<host>[^/:]+):(?P<path>.*)$")
