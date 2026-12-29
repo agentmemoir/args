@@ -114,14 +114,9 @@ def _link(home: Path, worktree: Path, relative: Path) -> None:
         return
 
 
-def runs_in_main_checkout(home: Path, number: int) -> bool:
-    """Whether the run works in the main checkout: its run state is committed there."""
-    return runstate_repo(home, number) == home
-
-
 def open_worktree(home: Path, path: Path, config: Path, number: int) -> Path:
     """The checkout the run works in: its worktree, made when it is missing."""
-    if runs_in_main_checkout(home, number):
+    if runstate_repo(home, number) == home:
         # The one layout that keeps the run in the main checkout.
         print(NO_WORKTREE, file=sys.stderr)
         return home

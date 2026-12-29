@@ -4,14 +4,16 @@
 
 import unicodedata
 from pathlib import Path
+from stat import S_ISREG
 
+from argus import conventions
 from argus.board.files import reservation_file
-from argus.gitsync.git import ConfigError, git
+from argus.gitsync.git import ConfigError, git, git_toplevel
 from argus.gitsync.issue_paths import issue_branch
 from argus.issues.client import IssueClient
 from argus.issues.evidence import Evidence
 from argus.issues.pulls import history
-from argus.phase_worktree import runs_in_main_checkout, worktree_path
+from argus.phase_worktree import worktree_path
 from argus.phases.runstate import state_in
 from argus.redact import redact_secrets
 
@@ -46,12 +48,15 @@ def finished_unchecked(repo: Path, number: int) -> bool:
 
 
 def _git_text(repo: Path, *args: str) -> str | None:
-    """Stdout of one git command in the checkout, or None when it fails or cannot run."""
+    """Stdout of one git command in the checkout, or None when it is not a whole read.
+
+    git can exit 0 and leave out what it only warns it could not read.
+    """
     try:
-        rc, out, _ = git(repo, *args)
+        rc, out, err = git(repo, *args)
     except ConfigError:
         return None
-    return out if rc == 0 else None
+    return out if rc == 0 and not err else None
 
 
 def _base_remote(repo: Path) -> str | None:
@@ -80,6 +85,30 @@ def _base_remote(repo: Path) -> str | None:
     return names[0] if len(names) == 1 else None
 
 
+def _mode(path: Path) -> int:
+    """The file mode, 0 when nothing is there. Raises OSError when it cannot be read."""
+    try:
+        return path.stat().st_mode
+    except FileNotFoundError:
+        return 0
+
+
+def _run_state_checkout(home: Path, number: int) -> Path | None:
+    """The checkout that holds the run state, or None when it cannot be read.
+
+    The answer of ``runstate_repo``, which decides whether a worktree is made, but
+    that one falls back to the board on a failed read. Raises ValueError when the
+    pipeline cannot be read.
+    """
+    owner = conventions.runstate_repo(home)
+    if owner is None:
+        run = conventions.phase_run_dir(home, number).resolve()
+        if any(_mode(folder / ".git") for folder in (run, *run.parents)):
+            return git_toplevel(run)
+        owner = conventions.board_repo(home)
+    return owner
+
+
 def _tree_is_clean(repo: Path, number: int, branch: str, base: str) -> bool:
     """Whether the run's checkout holds no unpushed commit and no change.
 
@@ -90,13 +119,16 @@ def _tree_is_clean(repo: Path, number: int, branch: str, base: str) -> bool:
     home = repo.resolve()
     try:
         tree = worktree_path(home, number, "issue")
-        if not (tree / ".git").is_file():
-            if not runs_in_main_checkout(home, number):
-                here = _git_text(home, "rev-parse", "--abbrev-ref", "HEAD")
-                if here != branch:
-                    return here is not None
+        if not S_ISREG(_mode(tree / ".git")):
+            here = _git_text(home, "rev-parse", "--abbrev-ref", "HEAD")
+            if here is None:
+                return False
+            if here != branch:
+                owner = _run_state_checkout(home, number)
+                if owner != home:
+                    return owner is not None
             tree = home
-    except (ConfigError, OSError, ValueError):
+    except (ConfigError, OSError, TypeError, ValueError):
         return False
     unpushed = _git_text(
         tree, "rev-list", "--count", "HEAD", "--not", "--remotes", base
