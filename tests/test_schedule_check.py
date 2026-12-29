@@ -91,8 +91,7 @@ def test_the_exact_line_uses_flock_when_it_is_installed(
     lock = (tmp_path / "state").resolve() / "cron.lock"
     line = schedule_check.exact_line(config, tmp_path / "state", ENTRY)
     assert line == (
-        f"*/5 * * * * [ ! -L {lock} ] || {{ echo "
-        f'"{schedule_check.CRON_LOCK_LINKED}" >&2; exit 1; }}; '
+        f"*/5 * * * * [ ! -L {lock} ] || exec {ENTRY} --config {config.resolve()}; "
         f"flock -n {lock} {ENTRY} --config {config.resolve()}"
     )
     assert schedule_check.runs_config(line, config)
@@ -128,7 +127,7 @@ def test_the_line_runs_a_tick_when_the_cron_lock_name_is_no_link(
     assert marker.exists()
 
 
-def test_the_line_refuses_a_link_at_the_cron_lock_name(
+def test_the_line_runs_a_tick_without_flock_on_a_linked_cron_lock(
     tmp_path: Path, exec_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = tmp_path / "argus.jsonc"
@@ -140,10 +139,10 @@ def test_the_line_refuses_a_link_at_the_cron_lock_name(
     (run_dir / "cron.lock").symlink_to(outside)
     marker = tmp_path / "ran"
     entry = exec_dir / "entry"
-    entry.write_text(f'#!/bin/sh\ntouch "{marker}"\n', encoding="utf-8")
+    entry.write_text(f'#!/bin/sh\ntouch "{marker}"\nexit 1\n', encoding="utf-8")
     entry.chmod(0o700)
     stub = exec_dir / "flock"
-    stub.write_text('#!/bin/sh\nshift 2\nexec "$@"\n', encoding="utf-8")
+    stub.write_text(f'#!/bin/sh\ntouch "{marker}.flock"\n', encoding="utf-8")
     stub.chmod(0o700)
     monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
     command = schedule_check.exact_line(config, run_dir, str(entry)).split(" ", 5)[5]
@@ -158,8 +157,8 @@ def test_the_line_refuses_a_link_at_the_cron_lock_name(
         check=False,
     )
     assert done.returncode == 1, (done.stdout, done.stderr)
-    assert done.stderr == f"{schedule_check.CRON_LOCK_LINKED}\n"
-    assert not marker.exists()
+    assert marker.exists(), "no tick ran, so no notice can be raised"
+    assert not marker.with_name("ran.flock").exists()
     assert (run_dir / "cron.lock").is_symlink()
     assert outside.read_text(encoding="utf-8") == "ORIGINAL\n"
 

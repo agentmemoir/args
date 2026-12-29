@@ -42,13 +42,15 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
     driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_is_link|[ -L "$LOCK" ] || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_linked|[ -L "$1" ] || { [ ! -e "$sent" ] || rm -f "$sent"; return 1; }#1
     driver/lib-driver-drive.sh	exit_nonzero	fn:driver_lock_take|! driver_lock_is_link || exit 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_wait|return 1#1
     driver/lib-driver-drive.sh	halt_marker	fn:driver_orphan_check|[ -f "$HALT" ] || run_file_write "$HALT" printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)"#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_orphan_check|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|driver_lock_take || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_lock_linked "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_lock_linked "$(driver_checkout_lock)" "argus-driver-checkout.lock in the git directory" || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|reconcile_pending_reviews || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|2) return 1 ;;#1

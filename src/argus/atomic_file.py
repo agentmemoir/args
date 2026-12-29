@@ -5,14 +5,25 @@
 import errno
 import os
 import secrets
+import stat
 from pathlib import Path
 from typing import TextIO
 
 _APPEND_FLAGS = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
+# For a lock file, and for a file whose last byte is read. Read and write, so the
+# open of a named pipe returns at once and the check on its type can refuse it.
+_REGULAR_FLAGS = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
 
 
 class LockRefused(RuntimeError):
     """A lock file that must not be used. The text names it and says why."""
+
+
+def _require_regular(descriptor: int, refusal: str) -> None:
+    """Close ``descriptor`` and refuse unless it is a regular file."""
+    if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+        os.close(descriptor)
+        raise LockRefused(refusal)
 
 
 def replace_text(path: Path, text: str) -> None:
@@ -52,29 +63,35 @@ def open_lock(path: Path, shown: str) -> TextIO:
     ``shown`` names the lock without a host path.
 
     Raises:
-        LockRefused: The name is a symbolic link. Its target is not opened or created.
+        LockRefused: The name is a symbolic link, whose target is not opened or
+            created, or what is there is not a regular file.
     """
     try:
-        descriptor = os.open(path, _APPEND_FLAGS, 0o666)
+        descriptor = os.open(path, _REGULAR_FLAGS, 0o666)
     except OSError as exc:
         if exc.errno != errno.ELOOP:
             raise
         raise LockRefused(
             f"lock file {shown} is a symbolic link; remove it and run again"
         ) from None
+    _require_regular(
+        descriptor, f"lock file {shown} is not a regular file; remove it and run again"
+    )
     return os.fdopen(descriptor, "a", encoding="utf-8")
 
 
 def append_inside(path: Path, line: str) -> None:
     """Append one line to the regular file at ``path``, never through a link.
 
+    A last line with no newline is ended first, so the new line stays its own.
+
     The folder is opened before the file inside it, and each open refuses a
     symbolic link, so a link at either name is never followed: nothing is read,
     created or written through one.
 
     Raises:
-        LockRefused: The folder or the file is a symbolic link. The text names
-            the name that refused, without a host path.
+        LockRefused: The folder or the file is a symbolic link, or the file is
+            not a regular file. The text names what refused, without a host path.
     """
     try:
         folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -86,7 +103,7 @@ def append_inside(path: Path, line: str) -> None:
         ) from exc
     try:
         try:
-            descriptor = os.open(path.name, _APPEND_FLAGS, 0o666, dir_fd=folder)
+            descriptor = os.open(path.name, _REGULAR_FLAGS, 0o666, dir_fd=folder)
         except OSError as exc:
             if exc.errno != errno.ELOOP:
                 raise
@@ -96,6 +113,12 @@ def append_inside(path: Path, line: str) -> None:
             ) from None
     finally:
         os.close(folder)
+    _require_regular(
+        descriptor, f"{path.parent.name}/{path.name} is not a regular file"
+    )
+    size = os.fstat(descriptor).st_size
+    if size and os.pread(descriptor, 1, size - 1) != b"\n":
+        line = f"\n{line}"
     with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
         handle.write(line)
 

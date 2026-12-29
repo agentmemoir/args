@@ -97,9 +97,11 @@ except OSError:
 # descriptor that cannot follow the name, so a symbolic link at the lock name is
 # never read through: it gets the line that says to remove it.
 driver_checkout_refusal() {
-  local lock holder=""
+  local lock holder="" rc=0
   if lock="$(driver_checkout_lock)"; then
-    if ! holder="$(driver_checkout_holder "$lock")"; then
+    holder="$(driver_checkout_holder "$lock")" || rc=$?
+    # Only 3 says the name is a link. Any other failed read names no holder.
+    if [ "$rc" = 3 ]; then
       driver_lock_link_line "argus-driver-checkout.lock in the git directory"
       return 0
     fi

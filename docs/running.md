@@ -115,6 +115,12 @@ Argus enforces this. A phase holds an exclusive lock on the checkout for its who
 
 Give each driver its own clone of the repository, its own `driver.runs` and `driver.state`, and its own `tmux.session`. The steps for an issue driver host are in [Set up an issue driver host](issue-driver-setup.md). For example, run each driver under its own Linux user or on its own machine. The example configurations use the same `repo-root` and the same tmux session, so change both before you run a second driver from them.
 
+## Lock files
+
+A symbolic link at a lock file name stops the work. Argus does not open or lock the file that the link names. A link at `driver.lock` or `cron.lock` in the run-state folder stops the tick. A link at `argus-driver-checkout.lock` in the Git common directory stops the tick before it takes new work. Each one raises one Needs You notice that names the lock, and the action is to remove the link. `--stop` and `--release` still go on when `driver.lock` is a link.
+
+The crontab line that `--check` prints does not give `flock` a link at `cron.lock`. If your crontab holds an older line for the configuration, replace it with the printed one.
+
 ## The Configuration File
 
 `--config` names the file. Without the flag, Argus uses `config.json` in the current folder when it is there. `--self-test` reads no file.

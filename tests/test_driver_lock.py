@@ -172,7 +172,7 @@ if ( driver_lock_take >/dev/null 2>&1 ); then echo "a second driver took the loc
 """
 )
 
-SAY = 'say() { printf "%s\\n" "$*"; }\n'
+SAY = 'log_print() { printf "%s\\n" "$*"; }\nnotify() { :; }\n'
 LINKED = (
     "argus: lock file driver.lock in the run-state folder is a symbolic link; "
     "remove it and run again\n"

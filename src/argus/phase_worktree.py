@@ -68,8 +68,7 @@ def _exclude(home: Path, line: str) -> None:
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     if line not in text.splitlines():
         path.parent.mkdir(parents=True, exist_ok=True)
-        end = "" if not text or text.endswith("\n") else "\n"
-        append_inside(path, f"{end}{line}\n")
+        append_inside(path, f"{line}\n")
 
 
 def _data_folders(home: Path) -> list[Path]:
