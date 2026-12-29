@@ -35,6 +35,10 @@ from argus.board.state import (
     state_rel,
 )
 
+#: A kept checkout's commit stays on a ref under this prefix, named after the
+#: checkout's folder.
+KEPT_REF_PREFIX = "refs/argus/coordination-kept/"
+
 
 class _Checkout:
     """A disposable coordination checkout, and whether it is worth keeping.
@@ -89,12 +93,27 @@ def _detached_worktree(private: Path, ref: str) -> Generator[_Checkout, None, No
     if kept:
         # Deliberate: the local commit is the only copy of a board state the
         # remote never received, so it stays for a person to read.
-        print(
-            f"coordination checkout kept for inspection: {checkout.parent}",
-            file=sys.stderr,
-        )
+        _report_kept_checkout(checkout)
         return
     _remove_checkout(checkout)
+
+
+def _report_kept_checkout(checkout: _Checkout) -> None:
+    """Save the kept commit on a ref, because the sweep deletes the folder."""
+    ref = f"{KEPT_REF_PREFIX}{checkout.parent.name}"
+    rc, _, err = _git(checkout.path, "update-ref", ref, "HEAD")
+    if rc == 0:
+        where = f"its commit stays on {ref} in {checkout.private}"
+    else:
+        where = (
+            f"its commit could not be saved on a ref ({_safe_detail(err)}), and "
+            f"the sweep deletes the folder once it is "
+            f"{WORKTREE_SWEEP_AGE_S // 60} minutes old"
+        )
+    print(
+        f"coordination checkout kept for inspection: {checkout.parent}; {where}",
+        file=sys.stderr,
+    )
 
 
 def _discard_checkout_contents(checkout: _Checkout) -> None:
@@ -144,7 +163,8 @@ def sweep_stale_worktrees(
     nothing else ever returns for it. This runs before each transaction so the
     cost of a crash is one folder rather than one per tick for ever. It only
     touches directories this module created, matched by prefix, and only ones
-    old enough that no live transaction can still be using them.
+    old enough that no live transaction can still be using them. A checkout kept
+    after a refused push goes too; its commit stays on its ref.
 
     Returns ``(removed, bytes)`` so a caller can report the reclaim rather than
     leaving a slow disk loss that nobody attributes.
