@@ -11,7 +11,7 @@ import pytest
 from argus import conventions
 from argus.gitsync.git import ConfigError, default_remote, dirty_paths
 from argus.gitsync.merge import conflicts_left
-from argus.gitsync.runstate import runstate_repo
+from argus.gitsync.runstate import commit_leftover_run_state, runstate_repo
 from argus.select.next_phase import main
 
 
@@ -84,6 +84,18 @@ def test_a_run_folder_whose_checkout_git_cannot_read_is_not_given_to_the_board(
     )
     with pytest.raises(ConfigError, match=f"show-toplevel.*{data}"):
         runstate_repo(repo)
+
+
+def test_a_project_checkout_git_cannot_read_is_not_skipped_as_no_checkout(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = tmp_path / "project"
+    broken.mkdir()
+    (broken / ".git").write_text("gitdir: /nonexistent/gitdir\n", encoding="utf-8")
+    settings = {"commands.git": "git", "driver.runs": str(repo / "runs")}
+    monkeypatch.setattr(conventions, "_settings", settings)
+    with pytest.raises(ConfigError, match=f"show-toplevel.*{broken}"):
+        commit_leftover_run_state(broken, "close out")
 
 
 def test_a_phases_folder_that_cannot_be_listed_is_not_an_empty_one(

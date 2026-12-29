@@ -242,7 +242,9 @@ def commit_leftover_run_state(
     results: list[dict[str, Any]] = []
     # The nested private checkout is a separate repo by design; if a host
     # lacks the global ignore for it, do not mistake it for public dirt.
-    pub_dirty = [p for p in dirty_paths(root) if not _is_private_path(root, p)]
+    # A project folder outside every checkout has no public changes to read.
+    public = dirty_paths(root) if git_toplevel(root) else []
+    pub_dirty = [p for p in public if not _is_private_path(root, p)]
     # When the run state lives in the public checkout itself, its own paths are
     # the change this helper is about to commit, not public dirt that blocks it.
     if repo == root:
