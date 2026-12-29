@@ -146,7 +146,7 @@ _drive_resume_branch() {   # <number> <rel>
       "${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"}" || branch_rc=$?
   if [ "$branch_rc" -ne 0 ]; then
     local branch_state branch_reason
-    branch_state="$(selection_value state <"$RUN_DIR/phase-branch.json")"
+    branch_state="$(selection_value state <"$RUN_DIR/phase-branch.json" | LC_ALL=C tr -d '\000')"
     case "$branch_state" in
       FENCED|COORDINATION_UNAVAILABLE)
         RESUME_REFUSAL="the $branch_state fence refused the branch cut for ${work_kind:-phase} $number; no launch (see $RUN_DIR/phase-branch.json)"
@@ -171,9 +171,9 @@ _drive_resume_branch() {   # <number> <rel>
     return 1
   fi
   if group_active; then
-    group_record_branch "$(selection_value branch <"$RUN_DIR/phase-branch.json")"
+    group_record_branch "$(selection_value branch <"$RUN_DIR/phase-branch.json" | LC_ALL=C tr -d '\000')"
   fi
-  log "${work_kind:-phase} $number: $(branch_state_line "$RUN_DIR/phase-branch.json")"
+  log "${work_kind:-phase} $number: $(branch_state_line "$RUN_DIR/phase-branch.json" | LC_ALL=C tr -d '\000')"
   return 0
 }
 
@@ -349,18 +349,18 @@ _drive_resume() {   # [<number>]
   # can advance `resume.json` before this line is written, and the stage logged
   # here is the acceptance source a person reads.
   local stage
-  stage="$(resume_stage "$run_dir")"
+  stage="$(resume_stage "$run_dir" | LC_ALL=C tr -d '\000')"
   RESUME_STAGE="$stage"
 
   # The record's identity, taken before the launch: a child that halts again and
   # rewrites the record must survive the consume below.
   local record_identity
-  record_identity="$(halt_record_identity "$HALT_RECORD")"
+  record_identity="$(halt_record_identity "$HALT_RECORD" | LC_ALL=C tr -d '\000')"
 
   # Consume the accepted manual stop before launch. A new stop written while
   # the child starts must survive; removing it after launch would erase it.
   local stopped_claim=""
-  if [ "$(cat "$RUN_DIR/stopped-claim" 2>/dev/null)" = "$number" ]; then
+  if [ "$(cat "$RUN_DIR/stopped-claim" 2>/dev/null | LC_ALL=C tr -d '\000')" = "$number" ]; then
     stopped_claim="$number"
     rm -f "$RUN_DIR/stopped-claim"
   fi
@@ -383,7 +383,7 @@ _drive_resume() {   # [<number>]
   # it under us: another phase's halt, or a newer halt the child just wrote, must
   # survive.
   if [ "$HALT_REC_PHASE" = "$number" ] && [ -n "$record_identity" ] \
-      && [ "$(halt_record_identity "$HALT_RECORD")" = "$record_identity" ]; then
+      && [ "$(halt_record_identity "$HALT_RECORD" | LC_ALL=C tr -d '\000')" = "$record_identity" ]; then
     rm -f "$HALT_RECORD"
   fi
   log "halt-clear: phase $number resume launched (stage $stage, reservation $reservation_id gen $reservation_generation)"
@@ -395,7 +395,7 @@ _drive_resume() {   # [<number>]
 resume_cmd() {   # [<number>]
   local requested="${1:-}"
   if [ -z "$requested" ] && [ ! -f "$HALT_RECORD" ] && [ -s "$RUN_DIR/stopped-claim" ]; then
-    requested="$(cat "$RUN_DIR/stopped-claim")"
+    requested="$(cat "$RUN_DIR/stopped-claim" | LC_ALL=C tr -d '\000')"
   fi
   case "$requested" in
     "") ;;
