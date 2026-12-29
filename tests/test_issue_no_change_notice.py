@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The no-change notice: the reason reader, its evidence check, and the driver notice."""
 
+import copy
+import json
 import os
 import subprocess
 import sys
@@ -12,6 +14,7 @@ import pytest
 
 from argus import conventions
 from argus.issues.completed_run import REASON_CAP, checked_no_change_reason
+from config_fixture import BASE
 
 ARGUS = Path(__file__).resolve().parents[1] / "src" / "argus"
 LIB = ARGUS / "driver" / "lib-driver-job.sh"
@@ -61,7 +64,35 @@ def _run_folder(tmp_path: Path, text: str | None) -> Path:
     return run
 
 
-def _hold(checkout: Path, run: Path, verdict: str, tmp_path: Path) -> list[str]:
+def _config(checkout: Path, run: Path, tmp_path: Path, **extra: object) -> Path:
+    """The driver's configuration file for this checkout and run folder."""
+    document = copy.deepcopy(BASE)
+    document["phases"]["repo"] = str(checkout)
+    pipeline = tmp_path / "pipeline.yaml"
+    pipeline.write_text(
+        f"run_dir: '{run.parent}/run-{{phase_number}}'\n"
+        "inputs:\n  phase_number: {type: int}\n  phase_file: {default: ''}\n",
+        encoding="utf-8",
+    )
+    document["pipeline"] = str(pipeline)
+    # A configuration names a board, apart from the checkout. The check reads none.
+    board = tmp_path / "board"
+    if not board.exists():
+        _git(tmp_path, "init", "-q", str(board))
+        _git(board, "remote", "add", "origin", str(tmp_path / "board.git"))
+    document["board"]["repo"] = str(board)
+    document.update({"repo-root": str(checkout), **extra})
+    document["driver"]["runs"] = str(board / "runs")
+    (tmp_path / "machine.id").write_text("worker-one\n", encoding="utf-8")
+    document["machine"] = {"id-file": str(tmp_path / "machine.id")}
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+def _hold(
+    checkout: Path, run: Path, verdict: str, tmp_path: Path, **extra: object
+) -> list[str]:
     """Run the real issue_completed_hold once; return the notices it sent.
 
     The close itself is stubbed here. It is tested in test_issue_no_change_close.py.
@@ -77,6 +108,7 @@ def _hold(checkout: Path, run: Path, verdict: str, tmp_path: Path) -> list[str]:
             'stub_verdict() { [ "$VERDICT" != fail ] || return 1; printf "%s" "$VERDICT"; }',
             "ISSUE_PR_VERDICT_CMD=stub_verdict",
             f'source "{LIB}"',
+            'ARGUS_CONFIG_ARGS=(--config "$CONFIG")',
             'issue_no_change_close() { printf "%s" "$3" >"$RUN_DIR/closed-reason"; printf closed; }',
             f"issue_completed_hold 315 {TASK}",
         ]
@@ -91,6 +123,7 @@ def _hold(checkout: Path, run: Path, verdict: str, tmp_path: Path) -> list[str]:
         "ARGUS": str(ARGUS),
         "REPO": str(checkout),
         "CMD_GIT": "git",
+        "CONFIG": str(_config(checkout, run, tmp_path, **extra)),
     }
     subprocess.run(["bash", "-c", script], env=env, check=True, capture_output=True)
     return notes.read_text(encoding="utf-8").splitlines() if notes.exists() else []
@@ -128,12 +161,13 @@ def test_an_edit_in_the_main_checkout_does_not_block_a_worktree_run(
 
 
 def test_an_edit_refuses_on_any_branch_of_a_checkout_that_keeps_the_run(
-    checkout: Path,
+    checkout: Path, tmp_path: Path
 ) -> None:
     _git(checkout, "checkout", "-q", "main")
     (checkout / ".git/info/exclude").write_text("/run/\n", encoding="utf-8")
     run = _run_folder(checkout, f"{REASON}\n")
     (checkout / "scratch.txt").write_text("left over\n", encoding="utf-8")
+    conventions.configure_from_cli(["--config", str(_config(checkout, run, tmp_path))])
     assert checked_no_change_reason(checkout, run, 315, TASK) == ""
 
 
