@@ -261,7 +261,7 @@ abandon_cmd() {   # <number> [--reason TEXT]
   if halt_record_read "$HALT_RECORD" && [ "$HALT_REC_PHASE" = "$number" ]; then
     rm -f "$HALT_RECORD"
   fi
-  if [ "$(cat "$RUN_DIR/stopped-claim" 2>/dev/null)" = "$number" ]; then
+  if [ "$(cat "$RUN_DIR/stopped-claim" 2>/dev/null | LC_ALL=C tr -d '\000')" = "$number" ]; then
     rm -f "$RUN_DIR/stopped-claim"
   fi
   # The parked phase's worktree goes, unless it holds work.

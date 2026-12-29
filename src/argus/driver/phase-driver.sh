@@ -46,9 +46,10 @@
 # The selector's own refusals are recorded three ways, one for each reader:
 # selection.err in the configured driver-state folder holds the raw text, driver.log holds it under a
 # `selector: ` prefix so a line the driver wrote is distinguishable from one the
-# selector wrote, and stderr still carries the raw text, which is what the cron
-# log captured before any of this existed. The stderr write is additive, so an
-# unconfigured machine sees the same bytes in the same log as it always did.
+# selector wrote, and stderr still carries the text as plain text (see plain_text
+# in lib-driver-run-file.sh), which is what the cron log captured before any of this
+# existed. The stderr write is additive, so an unconfigured machine's log keeps its
+# shape.
 #
 # The tmux session is persistent: it is created once and outlives every phase.
 # It holds an `idle` window (status, created once) and a `phase` window (created
