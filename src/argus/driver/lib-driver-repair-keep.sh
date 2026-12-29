@@ -6,8 +6,9 @@
 # kept at its end. A backup commit records a nested Git repository as a commit ID
 # at most, so a worktree that may hold one is kept whole, whatever is in it (issue
 # 475). So is a worktree whose state or work cannot be saved. A kept worktree
-# stays at its path, because linked worktrees and submodules hold paths into it.
-# A marker beside it in the driver state folder says that it is kept.
+# stays at its path, because linked worktrees and submodules hold paths into it,
+# and it is locked, so that no prune drops its Git directory. A marker beside it in
+# the driver state folder says that it is kept.
 #
 # Sourced by lib-driver-repair.sh; not executable on its own.
 
@@ -66,7 +67,7 @@ repair_head() {  # <worktree>
 # once: one notice, and one backup ref for a commit the remote lacks, because the
 # command that removes the folder later drops its detached HEAD.
 repair_keep() {  # <worktree> <key> <why>
-  local wt="$1" key="$2" why="$3" tip ref saved="" step
+  local wt="$1" key="$2" why="$3" tip ref saved="" step="git worktree prune"
   tip="$(repair_head "$wt")"
   # An unborn HEAD reads as zeros.
   if [ -n "${tip//0/}" ] && ! repair_pushed "$REPO" "$tip"; then
@@ -77,12 +78,13 @@ repair_keep() {  # <worktree> <key> <why>
       saved=" Argus could not save a ref for its commit ${tip:0:12}, which was not pushed."
     fi
   fi
-  if [ -e "$wt/.git" ]; then
-    step="run 'git worktree remove --force $wt', which deletes them"
-  else
-    step="delete that folder and run 'git worktree prune' in $REPO"
-  fi
-  notify "Repair $key: $why, so Argus kept it at $wt and deleted nothing.$saved Copy what you need from it, commits made in a submodule too. Then $step."
+  # A prune drops the Git directory of a folder with no .git entry: HEAD, index,
+  # reflog and submodule repositories. A lock stops every prune, 'git gc' included.
+  # A folder that Git does not record has no HEAD here and nothing to lock.
+  lockfree "$CMD_GIT" -C "$REPO" worktree lock --reason "Argus kept it: $why" "$wt" >/dev/null 2>&1 \
+    || [ -z "$tip" ] || saved="$saved Git could not lock it, so check 'git worktree list' before you run 'git worktree prune'."
+  [ -z "$tip" ] || step="git worktree remove -f -f $wt"
+  notify "Repair $key: $why, so Argus kept it at $wt and deleted nothing.$saved Copy what you need from it, commits made in a submodule too. Then delete that folder and run '$step' in $REPO."
   run_file_write "$(repair_marker "$wt")" printf '%s\n' "$why"
 }
 
@@ -124,7 +126,8 @@ repair_worktree_remove() {
       || { repair_keep "$wt" "$key" "Argus could not save the work in the worktree"; return 1; }
     notify "Repair $key: work that was not pushed is saved as $ref (commit ${tip:0:12}). Inspect it with 'git log $ref', and delete the ref when you no longer need it."
   fi
-  lockfree "$CMD_GIT" -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
+  # The second -f also drops a lock, which would stop the next round at this path.
+  lockfree "$CMD_GIT" -C "$REPO" worktree remove -f -f "$wt" >/dev/null 2>&1 || rm -rf "$wt"
   lockfree "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
 }
 

@@ -89,7 +89,7 @@ repair_worktree_add 7 feature/fixture && [ -e "$wt.2/.git" ] && echo added
 """,
     )
     assert out.count("NOTIFY") == 1
-    assert "git worktree remove --force" in out
+    assert "git worktree remove -f -f" in out
     assert out.split()[-2:] == ["kept", "added"]
 
 
@@ -216,14 +216,14 @@ repair_worktree_prune
 
 
 @pytest.mark.parametrize(
-    ("cause", "command"),
+    "cause",
     [
-        pytest.param('git init -q "$wt/new"', "worktree remove --force", id="with-git"),
-        pytest.param('rm "$wt/.git"', "worktree prune", id="no-git-file"),
+        pytest.param('git init -q "$wt/new"', id="with-git"),
+        pytest.param('rm "$wt/.git"', id="no-git-file"),
     ],
 )
 def test_an_unpushed_commit_of_a_kept_worktree_gets_one_ref(
-    tmp_path: Path, cause: str, command: str
+    tmp_path: Path, cause: str
 ) -> None:
     out = _run(
         tmp_path,
@@ -239,7 +239,6 @@ git -C "$REPO" for-each-ref --format='%(refname) %(subject)' refs/argus/repair-b
     ref, subject = out.splitlines()[-1].split()
     assert subject == "unpushed"
     assert out.count("NOTIFY") == 1 and f"is saved as {ref} " in out
-    assert f"git {command}" in out
 
 
 def test_a_kept_worktree_with_a_pushed_head_gets_no_ref(tmp_path: Path) -> None:
@@ -254,11 +253,74 @@ git -C "$REPO" for-each-ref refs/argus/repair-backup
     assert out.count("NOTIFY") == 1 and "repair-backup" not in out
 
 
+def test_a_kept_folder_with_no_git_entry_keeps_its_git_directory(
+    tmp_path: Path,
+) -> None:
+    out = _run(
+        tmp_path,
+        """
+git -C "$wt" submodule --quiet update --init
+git -C "$wt/sub" commit -q --allow-empty -m only-here
+gitdir="$(git -C "$wt" rev-parse --absolute-git-dir)"
+rm "$wt/.git"
+repair_worktree_prune
+git -C "$REPO" worktree prune --expire=now
+git -C "$REPO" gc -q
+[ -e "$gitdir/HEAD" ] && [ -e "$gitdir/index" ] && [ -d "$gitdir/logs" ] && echo whole
+git --git-dir="$gitdir/modules/sub" log -1 --format=%s
+""",
+    )
+    assert out.splitlines()[-2:] == ["whole", "only-here"]
+
+
+@pytest.mark.parametrize(
+    "cause",
+    [
+        pytest.param('git -C "$wt" submodule --quiet update --init', id="submodule"),
+        pytest.param('rm "$wt/.git"', id="no-git-file"),
+        pytest.param(
+            'rm "$wt/.git" && git -C "$REPO" worktree prune --expire=now',
+            id="not-registered",
+        ),
+    ],
+)
+def test_the_steps_in_the_notice_remove_a_kept_worktree(
+    tmp_path: Path, cause: str
+) -> None:
+    out = _run(
+        tmp_path,
+        cause
+        + """
+notice="$(repair_worktree_remove "$wt" || true)"
+case "$notice" in *"delete that folder"*) rm -rf "$wt" ;; esac
+command="${notice##*run \\'}"
+(cd "$REPO" && ${command%%\\'*}) && echo ran
+[ -e "$wt" ] || echo gone
+git -C "$REPO" worktree list --porcelain | grep -c '^worktree '
+""",
+    )
+    assert out.split()[-3:] == ["ran", "gone", "1"]
+
+
+def test_a_lock_that_fails_is_said_in_the_notice(tmp_path: Path) -> None:
+    out = _run(
+        tmp_path,
+        """
+git init -q "$wt/new"
+no_lock() { case "$*" in *"worktree lock"*) return 1 ;; esac; git "$@"; }
+CMD_GIT=no_lock
+repair_worktree_prune
+""",
+    )
+    assert out.count("NOTIFY") == 1 and "Git could not lock it" in out
+
+
 @pytest.mark.parametrize(
     "work",
     [
         pytest.param(":", id="no-submodule-checkout"),
         pytest.param('git init -q "$wt/ignored/new"', id="ignored-repository"),
+        pytest.param('git -C "$REPO" worktree lock "$wt"', id="locked-by-the-run"),
     ],
 )
 def test_a_worktree_with_nothing_nested_is_removed(tmp_path: Path, work: str) -> None:
@@ -268,7 +330,8 @@ def test_a_worktree_with_nothing_nested_is_removed(tmp_path: Path, work: str) ->
         + """
 repair_worktree_remove "$wt" || true
 [ -e "$wt" ] || [ -e "$RUN_DIR/repair-kept-7" ] || echo removed
+repair_worktree_add 7 feature/fixture && echo added
 """,
     )
     assert "NOTIFY" not in out
-    assert out.split()[-1] == "removed"
+    assert out.split()[-2:] == ["removed", "added"]
