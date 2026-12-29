@@ -215,7 +215,7 @@ def main(
     if args.resolve_group is not None:
         try:
             result = resolve_group(repo, phases, args.resolve_group)
-        except WorkSourceError as exc:
+        except (WorkSourceError, OSError) as exc:
             result = {
                 "state": "GROUP_UNAVAILABLE",
                 "phase": str(args.resolve_group),
@@ -253,7 +253,7 @@ def main(
         return 2
     try:
         return _select(args, source, repo)
-    except (WorkSourceError, CoordinationError) as exc:
+    except (WorkSourceError, CoordinationError, OSError) as exc:
         if args.server:
             result = {"state": "COORDINATION_UNAVAILABLE", "error": str(exc)}
             if source.name == "issues":

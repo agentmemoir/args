@@ -20,6 +20,7 @@ from argus.gitsync.git import (
     degraded,
     dirty_paths,
     git,
+    git_read,
     git_toplevel,
     is_git_repo,
     is_run_state,
@@ -48,7 +49,7 @@ def _commit_and_push_run_state(
         return degraded(info, why + "; the next tick retries")
     branch = cast("str", branch)
     remote = cast("str", remote)
-    _, staged, _ = git(repo, "diff", "--cached", "--name-only")
+    staged = git_read(repo, "diff", "--cached", "--name-only")
     if staged:
         prefix = pathspec.rstrip("/") + "/"
         outside = [
@@ -265,7 +266,7 @@ def commit_leftover_run_state(
             # Unstaged files from another phase are deliberately left alone;
             # only staged paths outside this phase are dangerous because a
             # commit would carry them accidentally.
-            _, staged, _ = git(repo, "diff", "--cached", "--name-only")
+            staged = git_read(repo, "diff", "--cached", "--name-only")
             outside = [
                 p
                 for p in staged.splitlines()

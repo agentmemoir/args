@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from argus.disk_read import require_listable
 from argus.worktree_record import enclosing_worktree, home_checkout, worktree_override
 
 if TYPE_CHECKING:
@@ -184,6 +185,7 @@ def phase_excluded(name: str) -> bool:
 def phase_paths(folder: str | Path) -> list[Path]:
     """Every configured work-item file, in stable order and without repeats."""
     found: set[Path] = set()
+    require_listable(folder, phase_globs())
     for pattern in phase_globs():
         found.update(Path(folder).glob(pattern))
     return [path for path in sorted(found) if not phase_excluded(path.name)]

@@ -11,9 +11,21 @@ from pathlib import Path
 
 import pytest
 
+from argus.gitsync.git import ConfigError
 from argus.gitsync.mode_clean import mode_clean
 from argus.gitsync.modes import result_exit_code
 from driver_fence_fixture import PHASE, foreign_claim, head_sha, make_claim, make_repo
+
+
+def test_a_sweep_does_not_skip_a_run_folder_git_cannot_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = make_repo(tmp_path, monkeypatch)
+    run = root / "runs" / f"phase-{PHASE}"
+    run.mkdir(parents=True)
+    (run / ".git").write_text("gitdir: /nonexistent/gitdir\n")
+    with pytest.raises(ConfigError, match="show-toplevel"):
+        mode_clean(root)
 
 
 def test_a_sweep_that_skips_every_phase_is_not_ok(
