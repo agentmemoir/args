@@ -4,15 +4,11 @@
 
 import unicodedata
 from pathlib import Path
+from stat import S_ISREG
 
+from argus import conventions
 from argus.board.files import reservation_file
-from argus.gitsync.git import (
-    ConfigError,
-    current_branch,
-    default_remote,
-    git,
-    git_toplevel,
-)
+from argus.gitsync.git import ConfigError, git, git_toplevel
 from argus.gitsync.issue_paths import issue_branch
 from argus.issues.client import IssueClient
 from argus.issues.evidence import Evidence
@@ -52,35 +48,89 @@ def finished_unchecked(repo: Path, number: int) -> bool:
 
 
 def _git_text(repo: Path, *args: str) -> str | None:
-    """Stdout of one git command in the checkout, or None when it fails or cannot run."""
-    try:
-        rc, out, _ = git(repo, *args)
-    except ConfigError:
-        return None
-    return out if rc == 0 else None
+    """Stdout of one git command in the checkout, or None when it is not a whole read.
 
-
-def _default_remote(repo: Path) -> str | None:
-    try:
-        return default_remote(repo)
-    except ConfigError:
-        return None
-
-
-def _run_tree(home: Path, run_dir: Path, number: int, branch: str) -> Path | None:
-    """The checkout that can still hold the run's uncommitted work, or None.
-
-    The run's worktree while it stays: one that was removed was clean. Without it, the
-    main checkout counts when it keeps the run state, as in the layout with no worktree,
-    or stands on the run's branch.
+    git can exit 0 and leave out what it only warns it could not read.
     """
-    worktree = worktree_path(home, number, "issue")
-    if (worktree / ".git").is_file():
-        return worktree
-    state_checkout = git_toplevel(run_dir)
-    if state_checkout in (None, home.resolve()) or current_branch(home) == branch:
-        return home
-    return None
+    try:
+        rc, out, err = git(repo, *args)
+    except ConfigError:
+        return None
+    return out if rc == 0 and not err else None
+
+
+def _base_remote(repo: Path) -> str | None:
+    """The remote the base comes from, whatever the main checkout has checked out.
+
+    The one remote whose default branch a local branch of that name tracks, then
+    origin, then the only remote.
+    """
+    remotes = _git_text(repo, "remote")
+    heads = _git_text(repo, "for-each-ref", "--format=%(symref)", "refs/remotes")
+    tracked = _git_text(
+        repo,
+        "for-each-ref",
+        "--format=refs/remotes/%(upstream:remotename)/%(refname:lstrip=2)",
+        "refs/heads",
+    )
+    if remotes is None or heads is None or tracked is None:
+        return None
+    names = remotes.split()
+    shared = set(heads.split()) & set(tracked.split())
+    used = [n for n in names if any(r.startswith(f"refs/remotes/{n}/") for r in shared)]
+    if len(used) == 1:
+        return used[0]
+    if "origin" in names:
+        return "origin"
+    return names[0] if len(names) == 1 else None
+
+
+def _mode(path: Path) -> int:
+    """The file mode, 0 when nothing is there. Raises OSError when it cannot be read."""
+    try:
+        return path.stat().st_mode
+    except FileNotFoundError:
+        return 0
+
+
+def _runs_elsewhere(home: Path, run_dir: Path) -> bool:
+    """Whether the run state is known to lie outside the main checkout.
+
+    False on any doubt, so the main checkout is read.
+    """
+    try:
+        owner = conventions.runstate_repo(home) or git_toplevel(run_dir)
+    except (ConfigError, OSError, ValueError):
+        return False
+    return owner is not None and owner != home
+
+
+def _tree_is_clean(
+    repo: Path, run_dir: Path, number: int, branch: str, base: str
+) -> bool:
+    """Whether the run's checkout holds no unpushed commit and no change.
+
+    The checkout is the run's worktree while it stays: one that was removed was clean.
+    Without it the main checkout is read, unless the run state is known to lie elsewhere
+    and the main checkout stands on another branch. A failed read of it is False.
+    """
+    home = repo.resolve()
+    try:
+        tree = worktree_path(home, number, "issue")
+        if not S_ISREG(_mode(tree / ".git")):
+            if _runs_elsewhere(home, run_dir):
+                here = _git_text(home, "rev-parse", "--abbrev-ref", "HEAD")
+                if here != branch:
+                    return here is not None
+            tree = home
+    except OSError:
+        return False
+    unpushed = _git_text(
+        tree, "rev-list", "--count", "HEAD", "--not", "--remotes", base
+    )
+    # A configuration that hides untracked files must not hide the run's work.
+    dirty = _git_text(tree, "status", "--porcelain", "--untracked-files=all")
+    return unpushed is not None and unpushed.strip() == "0" and dirty == ""
 
 
 def checked_no_change_reason(
@@ -98,7 +148,7 @@ def checked_no_change_reason(
         text = (run_dir / NO_CHANGE_FILE).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return ""
-    remote = _default_remote(repo)
+    remote = _base_remote(repo)
     base = (
         None
         if remote is None
@@ -107,11 +157,9 @@ def checked_no_change_reason(
     if base is None:
         return ""
     ahead = _git_text(repo, "rev-list", "--count", f"{base.strip()}..{branch}")
-    tree = _run_tree(repo, run_dir, number, branch)
-    dirty = "" if tree is None else _git_text(tree, "status", "--porcelain")
     if ahead is None or ahead.strip() != "0":
         return ""
-    if dirty is None or dirty.strip():
+    if not _tree_is_clean(repo, run_dir, number, branch, base.strip()):
         return ""
     joined = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
     if redact_secrets(joined) != joined:
