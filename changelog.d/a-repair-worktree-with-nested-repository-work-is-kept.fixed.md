@@ -1,0 +1,1 @@
+A repair worktree that holds a new Git repository, or a submodule with changes or commits of its own, is no longer removed: the backup ref could record only a commit ID for it, so the worktree stays and a notice names it.
