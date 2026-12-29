@@ -93,42 +93,37 @@ def _mode(path: Path) -> int:
         return 0
 
 
-def _run_state_checkout(home: Path, number: int) -> Path | None:
-    """The checkout that holds the run state, or None when it cannot be read.
+def _runs_elsewhere(home: Path, run_dir: Path) -> bool:
+    """Whether the run state is known to lie outside the main checkout.
 
-    The answer of ``runstate_repo``, which decides whether a worktree is made, but
-    that one falls back to the board on a failed read. Raises ValueError when the
-    pipeline cannot be read.
+    False on any doubt, so the main checkout is read.
     """
-    owner = conventions.runstate_repo(home)
-    if owner is None:
-        run = conventions.phase_run_dir(home, number).resolve()
-        if any(_mode(folder / ".git") for folder in (run, *run.parents)):
-            return git_toplevel(run)
-        owner = conventions.board_repo(home)
-    return owner
+    try:
+        owner = conventions.runstate_repo(home) or git_toplevel(run_dir)
+    except (ConfigError, OSError, ValueError):
+        return False
+    return owner is not None and owner != home
 
 
-def _tree_is_clean(repo: Path, number: int, branch: str, base: str) -> bool:
+def _tree_is_clean(
+    repo: Path, run_dir: Path, number: int, branch: str, base: str
+) -> bool:
     """Whether the run's checkout holds no unpushed commit and no change.
 
     The checkout is the run's worktree while it stays: one that was removed was clean.
-    Without it, the main checkout counts when the run works there, by the rule that makes
-    the worktree, or when it stands on the run's branch. A read that cannot run is False.
+    Without it the main checkout is read, unless the run state is known to lie elsewhere
+    and the main checkout stands on another branch. A failed read of it is False.
     """
     home = repo.resolve()
     try:
         tree = worktree_path(home, number, "issue")
         if not S_ISREG(_mode(tree / ".git")):
-            here = _git_text(home, "rev-parse", "--abbrev-ref", "HEAD")
-            if here is None:
-                return False
-            if here != branch:
-                owner = _run_state_checkout(home, number)
-                if owner != home:
-                    return owner is not None
+            if _runs_elsewhere(home, run_dir):
+                here = _git_text(home, "rev-parse", "--abbrev-ref", "HEAD")
+                if here != branch:
+                    return here is not None
             tree = home
-    except (ConfigError, OSError, TypeError, ValueError):
+    except OSError:
         return False
     unpushed = _git_text(
         tree, "rev-list", "--count", "HEAD", "--not", "--remotes", base
@@ -164,7 +159,7 @@ def checked_no_change_reason(
     ahead = _git_text(repo, "rev-list", "--count", f"{base.strip()}..{branch}")
     if ahead is None or ahead.strip() != "0":
         return ""
-    if not _tree_is_clean(repo, number, branch, base.strip()):
+    if not _tree_is_clean(repo, run_dir, number, branch, base.strip()):
         return ""
     joined = "".join(ch for ch in text if unicodedata.category(ch)[0] != "C")
     if redact_secrets(joined) != joined:

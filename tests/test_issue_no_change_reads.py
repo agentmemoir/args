@@ -49,7 +49,6 @@ def test_the_branch_of_the_main_checkout_does_not_pick_the_base_remote(
     _git(checkout, "remote", "set-head", fork_remote, "main")
     _git(checkout, "checkout", "-q", "-b", "other", f"{fork_remote}/main")
     run = _run_folder(tmp_path, f"{REASON}\n")
-    conventions.configure_from_cli(["--config", str(_config(checkout, run, tmp_path))])
     assert checked_no_change_reason(checkout, run, 315, TASK) == REASON
 
 
@@ -83,7 +82,9 @@ def test_a_checkout_read_that_cannot_answer_gives_no_reason(
 ) -> None:
     run, tree = _worktree_run(checkout, tmp_path)
     _git(checkout, "worktree", "remove", str(tree))
-    conventions.configure_from_cli(["--config", str(_config(checkout, run, tmp_path))])
+    if "--show-toplevel" in read:
+        # Where the run worked is unknown, so this edit must be seen.
+        (checkout / "scratch.txt").write_text("left over\n", encoding="utf-8")
     real: Callable[..., Any] = subprocess.run
 
     def answer(args: list[str], **kwargs: Any) -> Any:
@@ -97,26 +98,27 @@ def test_a_checkout_read_that_cannot_answer_gives_no_reason(
     assert checked_no_change_reason(checkout, run, 315, TASK) == ""
 
 
-def test_an_unreadable_pipeline_file_gives_no_reason(
+def test_an_unreadable_pipeline_file_does_not_hide_an_edit_in_the_main_checkout(
     checkout: Path,  # noqa: F811
     tmp_path: Path,
 ) -> None:
-    run, tree = _worktree_run(checkout, tmp_path)
-    _git(checkout, "worktree", "remove", str(tree))
+    _git(checkout, "checkout", "-q", "main")
+    (checkout / ".git/info/exclude").write_text("/run/\n", encoding="utf-8")
+    run = _run_folder(checkout, f"{REASON}\n")
+    (checkout / "scratch.txt").write_text("left over\n", encoding="utf-8")
     conventions.configure_from_cli(["--config", str(_config(checkout, run, tmp_path))])
     (tmp_path / "pipeline.yaml").write_text("[", encoding="utf-8")
     assert checked_no_change_reason(checkout, run, 315, TASK) == ""
 
 
-def test_a_run_state_in_no_work_tree_leaves_the_main_checkout_alone(
+def test_a_run_state_in_no_work_tree_reads_the_main_checkout(
     checkout: Path,  # noqa: F811
     tmp_path: Path,
 ) -> None:
     _git(checkout, "checkout", "-q", "main")
-    (checkout / "scratch.txt").write_text("the operator's own\n", encoding="utf-8")
+    (checkout / "scratch.txt").write_text("left over\n", encoding="utf-8")
     run = _run_folder(tmp_path, f"{REASON}\n")
-    conventions.configure_from_cli(["--config", str(_config(checkout, run, tmp_path))])
-    assert checked_no_change_reason(checkout, run, 315, TASK) == REASON
+    assert checked_no_change_reason(checkout, run, 315, TASK) == ""
 
 
 def test_a_worktree_that_cannot_be_read_gives_no_reason(
@@ -127,7 +129,6 @@ def test_a_worktree_that_cannot_be_read_gives_no_reason(
     (tree / "scratch.txt").write_text("left over\n", encoding="utf-8")
     (tree / ".git").unlink()
     (tree / ".git").symlink_to(".git")
-    conventions.configure_from_cli(["--config", str(_config(checkout, run, tmp_path))])
     assert checked_no_change_reason(checkout, run, 315, TASK) == ""
 
 
@@ -139,12 +140,13 @@ def test_a_folder_that_git_cannot_read_gives_no_reason(
     locked = checkout / "locked"
     locked.mkdir()
     (locked / "new.txt").write_text("left over\n", encoding="utf-8")
+    mode = locked.stat().st_mode
     locked.chmod(0)
     run = _run_folder(tmp_path, f"{REASON}\n")
     try:
         assert checked_no_change_reason(checkout, run, 315, TASK) == ""
     finally:
-        locked.chmod(0o755)
+        locked.chmod(mode)
 
 
 def test_an_edit_counts_when_the_configured_run_state_checkout_is_the_main_one(

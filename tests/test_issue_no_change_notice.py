@@ -69,12 +69,15 @@ def _config(checkout: Path, run: Path, tmp_path: Path, **extra: object) -> Path:
     document = copy.deepcopy(BASE)
     document["phases"]["repo"] = str(checkout)
     pipeline = tmp_path / "pipeline.yaml"
+    # As examples/project/issue-pipeline.yaml: the task file input is required.
     pipeline.write_text(
-        f"run_dir: '{run.parent}/run-{{phase_number}}'\n"
-        "inputs:\n  phase_number: {type: int}\n  phase_file: {default: ''}\n",
+        f"run_dir: '{run.parent}/run-{{issue_number:06d}}'\n"
+        "inputs:\n  issue_number: {type: int, required: true}\n"
+        "  issue_file: {type: str, required: true}\n",
         encoding="utf-8",
     )
     document["pipeline"] = str(pipeline)
+    document.update({"number-input": "issue_number", "file-input": "issue_file"})
     # A configuration names a board, apart from the checkout. The check reads none.
     board = tmp_path / "board"
     if not board.exists():
