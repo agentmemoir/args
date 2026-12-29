@@ -4,6 +4,7 @@
 
 import copy
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ CONTROLS = b"\x1b]0;t\x07\x1b[2J\x1bPq\x1b\\\xc2\x9b31m\x9b31m\r\x08\x7f"
 TEXT = "\x1b]0;t\x07\x1b[2J\x9b31m\r\x7f"
 
 
-def _run(config: Path, *args: str) -> str:
+def _run(config: Path, *args: str, env: dict[str, str] | None = None) -> str:
     result = subprocess.run(
         ["bash", str(DRIVER), "--config", str(config), *args],
         cwd=config.parent,
@@ -25,6 +26,7 @@ def _run(config: Path, *args: str) -> str:
         capture_output=True,
         timeout=120,
         check=False,
+        env=env,
     )
     text = (result.stdout + result.stderr).decode("utf-8")
     assert [ch for ch in text if ch != "\n" and not ch.isprintable()] == [], (
@@ -32,6 +34,27 @@ def _run(config: Path, *args: str) -> str:
         text,
     )
     return text
+
+
+def _env(tmp_path: Path) -> dict[str, str]:
+    """The driver's environment, with its self-tests and selector answered at once.
+
+    `--check` runs the self-tests of the work selector and the board. They take
+    most of its time on a loaded host and check nothing this test reads. The
+    hook is loaded only by the Python processes the driver starts.
+    """
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(
+        "import os, sys\n"
+        "if any(a in ('self-test', '--self-test') for a in sys.argv):\n"
+        "    os._exit(0)\n"
+        "if any(a.endswith('next_phase.py') for a in sys.argv):\n"
+        "    os._exit(0)\n"
+    )
+    inherited = os.environ.get("PYTHONPATH")
+    path = os.pathsep.join([str(site), inherited] if inherited else [str(site)])
+    return {**os.environ, "PYTHONPATH": path}
 
 
 def test_commands_print_run_file_text_as_plain_text(tmp_path: Path) -> None:
@@ -69,6 +92,6 @@ def test_commands_print_run_file_text_as_plain_text(tmp_path: Path) -> None:
     (state / "halted.json").write_text(json.dumps(record))
 
     assert "halt record for phase phase " in _run(config, "--dry-run")
-    assert "halt: halt " in _run(config, "--check")
+    assert "halt: halt " in _run(config, "--check", env=_env(tmp_path))
     assert "resume refused" in _run(config, "--resume")
     assert "has a run result or resume state" in _run(config, "--clear-halt")
