@@ -92,7 +92,7 @@ launchfault_clear() {
 launchfault_due() {
   local file="$RUN_DIR/$LAUNCHFAULT_FILE_NAME" number attempts next _notified
   [ -f "$HALT" ] && [ -f "$file" ] || return 0
-  case "$(cat "$HALT")" in
+  case "$(cat "$HALT" | LC_ALL=C tr -d '\000')" in
     "$LAUNCHFAULT_PREFIX"*) ;;
     *) return 0 ;;
   esac

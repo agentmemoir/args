@@ -191,7 +191,7 @@ notify_coordination_outage() {
   local seen="$RUN_DIR/coordination-outage-first-seen"
   local stale_after="$OUTAGE_STALE_SEC" recorded now age
   if [ -d "$marker" ]; then
-    recorded="$(cat "$seen" 2>/dev/null || true)"
+    recorded="$(cat "$seen" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
     case "$recorded" in
       ''|*[!0-9]*) recorded=0 ;;
     esac

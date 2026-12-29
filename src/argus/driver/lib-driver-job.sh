@@ -143,7 +143,7 @@ issue_completed_hold() {   # <number> <rel>
     fi
   fi
   marker="$RUN_DIR/log-last-notice-completed-$number"
-  if [ "$(cat "$marker" 2>/dev/null)" != "$text" ]; then
+  if [ "$(cat "$marker" 2>/dev/null | LC_ALL=C tr -d '\000')" != "$text" ]; then
     notify "$text"
     run_file_write "$marker" printf '%s' "$text"
   fi
