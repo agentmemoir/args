@@ -8,16 +8,43 @@ from typing import Any, cast
 
 from argus.gitsync.git import (
     FETCH_TIMEOUT_S,
+    ReadFailed,
     blocked,
     classify,
     degraded,
     dirty_paths,
     git,
+    git_read,
     is_git_repo,
-    overlapping_paths,
     resolve_upstream,
     subjects,
 )
+
+
+def incoming_paths(repo: str | Path, upstream: str) -> list[str]:
+    """The paths the incoming commits change, as a conservative superset.
+
+    The comparison is against the merge base, not against HEAD, because that is
+    the set the remote side actually brings: ``diff HEAD upstream`` would list
+    every path the local side has and the remote side does not as a deletion,
+    so a diverged phase would block on its own new files.
+
+    ``--no-renames`` lists a rename as a delete plus an add, so an edit to
+    either side of a rename is caught. Over-refusing is the safe direction: the
+    cost of a false overlap is one halted tick, the cost of a missed one is a
+    merge over unreviewed work.
+    """
+    rc, base, _ = git(repo, "merge-base", "HEAD", upstream)
+    if rc != 0 or not base:
+        return []
+    rc, out, _ = git(repo, "diff", "--name-only", "--no-renames", base, upstream)
+    return sorted(out.splitlines()) if rc == 0 and out else []
+
+
+def overlapping_paths(repo: str | Path, upstream: str, local: list[str]) -> list[str]:
+    """The locally-dirty paths the incoming commits also change."""
+    incoming = set(incoming_paths(repo, upstream))
+    return sorted(incoming & set(local))
 
 
 def _fast_forward(
@@ -81,7 +108,7 @@ def _merge(
     stays a hard gate here. Unstaged and untracked work is carried through, but
     only when the incoming commits do not touch it.
     """
-    _, staged, _ = git(repo, "diff", "--cached", "--name-only")
+    staged = git_read(repo, "diff", "--cached", "--name-only")
     if staged:
         return blocked(
             info,
@@ -105,7 +132,7 @@ def _merge(
         repo, "merge", "--no-edit", upstream, extra_env={"GIT_MERGE_AUTOEDIT": "no"}
     )
     if rc != 0:
-        _, conflicts, _ = git(repo, "diff", "--name-only", "--diff-filter=U")
+        conflicts = git_read(repo, "diff", "--name-only", "--diff-filter=U")
         if not conflicts:
             # git refused before it began the merge, so there is no conflict
             # for the phase agent to finish. Unrelated histories is one such
@@ -152,8 +179,11 @@ def conflicts_left(repos: Sequence[Path | None]) -> list[dict[str, Any]]:
     for repo in dict.fromkeys(r for r in repos if r is not None):
         if not is_git_repo(repo):
             continue
-        _, unmerged, _ = git(repo, "diff", "--name-only", "--diff-filter=U")
-        merging, _, _ = git(repo, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+        unmerged = git_read(repo, "diff", "--name-only", "--diff-filter=U")
+        # -q: exit 1 and no word on stderr is how git says there is no merge.
+        merging, _, err = git(repo, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+        if merging not in (0, 1) or err:
+            raise ReadFailed(f"git rev-parse MERGE_HEAD failed in {repo}: {err}")
         if unmerged or merging == 0:
             held.append(
                 {

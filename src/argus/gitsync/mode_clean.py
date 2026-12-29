@@ -9,6 +9,7 @@ from argus.gitsync.checkpoint_stage import stage_tracked_changes
 from argus.gitsync.fence import phase_fence
 from argus.gitsync.git import (
     ConfigError,
+    ReadFailed,
     degraded,
     dirty_paths,
     git,
@@ -139,7 +140,9 @@ def mode_clean(root: str | Path, phase: int | str | None = None) -> dict[str, An
             try:
                 pathspec = _phase_run_pathspec(number, root)
             except ConfigError as exc:
-                if isinstance(exc.__cause__, (OSError, UnicodeDecodeError)):
+                if isinstance(exc, ReadFailed) or isinstance(
+                    exc.__cause__, (OSError, UnicodeDecodeError)
+                ):
                     raise  # git itself failed: skipping every phase would hide it
                 # A run directory whose phase file is gone cannot be scoped to a
                 # pathspec, so this sweep cannot land it. Skipping it keeps one

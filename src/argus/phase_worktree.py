@@ -21,8 +21,13 @@ if __package__ in (None, ""):
 from argus import conventions, worktree_record
 from argus.atomic_file import LockRefused, append_inside, replace_text
 from argus.config.loader import ConfigError as SettingsError
-from argus.gitsync.git import ConfigError, git, integration_branch
-from argus.gitsync.runstate import runstate_repo
+from argus.gitsync.git import (
+    ConfigError,
+    git,
+    git_read,
+    git_toplevel,
+    integration_branch,
+)
 from argus.phases.group import ReservationGroupError, declared_group_members
 
 WORKTREES = ".argus-worktrees"
@@ -47,6 +52,21 @@ def worktree_path(home: Path, number: int, kind: str) -> Path:
         members = declared_group_members(document, number) if document else None
         number = min(map(int, members)) if members else number
     return home / WORKTREES / f"{kind}-{number:06d}"
+
+
+def _run_state_checkout(home: Path, number: int, kind: str) -> Path | None:
+    """The checkout that owns one run's state.
+
+    Stricter than gitsync's ``runstate_repo``, which answers with the board when
+    the run folder cannot be named: a file input needs the run's own file."""
+    if configured := conventions.runstate_repo(home):
+        return configured
+    find = conventions.resolve_issue_file
+    if kind == "phase":
+        find = conventions.resolve_phase_file
+    work_file = find(home, number) or "phase-000000.md"
+    run_dir = conventions.phase_run_dir(home, number, work_file)
+    return git_toplevel(run_dir) or conventions.board_repo(home)
 
 
 def _exclude_file(home: Path) -> Path:
@@ -113,9 +133,9 @@ def _link(home: Path, worktree: Path, relative: Path) -> None:
         return
 
 
-def open_worktree(home: Path, path: Path, config: Path, number: int) -> Path:
+def open_worktree(home: Path, path: Path, config: Path, number: int, kind: str) -> Path:
     """The checkout the run works in: its worktree, made when it is missing."""
-    if runstate_repo(home, number) == home:
+    if _run_state_checkout(home, number, kind) == home:
         # The one layout that keeps the run in the main checkout.
         print(NO_WORKTREE, file=sys.stderr)
         return home
@@ -142,7 +162,7 @@ def _unlinked_submodule_gap(path: Path) -> str:
     Git lists nothing inside such a folder, so the status check cannot see what a
     removal would delete. A folder that cannot be read is never taken as empty.
     """
-    for line in _run(path, "ls-files", "--stage", "-z").split("\0"):
+    for line in git_read(path, "ls-files", "--stage", "-z").split("\0"):
         if not line.startswith("160000 "):
             continue
         folder = path / line.split("\t", 1)[1]
@@ -166,10 +186,10 @@ def close_worktree(home: Path, path: Path) -> str:
     """
     if worktree_record.read_record(path) is None:
         return ""
-    if _run(path, "status", "--porcelain", "--untracked-files=all"):
+    if git_read(path, "status", "--porcelain", "--untracked-files=all"):
         return "it holds uncommitted changes"
     base = integration_branch(home)
-    if _run(path, "rev-list", "--count", "HEAD", "--not", "--remotes", base) != "0":
+    if git_read(path, "rev-list", "--count", "HEAD", "--not", "--remotes", base) != "0":
         return "it holds commits that are on no remote"
     runs = conventions.runs_dir(home)
     if runs.is_relative_to(home):
@@ -179,7 +199,7 @@ def close_worktree(home: Path, path: Path) -> str:
     if gap := _unlinked_submodule_gap(path):
         return gap
     # git refuses to remove a worktree whose submodule was replaced by a link.
-    for line in _run(path, "ls-files", "-v", "--stage").splitlines():
+    for line in git_read(path, "ls-files", "-v", "--stage").splitlines():
         if line.startswith("S 160000 "):
             name = line.split("\t", 1)[1]
             if (path / name).is_symlink():
@@ -212,10 +232,10 @@ def main(argv: list[str] | None = None) -> int:
         path = worktree_path(home, args.phase, args.kind)
         if args.action == "layout":
             # Asked before a phase is chosen; every number names the same tree.
-            own = runstate_repo(home, 0, "phase-000000.md") != home
+            own = _run_state_checkout(home, 0, "phase") != home
             print("worktree" if own else "shared")
         elif args.action == "open":
-            print(open_worktree(home, path, config.path, args.phase))
+            print(open_worktree(home, path, config.path, args.phase, args.kind))
         elif args.action == "path":
             print(path if worktree_record.read_record(path) else home)
         elif reason := close_worktree(home, path):
@@ -226,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         ReservationGroupError,
         LockRefused,
         OSError,
+        ValueError,
     ) as exc:
         print(exc, file=sys.stderr)
         return 1

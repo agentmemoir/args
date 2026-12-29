@@ -33,7 +33,7 @@ SHELL_RULES = {
 
 PY_RULES = {
     "raise_fail": re.compile(r"raise\s+Fail\("),
-    "raise_config": re.compile(r"raise\s+(ConfigError|ConfigException)\("),
+    "raise_config": re.compile(r"raise\s+(ConfigError|ConfigException|ReadFailed)\("),
     "raise_coordination": re.compile(
         r"raise\s+(CoordinationError|CoordinationUnavailable)\("
     ),

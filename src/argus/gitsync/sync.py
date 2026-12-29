@@ -14,6 +14,7 @@ from argus.gitsync.git import (
     current_branch,
     degraded,
     git,
+    git_read,
     integration_branch,
     is_git_repo,
     resolve_upstream,
@@ -126,7 +127,7 @@ def resync_integration(repo: str | Path, base: str | None = None) -> dict[str, A
     # could not happen" and "the merge would have conflicted" need different
     # responses from whoever reads it, and _merge's single blocked result
     # collapses them into one line that reads the same either way.
-    _, staged, _ = git(repo, "diff", "--cached", "--name-only")
+    staged = git_read(repo, "diff", "--cached", "--name-only")
     if staged:
         blocked_result = blocked(
             info,

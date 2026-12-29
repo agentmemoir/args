@@ -62,7 +62,9 @@ launchfault_halt "$TEST_NUMBER" tasks/issue.md "$RUN_DIR" config_error 2 "" ""
 """
 
 
-def stop_early(publication: Publication, tmp_path: Path, number: int) -> Path:
+def stop_early(
+    publication: Publication, tmp_path: Path, number: int, **extra: str
+) -> Path:
     run = tmp_path / "run"
     run.mkdir()
     gitsync = tmp_path / "gitsync.py"
@@ -84,6 +86,7 @@ def stop_early(publication: Publication, tmp_path: Path, number: int) -> Path:
         TEST_RUN=str(run),
         TEST_NUMBER=str(number),
         TEST_SETTINGS=json.dumps(settings),
+        **extra,
     )
     subprocess.run(["bash", "-c", HALT], env=env, check=True, timeout=60)
     return run
@@ -126,6 +129,23 @@ def test_a_save_that_cannot_push_halts_with_a_named_state(
     assert "state=PUSH_FAILED" in (run / "halted").read_text()
     record = json.loads((run / "halted.json").read_text())
     assert "not saved on its branch" in json.dumps(record)
+
+
+def test_a_branch_that_cannot_be_read_halts_the_save(
+    publication: Publication, tmp_path: Path, exec_dir: Path
+) -> None:
+    _token, task = publication.claim(1234567)
+    mode_issue_branch(publication.root, 1234567, task)
+    (publication.root / "code.txt").write_text("half a fix\n", encoding="utf-8")
+    broken = exec_dir / "git"
+    broken.write_text("#!/bin/sh\nexit 128\n", encoding="utf-8")
+    broken.chmod(0o755)
+
+    run = stop_early(publication, tmp_path, 1234567, CMD_GIT=str(broken))
+
+    assert "state=BRANCH_UNREADABLE" in (run / "halted").read_text()
+    record = json.dumps(json.loads((run / "halted.json").read_text()))
+    assert "rev-parse" in record and str(publication.root) in record
 
 
 def test_another_issue_branch_is_left_alone(

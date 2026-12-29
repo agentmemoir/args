@@ -3,12 +3,14 @@
 """The git primitives: one command runner, the remote and upstream facts, and the sync summary."""
 
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from argus.board.git import canonical_remote_url
 from argus.conventions import board_repo, setting
+from argus.disk_read import outside_every_checkout
 from argus.gitsync.summary import summarize
 from argus.redact import redact_userinfo
 from argus.worktree_record import checkout_relative
@@ -57,6 +59,10 @@ def integration_branch(repo: str | Path, default: str = INTEGRATION_BRANCH) -> s
 
 class ConfigError(Exception):
     """A usage or environment error (exit 2), not a sync conflict."""
+
+
+class ReadFailed(ConfigError):
+    """git did not give the whole answer, so nothing follows from it."""
 
 
 def git_binary() -> str:
@@ -113,6 +119,23 @@ def git(
     return p.returncode, out.strip(), err.strip()
 
 
+_LINE_ENDING_WARNING = re.compile(
+    r"(?m)^warning: in the working copy of '.*', (?:CRLF|LF) will be replaced by "
+    r"(?:LF|CRLF) the next time Git touches it\n?"
+)
+
+
+def git_read(repo: str | Path, *args: str, raw: bool = False) -> str:
+    """Stdout of one git read; git may exit 0 and only warn about a partial one."""
+    rc, out, err = git(repo, *args, raw=raw)
+    rest = _LINE_ENDING_WARNING.sub("", err).strip()
+    if rc != 0 or rest:
+        reason = (rest.splitlines() or [f"exit {rc}"])[0]
+        command = " ".join(args)
+        raise ReadFailed(f"git {command} in {repo} did not read it all: {reason}")
+    return out
+
+
 def push_moved(porcelain: str, branch: str) -> bool:
     """Whether a ``git push --porcelain`` moved ``branch``'s own remote ref.
 
@@ -157,10 +180,13 @@ def git_toplevel(path: str | Path) -> Path | None:
         candidate = candidate.parent
     while not candidate.exists() and candidate != candidate.parent:
         candidate = candidate.parent
-    rc, out, _ = git(candidate, "rev-parse", "--show-toplevel")
-    if rc != 0 or not out:
+    rc, out, err = git(candidate, "rev-parse", "--show-toplevel")
+    if rc == 0 and out and not err:
+        return Path(out).resolve()
+    # git also fails outside every checkout. Its text is localised: ask the disk.
+    if rc != 0 and outside_every_checkout(candidate):
         return None
-    return Path(out).resolve()
+    raise ReadFailed(f"git rev-parse --show-toplevel failed in {candidate}: {err}")
 
 
 def resolve_upstream(
@@ -191,7 +217,7 @@ def default_remote(repo: str | Path) -> str | None:
     _, remote, _, _ = resolve_upstream(repo)
     if remote:
         return remote
-    names = git(repo, "remote")[1].split()
+    names = git_read(repo, "remote").split()
     if "origin" in names:
         return "origin"
     return names[0] if len(names) == 1 else None
@@ -233,10 +259,10 @@ def configured_remote_urls(repo: str | Path, *, push: bool = False) -> set[str]:
 
 def classify(repo: str | Path, upstream: str) -> tuple[str, str, int, int, str]:
     """(local, tip, ahead, behind, relation) after a fetch."""
-    local = git(repo, "rev-parse", "HEAD")[1]
-    tip = git(repo, "rev-parse", upstream)[1]
-    ahead = int(git(repo, "rev-list", "--count", f"{upstream}..HEAD")[1] or 0)
-    behind = int(git(repo, "rev-list", "--count", f"HEAD..{upstream}")[1] or 0)
+    local = git_read(repo, "rev-parse", "HEAD")
+    tip = git_read(repo, "rev-parse", upstream)
+    ahead = int(git_read(repo, "rev-list", "--count", f"{upstream}..HEAD"))
+    behind = int(git_read(repo, "rev-list", "--count", f"HEAD..{upstream}"))
     if ahead == 0 and behind == 0:
         relation = "equal"
     elif ahead == 0:
@@ -253,32 +279,6 @@ def subjects(repo: str | Path, rev_range: str) -> list[str]:
         repo, "log", "--oneline", "--no-decorate", f"-n{MAX_SUBJECTS}", rev_range
     )
     return out.splitlines() if rc == 0 and out else []
-
-
-def incoming_paths(repo: str | Path, upstream: str) -> list[str]:
-    """The paths the incoming commits change, as a conservative superset.
-
-    The comparison is against the merge base, not against HEAD, because that is
-    the set the remote side actually brings: ``diff HEAD upstream`` would list
-    every path the local side has and the remote side does not as a deletion,
-    so a diverged phase would block on its own new files.
-
-    ``--no-renames`` lists a rename as a delete plus an add, so an edit to
-    either side of a rename is caught. Over-refusing is the safe direction: the
-    cost of a false overlap is one halted tick, the cost of a missed one is a
-    merge over unreviewed work.
-    """
-    rc, base, _ = git(repo, "merge-base", "HEAD", upstream)
-    if rc != 0 or not base:
-        return []
-    rc, out, _ = git(repo, "diff", "--name-only", "--no-renames", base, upstream)
-    return sorted(out.splitlines()) if rc == 0 and out else []
-
-
-def overlapping_paths(repo: str | Path, upstream: str, local: list[str]) -> list[str]:
-    """The locally-dirty paths the incoming commits also change."""
-    incoming = set(incoming_paths(repo, upstream))
-    return sorted(incoming & set(local))
 
 
 def blocked(info: dict[str, Any], reason: str, **extra: Any) -> dict[str, Any]:
@@ -312,7 +312,7 @@ def dirty_paths(repo: str | Path) -> list[str]:
 
     Ignored files (for example the runner's interface log and driver state) do not
     appear, so this is exactly the set a commit would carry."""
-    _, out, _ = git(repo, "status", "--porcelain=v1", "--untracked-files=all", raw=True)
+    out = git_read(repo, "status", "--porcelain=v1", "--untracked-files=all", raw=True)
     paths: list[str] = []
     for line in out.splitlines():
         if len(line) < 4:

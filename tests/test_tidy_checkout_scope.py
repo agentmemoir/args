@@ -45,6 +45,44 @@ def checkouts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Pa
     return public, nested
 
 
+def test_an_untracked_file_that_git_hides_is_preserved(
+    checkouts: tuple[Path, Path],
+) -> None:
+    public, _nested = checkouts
+    (public / ".gitignore").write_text("private-board/\n")
+    _git(public, "add", ".gitignore")
+    _git(public, "commit", "-q", "-m", "ignore the board")
+    _git(public, "config", "status.showUntrackedFiles", "no")
+    result = return_to_integration(public, base="main")
+    assert result["ok"], result
+    assert _git(public, "show", "feat/phase-1:note.txt") == "phase work"
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+def test_a_status_that_leaves_a_folder_out_stops_the_tidy(
+    checkouts: tuple[Path, Path], exec_dir: Path, when: str
+) -> None:
+    """``after`` the preservation commit, only the second status can see it."""
+    public, _nested = checkouts
+    (public / ".gitignore").write_text("private-board/\n")
+    lock = "mkdir locked && echo x > locked/new.txt && chmod 000 locked"
+    if when == "before":
+        subprocess.run(["sh", "-c", lock], cwd=public, check=True, timeout=30)
+    else:
+        hook = exec_dir / "post-commit"
+        hook.write_text(f"#!/bin/sh\n{lock}\n", encoding="utf-8")
+        hook.chmod(0o755)
+        _git(public, "config", "core.hooksPath", str(exec_dir))
+    try:
+        result = return_to_integration(public, base="main")
+    finally:
+        (public / "locked").chmod(0o700)
+    assert result["action"] == "continued", result
+    assert "git status" in result["warning"], result
+    assert "could not open directory" in result["warning"], result
+    assert current_branch(public) == "feat/phase-1"
+
+
 def test_an_ignored_board_checkout_does_not_block_the_preservation(
     checkouts: tuple[Path, Path],
 ) -> None:

@@ -10,6 +10,19 @@ from pathlib import Path
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 
 
+def make_checkout(root: Path) -> None:
+    """Make ``root`` the git checkout a driver run has, on its base branch."""
+    if (root / ".git").exists():
+        return
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    who = ["-c", "user.name=fixture", "-c", "user.email=fixture@example.test"]
+    for args in (
+        ["init", "-q", "-b", "main"],
+        ["commit", "-qm", "base", "--allow-empty"],
+    ):
+        subprocess.run(["git", *who, *args], cwd=root, env=env, check=True, timeout=30)
+
+
 def shell(tmp_path: Path, body: str) -> str:
     script = """
 set -euo pipefail

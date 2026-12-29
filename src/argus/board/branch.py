@@ -90,7 +90,7 @@ def _integration_ref(private: str | Path, remote: str) -> str:
     """
     branch = _integration_branch(private, remote)
     remote_ref = f"refs/remotes/{remote}/{branch}"
-    _git(
+    rc, _, err = _git(
         private,
         "fetch",
         "--quiet",
@@ -98,6 +98,11 @@ def _integration_ref(private: str | Path, remote: str) -> str:
         f"+refs/heads/{branch}:{remote_ref}",
         timeout=FETCH_TIMEOUT_S,
     )
+    if rc != 0:
+        raise CoordinationUnavailable(
+            f"cannot fetch the integration branch {branch!r} from {remote}: "
+            f"{_safe_detail(err)}"
+        )
     rc, commit, err = _git(private, "rev-parse", "--verify", remote_ref)
     if rc == 0 and commit.strip():
         return commit.strip()

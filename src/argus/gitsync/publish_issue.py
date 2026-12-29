@@ -15,7 +15,7 @@ from argus.gitsync.git import (
     _is_private_path,
     current_branch,
     dirty_paths,
-    git,
+    git_read,
     resolve_upstream,
     summarize,
 )
@@ -103,9 +103,9 @@ def publish_issue(
             )
         run = private / scopes[0]
         dirty = [private / p for p in dirty_paths(private)]
-        tracked = set(git(private, "ls-files", "-z", "--", scopes[0])[1].split("\0"))
+        tracked = set(git_read(private, "ls-files", "-z", "--", scopes[0]).split("\0"))
         staged = set(
-            git(private, "diff", "--cached", "--name-only", "-z")[1].split("\0")
+            git_read(private, "diff", "--cached", "--name-only", "-z").split("\0")
         )
         churn = [
             str(p)

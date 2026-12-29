@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from driver_maintenance_support import shell
+from driver_maintenance_support import make_checkout, shell
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 
@@ -80,6 +80,7 @@ def test_an_issue_resume_halt_keeps_the_branch_exit_code_and_cause(
     )
     setup = '. "$TEST_DRIVER/lib-driver-halt-record.sh"; RESUME_RUN_DIR="$RUN_DIR"\n'
     body = f"work_kind=issue; BRANCH_OUT='{out}'; BRANCH_RC=3\n"
+    make_checkout(tmp_path)
     shell(tmp_path, setup + body + RESUME_BRANCH)
     halt = (tmp_path / "halted").read_text()
     assert "rc=3 state=BLOCKED" in halt, halt

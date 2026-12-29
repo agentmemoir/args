@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from argus.notify.notifications import format_notification
+from driver_maintenance_support import make_checkout
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 
@@ -49,6 +50,7 @@ raise RuntimeError("gitsync crashed before it wrote a result")
 def cut_branch(
     tmp_path: Path, kind: str, released: bool, tool_source: str = REFUSING_TOOL
 ) -> tuple[str, str]:
+    make_checkout(tmp_path)
     tool = tmp_path / "argus/gitsync/main.py"
     tool.parent.mkdir(parents=True, exist_ok=True)
     tool.write_text(tool_source, encoding="utf-8")
