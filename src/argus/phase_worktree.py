@@ -136,6 +136,28 @@ def open_worktree(home: Path, path: Path, config: Path, number: int) -> Path:
     return path
 
 
+def _unlinked_submodule_gap(path: Path) -> str:
+    """Why a submodule folder with no checkout keeps the worktree, or "".
+
+    Git lists nothing inside such a folder, so the status check cannot see what a
+    removal would delete. A folder that cannot be read is never taken as empty.
+    """
+    for line in _run(path, "ls-files", "--stage", "-z").split("\0"):
+        if not line.startswith("160000 "):
+            continue
+        folder = path / line.split("\t", 1)[1]
+        if folder.is_symlink():
+            continue  # a link to the main checkout's submodule, not this worktree's
+        try:
+            if not folder.exists() or (folder / ".git").exists():
+                continue
+            if not folder.is_dir() or any(folder.iterdir()):
+                return "it holds files in a submodule folder that has no checkout"
+        except OSError:
+            return "it holds a submodule folder with no checkout that cannot be read"
+    return ""
+
+
 def close_worktree(home: Path, path: Path) -> str:
     """Remove the run's worktree. Returns why it stays, or "" when it is gone.
 
@@ -154,6 +176,8 @@ def close_worktree(home: Path, path: Path) -> str:
         copy = path / runs.relative_to(home)
         if copy.is_dir() and copy.resolve() == copy and any(copy.iterdir()):
             return "its run folder is not the main checkout's and holds files"
+    if gap := _unlinked_submodule_gap(path):
+        return gap
     # git refuses to remove a worktree whose submodule was replaced by a link.
     for line in _run(path, "ls-files", "-v", "--stage").splitlines():
         if line.startswith("S 160000 "):
