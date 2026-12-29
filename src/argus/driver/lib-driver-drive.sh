@@ -28,24 +28,6 @@ driver_lock_drop() {
   exec 9>&- || true
 }
 
-# True, after the error line, when the lock name <file> is a symbolic link. One
-# Needs You notice goes out for it, and the next only after the link was gone. A
-# send that failed is tried again.
-driver_lock_linked() {   # <file> <shown>
-  local sent="$RUN_DIR/log-last-notice-${1##*/}"
-  [ -L "$1" ] || { [ ! -e "$sent" ] || rm -f "$sent"; return 1; }
-  log_print "$(driver_lock_link_line "$2")"
-  [ -f "$sent" ] && return 0
-  notify "Needs You. Lock file $2 is a symbolic link, so Argus starts no work. Action: remove the link."
-  [ "${NOTIFY_DEAD:-0}" = 1 ] || run_file_write "$sent" date
-  return 0
-}
-
-# The same for the driver lock.
-driver_lock_is_link() {
-  driver_lock_linked "$LOCK" "driver.lock in the run-state folder"
-}
-
 # Take the driver lock, or report that another instance holds it. A link at the
 # lock's name ends the command here.
 driver_lock_take() {

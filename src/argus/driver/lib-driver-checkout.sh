@@ -63,6 +63,24 @@ driver_lock_link_line() {   # <shown>
   printf 'argus: lock file %s is a symbolic link; remove it and run again\n' "$1"
 }
 
+# True, after the error line, when the lock name <file> is a symbolic link. One
+# Needs You notice goes out for it, and the next only after the link was gone. A
+# send that failed is tried again.
+driver_lock_linked() {   # <file> <shown>
+  local sent="$RUN_DIR/log-last-notice-${1##*/}"
+  [ -L "$1" ] || { [ ! -e "$sent" ] || rm -f "$sent"; return 1; }
+  log_print "$(driver_lock_link_line "$2")"
+  [ -f "$sent" ] && return 0
+  notify "Needs You. Lock file $2 is a symbolic link, so Argus starts no work. Action: remove the link."
+  [ "${NOTIFY_DEAD:-0}" = 1 ] || run_file_write "$sent" date
+  return 0
+}
+
+# The same for the driver lock.
+driver_lock_is_link() {
+  driver_lock_linked "$LOCK" "driver.lock in the run-state folder"
+}
+
 # Returns 0 when another driver holds the checkout lock. The probe takes the lock
 # inside a subshell and drops it on exit. A checkout with no lock file path is not
 # held. A link at the lock name is not opened, and the checkout counts as held.
