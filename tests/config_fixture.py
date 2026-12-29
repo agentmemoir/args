@@ -3,6 +3,7 @@
 """The sample, the base document, and the helpers shared by the config tests."""
 
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -142,3 +143,38 @@ def run_cli(args: list[str], cwd: str | Path) -> subprocess.CompletedProcess[str
         text=True,
         capture_output=True,
     )
+
+
+# What a work selector writes to stderr before it refuses or reports.
+SELECTOR_TEXT = b"selector \x1b]0;t\x07\xc2\x9b31m\r refused\n"
+
+
+def self_test_env(tmp_path: Path, selector: int | None = None) -> dict[str, str]:
+    """The driver's environment, with its bundled self-tests answered at once.
+
+    `--check` runs the bundled self-tests of the work selector and of the board.
+    They take most of its time on a loaded host and check nothing the callers
+    read, so each one exits 0 here. With `selector` set to an exit code, the
+    work selector run that `--check` makes writes SELECTOR_TEXT and exits with
+    that code, so a test can read the refusal it expects. With `selector` None,
+    the selector runs for real, because the readiness report reads its answer.
+    The hook is loaded only by the Python processes the driver starts.
+    """
+    site = tmp_path / "site"
+    site.mkdir(exist_ok=True)
+    hook = [
+        "import os, sys",
+        "if any(a in ('self-test', '--self-test') for a in sys.argv):",
+        "    os._exit(0)",
+    ]
+    if selector is not None:
+        hook += [
+            "if any(a.endswith('next_phase.py') for a in sys.argv):",
+            f"    sys.stderr.buffer.write({SELECTOR_TEXT!r})",
+            "    sys.stderr.flush()",
+            f"    os._exit({selector})",
+        ]
+    (site / "sitecustomize.py").write_text("\n".join(hook) + "\n")
+    inherited = os.environ.get("PYTHONPATH")
+    path = os.pathsep.join([str(site), inherited] if inherited else [str(site)])
+    return {**os.environ, "PYTHONPATH": path}

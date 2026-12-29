@@ -60,10 +60,12 @@ def file_transaction(
     and the refspec is never forced, so the remote is never overwritten.
 
     After the last attempt it fails closed and keeps the checkout, because the
-    local commit is then the only copy of a state the remote refused. The
-    branch must already exist on the remote, unlike a board branch: a phases
-    branch is the repository's own branch, and creating it from an unrelated
-    integration tip would publish a branch nobody asked for.
+    local commit is then the only copy of a state the remote refused. A push
+    that times out or raises keeps it too, at any attempt: the remote may not
+    have the commit. The branch must already exist on the remote, unlike a
+    board branch: a phases branch is the repository's own branch, and creating
+    it from an unrelated integration tip would publish a branch nobody asked
+    for.
     """
     last_error = None
     swept, reclaimed = sweep_stale_worktrees()
@@ -85,6 +87,8 @@ def file_transaction(
             new_commit = _commit_paths(checkout.path, staged, message)
             if new_commit is None:
                 return
+            # Stays set if the push raises before it gives an answer.
+            checkout.keep = True
             with fetch_serialized(repo):
                 rc, out, err = _git(
                     checkout.path,

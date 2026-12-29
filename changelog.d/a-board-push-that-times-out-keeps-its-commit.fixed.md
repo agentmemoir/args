@@ -1,0 +1,1 @@
+A board commit whose push times out or fails with an error is saved on a ref under `refs/argus/coordination-kept/`, like a refused one, and the message names the ref and the repository. ([#496](https://github.com/agentmemoir/args/issues/496))
