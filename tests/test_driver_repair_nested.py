@@ -176,6 +176,48 @@ compgen -G "$RUN_DIR/repair-kept-7-*" >/dev/null && echo aside || echo none
     assert out.split()[-2:] == (["gone", "aside"] if moved else ["stayed", "none"])
 
 
+def test_an_unpushed_commit_of_a_moved_worktree_gets_one_ref(tmp_path: Path) -> None:
+    out = _run(
+        tmp_path,
+        """
+git -C "$wt" commit -q --allow-empty -m unpushed
+git init -q "$wt/new"
+repair_worktree_prune
+repair_worktree_prune
+git -C "$REPO" worktree remove --force "$RUN_DIR"/repair-kept-7-*
+git -C "$REPO" for-each-ref --format='%(refname) %(subject)' refs/argus/repair-backup
+""",
+    )
+    ref, subject = out.splitlines()[-1].split()
+    assert subject == "unpushed"
+    assert out.count("NOTIFY") == 1 and f"is saved as {ref} " in out
+    assert "commits made in a submodule" in out
+
+
+@pytest.mark.parametrize(
+    "cause",
+    [
+        pytest.param('git init -q "$wt/new"', id="pushed-head"),
+        pytest.param(
+            'git -C "$wt" commit -q --allow-empty -m unpushed && rm "$wt/.git"',
+            id="stays-in-place",
+        ),
+    ],
+)
+def test_no_ref_is_made_without_a_move_or_an_unpushed_commit(
+    tmp_path: Path, cause: str
+) -> None:
+    out = _run(
+        tmp_path,
+        cause
+        + """
+repair_worktree_prune
+git -C "$REPO" for-each-ref refs/argus/repair-backup
+""",
+    )
+    assert out.count("NOTIFY") == 1 and "repair-backup" not in out
+
+
 @pytest.mark.parametrize(
     "work",
     [

@@ -47,7 +47,7 @@ repair_registered() {  # <worktree>
 # Move a worktree out of the next round's way and delete nothing. When it cannot
 # move, it stays, and the same cause sends no second notice on the next tick.
 repair_set_aside() {  # <worktree> <key> <why>
-  local wt="$1" key="$2" why="$3" dest modules config text marker="$RUN_DIR/log-last-repair-kept-$2"
+  local wt="$1" key="$2" why="$3" dest modules config tip ref saved="" text marker="$RUN_DIR/log-last-repair-kept-$2"
   dest="$RUN_DIR/repair-kept-$key-$(date +%s)"
   # With no .git entry, Git cannot follow the folder to a new path.
   if [ -e "$wt/.git" ] && [ ! -e "$dest" ] && mv "$wt" "$dest" 2>/dev/null; then
@@ -61,8 +61,18 @@ repair_set_aside() {  # <worktree> <key> <why>
         [ ! -f "${config%/config}/HEAD" ] \
           || lockfree "$CMD_GIT" config --file "$config" --unset-all core.worktree 2>/dev/null || true
       done < <(find "$modules" -name config -type f -print0 2>/dev/null)
+      # Removing the worktree drops its detached HEAD, so a commit the remote lacks
+      # gets a backup ref. Only here: the move happens once.
+      if tip="$(lockfree "$CMD_GIT" -C "$dest" rev-parse -q --verify HEAD 2>/dev/null)" && ! repair_pushed "$dest" "$tip"; then
+        ref="refs/argus/repair-backup/$key-$(date +%s)"
+        if lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" 2>/dev/null; then
+          saved=" Its commit that was not pushed is saved as $ref (commit ${tip:0:12})."
+        else
+          saved=" Argus could not save a ref for its commit ${tip:0:12}, which was not pushed."
+        fi
+      fi
       rm -f "$marker"
-      notify "Repair $key: $why, so Argus moved the worktree to $dest and deleted nothing. Copy what you need from it, then run 'git worktree remove --force $dest'."
+      notify "Repair $key: $why, so Argus moved the worktree to $dest and deleted nothing.$saved Copy what you need from it, commits made in a submodule too, then run 'git worktree remove --force $dest', which deletes them."
       return 0
     fi
     mv "$dest" "$wt"
