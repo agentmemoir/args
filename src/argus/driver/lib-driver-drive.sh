@@ -28,13 +28,6 @@ driver_lock_drop() {
   exec 9>&- || true
 }
 
-# True, after the error line, when the driver lock's name is a symbolic link.
-driver_lock_is_link() {
-  [ -L "$LOCK" ] || return 1
-  say "$(driver_lock_link_line "driver.lock in the run-state folder")"
-  return 0
-}
-
 # Take the driver lock, or report that another instance holds it. A link at the
 # lock's name ends the command here.
 driver_lock_take() {
@@ -124,6 +117,9 @@ _drive() {
   fi
 
   driver_lock_take || return 1
+  # The printed crontab line starts a tick without cron's lock when that name is a
+  # link, so the tick raises the notice and stops here.
+  ! driver_lock_linked "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1
 
   # The tick is the renewer of the claim this machine holds. The board measures a
   # claim from its newest heartbeat once work has begun, so a claim nobody renews
@@ -210,6 +206,10 @@ _drive() {
   # one silently drops the child's ownership fence; a resume fills them too.
   local out rc=0 number rel reservation_id="" reservation_generation=""
   local selection selection_rc=0 selection_state unknown_state
+
+  # A link at the checkout lock's name refuses every launch, so the tick stops
+  # here, before it takes a claim.
+  ! driver_lock_linked "$(driver_checkout_lock)" "argus-driver-checkout.lock in the git directory" || return 1
 
   # An issue GitHub reports closed has nothing to resume: its record goes and the
   # tick selects again. A state that cannot be checked refuses the tick.

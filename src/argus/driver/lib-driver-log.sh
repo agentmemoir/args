@@ -18,8 +18,10 @@ log() {
   fi
 }
 
-# log, and also speak on stdout so a manual run is not silent (cron captures it).
-say() { log "$*"; [ "$DRY_RUN" = 1 ] && return 0; printf '%s\n' "$*"; }
+# log, and also print on stdout so a manual run is not silent (cron captures it).
+# Not named say: a shell that lacks this file would then run the system command of
+# that name, and macOS say reads its text aloud.
+log_print() { log "$*"; [ "$DRY_RUN" = 1 ] && return 0; printf '%s\n' "$*"; }
 
 # Log a line only when it differs from the last one logged under the same key.
 #

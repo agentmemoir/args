@@ -43,7 +43,11 @@ def test_a_refused_claim_logs_the_board_reason(tmp_path: Path) -> None:
     (stubs / "board" / "reservations.py").write_text(BOARD_ANSWER, encoding="utf-8")
     done = subprocess.run(
         ["bash", "-c", SCRIPT, "bash", str(CLAIM_LIB)],
-        env={"PY": sys.executable, "STUBS": str(stubs), "PATH": "/usr/bin:/bin"},
+        env={
+            "PY": sys.executable,
+            "STUBS": str(stubs),
+            "PATH": f"{Path(__file__).with_name('quiet-bin')}:/usr/bin:/bin",
+        },
         capture_output=True,
         text=True,
         encoding="utf-8",

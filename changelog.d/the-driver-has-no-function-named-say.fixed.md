@@ -1,0 +1,1 @@
+The driver's function that logs and prints a line is named `log_print`, not `say`. A shell that sourced other driver files without it ran the macOS speech command `say`, which read the message aloud. The tests put a silent `say` first on `PATH`. ([#480](https://github.com/agentmemoir/args/issues/480))

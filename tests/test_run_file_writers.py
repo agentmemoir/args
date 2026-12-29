@@ -25,6 +25,7 @@ for name in log checkout drive fence run select control halt-record; do
 done
 . "$DRIVER/phase-tmux.sh"
 ts() { printf fixture-time; }
+notify() { :; }
 DRY_RUN=0; REPO="$ROOT"; ARGUS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase
 RUN_DIR="$ROOT/run"; LOG="$RUN_DIR/driver.log"; LOCK="$RUN_DIR/driver.lock"
 CLAIM="$RUN_DIR/claim"; HALT="$RUN_DIR/halted"; WORK_SOURCE_FLAGS=()

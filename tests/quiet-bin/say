@@ -1,0 +1,3 @@
+#!/bin/sh
+# Silent stand-in for the macOS speech command, first on PATH in every test.
+exit 0
