@@ -4,12 +4,11 @@
 
 import copy
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
 
-from config_fixture import BASE, PHASES_LOCAL, write
+from config_fixture import BASE, PHASES_LOCAL, self_test_env, write
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-driver.sh"
 # Controls of each kind, with the eight-bit introducer raw and encoded.
@@ -34,27 +33,6 @@ def _run(config: Path, *args: str, env: dict[str, str] | None = None) -> str:
         text,
     )
     return text
-
-
-def _env(tmp_path: Path) -> dict[str, str]:
-    """The driver's environment, with its self-tests and selector answered at once.
-
-    `--check` runs the self-tests of the work selector and the board. They take
-    most of its time on a loaded host and check nothing this test reads. The
-    hook is loaded only by the Python processes the driver starts.
-    """
-    site = tmp_path / "site"
-    site.mkdir()
-    (site / "sitecustomize.py").write_text(
-        "import os, sys\n"
-        "if any(a in ('self-test', '--self-test') for a in sys.argv):\n"
-        "    os._exit(0)\n"
-        "if any(a.endswith('next_phase.py') for a in sys.argv):\n"
-        "    os._exit(0)\n"
-    )
-    inherited = os.environ.get("PYTHONPATH")
-    path = os.pathsep.join([str(site), inherited] if inherited else [str(site)])
-    return {**os.environ, "PYTHONPATH": path}
 
 
 def test_commands_print_run_file_text_as_plain_text(tmp_path: Path) -> None:
@@ -92,6 +70,8 @@ def test_commands_print_run_file_text_as_plain_text(tmp_path: Path) -> None:
     (state / "halted.json").write_text(json.dumps(record))
 
     assert "halt record for phase phase " in _run(config, "--dry-run")
-    assert "halt: halt " in _run(config, "--check", env=_env(tmp_path))
+    assert "halt: halt " in _run(
+        config, "--check", env=self_test_env(tmp_path, selector=0)
+    )
     assert "resume refused" in _run(config, "--resume")
     assert "has a run result or resume state" in _run(config, "--clear-halt")

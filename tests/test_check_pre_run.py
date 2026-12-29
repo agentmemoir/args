@@ -3,10 +3,11 @@
 """`argus --check` runs the pipeline's pre_run hook through the real entry point."""
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
+
+from config_fixture import self_test_env
 
 ROOT = Path(__file__).resolve().parents[1]
 REFUSED = "pre_run hook: REFUSED (exit 1: no hooks installed)"
@@ -110,7 +111,7 @@ def check(config: Path, root: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(ROOT / "bin/argus"), "--config", str(config), "--check"],
         cwd=root,
-        env={**os.environ, "DISABLE_NOTIFY": "1"},
+        env={**self_test_env(config.parent), "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,

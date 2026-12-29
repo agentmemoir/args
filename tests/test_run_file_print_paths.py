@@ -9,15 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from config_fixture import BASE, PHASES_LOCAL, write
+from config_fixture import BASE, PHASES_LOCAL, self_test_env, write
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-driver.sh"
 # Controls of each kind, with the eight-bit introducer raw and encoded.
 CONTROLS = b"\x1b]0;t\x07\x1b[2J\x1bPq\x1b\\\xc2\x9b31m\x9b31m\r\x08\x7f"
 # The same kinds as text, for a value inside a JSON document.
 TEXT = "\x1b]0;t\x07\x1b[2J\x9b31m\r\x7f"
-# What a work selector writes to stderr before it refuses or reports.
-SELECTOR_TEXT = b"selector \x1b]0;t\x07\xc2\x9b31m\r refused\n"
 
 
 def _run(config: Path, *args: str, env: dict[str, str] | None = None) -> str:
@@ -70,55 +68,32 @@ def _halt_record(state: Path, run_dir: Path) -> None:
     (state / "halted.json").write_text(json.dumps(record))
 
 
-def _env(tmp_path: Path, rc: int | None = None) -> dict[str, str]:
-    """The driver's environment, with its self-tests answered at once.
-
-    The self-test runs that `--check` makes take most of its time and check
-    nothing these tests read. A work selector run that is not a self-test writes
-    SELECTOR_TEXT and exits with rc, when rc is given. The hook is loaded only by
-    the Python processes the driver starts in this environment.
-    """
-    site = tmp_path / "site"
-    site.mkdir()
-    selector = (
-        f"    sys.stderr.buffer.write({SELECTOR_TEXT!r})\n"
-        "    sys.stderr.flush()\n"
-        f"    os._exit({rc})\n"
-        if rc is not None
-        else "    os._exit(0)\n"
-    )
-    (site / "sitecustomize.py").write_text(
-        "import os, sys\n"
-        "if any(a in ('self-test', '--self-test') for a in sys.argv):\n"
-        "    os._exit(0)\n"
-        "if any(a.endswith('next_phase.py') for a in sys.argv):\n" + selector
-    )
-    path = os.pathsep.join([str(site), os.environ.get("PYTHONPATH", "")])
-    return {**os.environ, "PYTHONPATH": path}
-
-
 def test_check_halt_line_is_plain_text(tmp_path: Path) -> None:
     config, state = _config(tmp_path)
     (state / "halted").write_bytes(b"halt " + CONTROLS + b"reason\n")
-    assert "halt: halt " in _run(config, "--check", env=_env(tmp_path))
+    assert "halt: halt " in _run(
+        config, "--check", env=self_test_env(tmp_path, selector=0)
+    )
 
 
 def test_check_halt_record_line_is_plain_text(tmp_path: Path) -> None:
     config, state = _config(tmp_path)
     _halt_record(state, tmp_path / "runs" / "phase-100010")
-    assert "halt record: phase phase " in _run(config, "--check", env=_env(tmp_path))
+    assert "halt record: phase phase " in _run(
+        config, "--check", env=self_test_env(tmp_path, selector=0)
+    )
 
 
 def test_check_selector_refusal_is_plain_text(tmp_path: Path) -> None:
     config, _ = _config(tmp_path)
-    text = _run(config, "--check", env=_env(tmp_path, 2))
+    text = _run(config, "--check", env=self_test_env(tmp_path, selector=2))
     assert "work source command line: REFUSED" in text
     assert "  selector " in text
 
 
 def test_check_selector_unexpected_output_is_plain_text(tmp_path: Path) -> None:
     config, _ = _config(tmp_path)
-    text = _run(config, "--check", env=_env(tmp_path, 1))
+    text = _run(config, "--check", env=self_test_env(tmp_path, selector=1))
     assert "work source command line: UNEXPECTED" in text
     assert "  selector " in text
 
@@ -126,7 +101,7 @@ def test_check_selector_unexpected_output_is_plain_text(tmp_path: Path) -> None:
 def test_dry_run_selector_refusal_is_plain_text(tmp_path: Path) -> None:
     config, _ = _config(tmp_path, glide=sys.executable)
     (tmp_path / "project" / "plans").mkdir(parents=True)
-    text = _run(config, "--dry-run", env=_env(tmp_path, 2))
+    text = _run(config, "--dry-run", env=self_test_env(tmp_path, selector=2))
     assert "selector " in text
 
 

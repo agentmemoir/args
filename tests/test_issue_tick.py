@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from config_fixture import BASE, write
+from config_fixture import BASE, self_test_env, write
 from issues_fixture import argv, fake_gh, fixture_update, issue
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,12 +169,14 @@ def backlog(tmp_path: Path, exec_dir: Path) -> Path:
     return tmp_path
 
 
-def argus(base: Path, tmux_dir: Path, *flags: str) -> subprocess.CompletedProcess[str]:
+def argus(
+    base: Path, tmux_dir: Path, *flags: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [str(ROOT / "bin/argus"), "--config", str(base / "config.json"), *flags],
         cwd=base / "root",
         env={
-            **os.environ,
+            **(os.environ if env is None else env),
             "TMUX_TMPDIR": str(tmux_dir),
             "DISABLE_NOTIFY": "1",
             "DRIVER_STUB_RC": "0",
@@ -290,7 +292,7 @@ def test_readiness_report_names_the_github_failure(
         check=True,
     )
     fixture_update(backlog, mode="failure", error=error)
-    report = argus(backlog, tmux_dir, "--check")
+    report = argus(backlog, tmux_dir, "--check", env=self_test_env(backlog))
     assert report.returncode != 0, report.stdout
     refused = [
         line
