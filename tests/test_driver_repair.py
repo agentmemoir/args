@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from driver_maintenance_support import shell
+from driver_maintenance_support import REPAIR_WORKTREE, repair_checkout, shell
 
 CLI = """
 REPAIR_PIPELINE="$TEST_ROOT/repair.yaml"; : >"$REPAIR_PIPELINE"; REPAIR_ATTEMPTS=3; REPAIR_WAIT=600; PENDING_PUBLISHED=0
@@ -90,39 +90,11 @@ def test_an_escalation_is_a_notice(tmp_path: Path) -> None:
     assert "pending=0" in events
 
 
-def _git(*args: str) -> None:
-    subprocess.run(
-        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
-        check=True,
-        capture_output=True,
-        stdin=subprocess.DEVNULL,
-        timeout=30,
-    )
-
-
-def _checkout(tmp_path: Path, ignore: str) -> Path:
-    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
-    _git("init", "-q", "--bare", str(origin))
-    _git("clone", "-q", str(origin), str(repo))
-    (repo / ".gitignore").write_text(ignore, encoding="utf-8")
-    _git("-C", str(repo), "add", ".gitignore")
-    _git("-C", str(repo), "commit", "-qm", "base")
-    _git("-C", str(repo), "push", "-q", "origin", "HEAD:refs/heads/feature/fixture")
-    (repo / "state/runs/.driver").mkdir(parents=True)
-    return repo
-
-
-WORKTREE = """
-REPO="$TEST_ROOT/repo"; WF="$REPO/state/runs"; RUN_DIR="$WF/.driver"; CMD_GIT=git
-notify() { log "NOTIFY $*"; }
-"""
-
-
 def test_a_round_gets_a_worktree_and_a_later_tick_removes_it(tmp_path: Path) -> None:
-    repo = _checkout(tmp_path, "/state\n")
+    repo = repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 before="$(git -C "$REPO" rev-parse --abbrev-ref HEAD)"
 repair_worktree_add 7 feature/fixture && echo added
@@ -148,10 +120,10 @@ repair_worktree_prune
 def test_a_commit_the_remote_lacks_is_kept_even_with_a_tracking_ref(
     tmp_path: Path,
 ) -> None:
-    _checkout(tmp_path, "/state\n")
+    repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 repair_worktree_add 7 feature/fixture
 wt="$RUN_DIR/repair-worktree-7"
@@ -165,10 +137,10 @@ repair_worktree_remove "$wt"
 
 
 def test_a_commit_the_remote_has_is_not_kept(tmp_path: Path) -> None:
-    _checkout(tmp_path, "/state\n")
+    repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 repair_worktree_add 7 feature/fixture
 wt="$RUN_DIR/repair-worktree-7"
@@ -182,10 +154,10 @@ repair_worktree_remove "$wt"
 
 
 def test_a_link_git_would_commit_refuses_the_round(tmp_path: Path) -> None:
-    _checkout(tmp_path, "other\n")
+    repair_checkout(tmp_path, "other\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 repair_worktree_add 7 feature/fixture || echo refused
 [ -e "$RUN_DIR/repair-worktree-7" ] || echo removed
@@ -200,7 +172,7 @@ repair_worktree_add 7 feature/fixture || echo refused
 def test_a_linked_exclude_file_or_info_folder_refuses_the_round(
     tmp_path: Path, linked: str
 ) -> None:
-    repo = _checkout(tmp_path, "state/\n")
+    repo = repair_checkout(tmp_path, "state/\n")
     outside = tmp_path / "shared-info"
     outside.mkdir()
     shared = outside / "exclude"
@@ -213,7 +185,7 @@ def test_a_linked_exclude_file_or_info_folder_refuses_the_round(
     name.symlink_to(shared if linked == "info/exclude" else outside)
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 repair_worktree_add 7 feature/fixture || echo refused
 [ -e "$RUN_DIR/repair-worktree-7" ] || echo removed
@@ -243,11 +215,11 @@ reconcile_pending_reviews
 
 
 def test_a_hostile_branch_name_is_only_an_argument(tmp_path: Path) -> None:
-    _checkout(tmp_path, "/state\n")
+    repair_checkout(tmp_path, "/state\n")
     hostile = 'x"$(touch_PWNED)"'
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + f"""
 git -C "$REPO" push -q origin 'HEAD:refs/heads/{hostile}'
 head="$(git -C "$REPO" rev-parse HEAD)"
@@ -261,10 +233,10 @@ echo done
 
 
 def test_a_commit_only_on_a_pull_ref_is_not_kept_as_pushed(tmp_path: Path) -> None:
-    _checkout(tmp_path, "/state\n")
+    repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 repair_worktree_add 7 feature/fixture
 wt="$RUN_DIR/repair-worktree-7"
@@ -280,10 +252,10 @@ repair_worktree_remove "$wt"
 def test_a_round_that_ran_no_agent_saves_no_backup(tmp_path: Path) -> None:
     # The base merge left an uncommitted file. No agent ran, so no backup and no
     # "work is saved" notice may be made for it.
-    _checkout(tmp_path, "/state\n")
+    repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 notify() { echo "NOTIFY $*"; }
 repair_worktree_add 7 feature/fixture
@@ -298,10 +270,10 @@ repair_worktree_remove "$wt" none
 
 
 def test_a_round_that_ran_an_agent_keeps_its_edits(tmp_path: Path) -> None:
-    _checkout(tmp_path, "/state\n")
+    repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
-        WORKTREE
+        REPAIR_WORKTREE
         + """
 notify() { echo "NOTIFY $*"; }
 repair_worktree_add 7 feature/fixture

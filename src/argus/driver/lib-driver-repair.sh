@@ -69,15 +69,23 @@ repair_pushed() {
 # Remove one repair worktree. Work that never reached the remote is saved first
 # (hard line 2): uncommitted edits become one commit on top of HEAD, and a ref
 # under refs/argus/repair-backup/ keeps it. Argus never pushes or deletes that
-# ref. When the backup fails, the worktree stays and the next tick tries again.
+# ref. When the backup or a read of the worktree fails, the worktree stays and the
+# next tick tries again.
 # The second argument is "none" when the round ran no agent: its uncommitted state is
 # then the base merge, not repair work, so no edits are saved. Only a commit the
 # remote lacks still gets a backup ref.
 repair_worktree_remove() {
-  local wt="$1" saves="${2:-agent}" key ref tip tree
+  local wt="$1" saves="${2:-agent}" key ref tip="" tree warn dirty="" unread=""
   key="${wt##*/repair-worktree-}"
-  tip="$(lockfree "$CMD_GIT" -C "$wt" rev-parse -q --verify HEAD 2>/dev/null || true)"
-  if [ "$saves" = agent ] && [ -n "$tip" ] && [ -n "$(lockfree "$CMD_GIT" -C "$wt" status --porcelain 2>/dev/null | head -1)" ]; then
+  # A folder with no .git entry would answer for the checkout around it.
+  [ -e "$wt/.git" ] && tip="$(lockfree "$CMD_GIT" -C "$wt" rev-parse -q --verify HEAD 2>/dev/null)" || unread=1
+  # Git can exit 0 and only warn about a folder it could not open, so a warning is a failed read too.
+  if [ "$saves" = agent ] && [ -z "$unread" ]; then
+    warn="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>&1 >/dev/null)" && [ -z "$warn" ] \
+      && dirty="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>/dev/null)" || unread=1
+  fi
+  [ -z "$unread" ] || { notify "Repair $key: Argus could not read the state of $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
+  if [ -n "$dirty" ]; then
     # Plumbing only: no hook runs, and a missing Git identity cannot refuse it.
     tip="$(lockfree "$CMD_GIT" -C "$wt" add -A >/dev/null 2>&1 \
       && tree="$(lockfree "$CMD_GIT" -C "$wt" write-tree)" \
@@ -86,7 +94,7 @@ repair_worktree_remove() {
       || tip=""
     [ -n "$tip" ] || { notify "Repair $key: Argus could not save the edits in $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
   fi
-  if [ -n "$tip" ] && ! repair_pushed "$wt" "$tip"; then
+  if ! repair_pushed "$wt" "$tip"; then
     ref="refs/argus/repair-backup/$key-$(date +%s)"
     lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" \
       || { notify "Repair $key: Argus could not save the work in $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }

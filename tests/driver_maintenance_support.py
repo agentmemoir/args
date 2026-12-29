@@ -93,3 +93,31 @@ PUBLICATION=open
     )
     assert result.returncode == 0, result.stderr
     return result.stdout
+
+
+def git(*args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        check=True,
+        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        timeout=30,
+    )
+
+
+def repair_checkout(tmp_path: Path, ignore: str) -> Path:
+    origin, repo = tmp_path / "origin.git", tmp_path / "repo"
+    git("init", "-q", "--bare", str(origin))
+    git("clone", "-q", str(origin), str(repo))
+    (repo / ".gitignore").write_text(ignore, encoding="utf-8")
+    git("-C", str(repo), "add", ".gitignore")
+    git("-C", str(repo), "commit", "-qm", "base")
+    git("-C", str(repo), "push", "-q", "origin", "HEAD:refs/heads/feature/fixture")
+    (repo / "state/runs/.driver").mkdir(parents=True)
+    return repo
+
+
+REPAIR_WORKTREE = """
+REPO="$TEST_ROOT/repo"; WF="$REPO/state/runs"; RUN_DIR="$WF/.driver"; CMD_GIT=git
+notify() { log "NOTIFY $*"; }
+"""
