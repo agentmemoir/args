@@ -67,9 +67,7 @@ def _run(tmp_path: Path, script: str) -> str:
             "sub",
             id="deinitialized-submodule",
         ),
-        pytest.param(
-            'echo work >"$wt/sub/new"', "sub/new", id="file-without-checkout"
-        ),
+        pytest.param('echo work >"$wt/sub/new"', "sub/new", id="file-without-checkout"),
         pytest.param(
             'mkdir -p "$wt/ignored/locked" && chmod 000 "$wt/ignored/locked"',
             "ignored/locked",

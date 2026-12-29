@@ -43,16 +43,12 @@ git -C "$REPO" show "$ref:new.txt" || echo lost
             id="status-fails",
         ),
         pytest.param('chmod 000 "$wt/work"', True, id="status-only-warns"),
-        pytest.param(
-            'git -C "$wt" checkout -q --orphan unborn', True, id="head-fails"
-        ),
+        pytest.param('git -C "$wt" checkout -q --orphan unborn', True, id="head-fails"),
         # Git would answer for the checkout around the folder.
         pytest.param('rm "$wt/.git"', False, id="not-a-worktree"),
     ],
 )
-def test_an_unread_worktree_is_kept(
-    tmp_path: Path, unread: str, moved: bool
-) -> None:
+def test_an_unread_worktree_is_kept(tmp_path: Path, unread: str, moved: bool) -> None:
     repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,

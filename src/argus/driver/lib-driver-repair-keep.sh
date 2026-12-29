@@ -67,7 +67,7 @@ repair_set_aside() {  # <worktree> <key> <why>
     fi
     mv "$dest" "$wt"
   fi
-  text="Repair $key: $why, and Argus could not move the worktree aside, so it stays at $wt. Copy what you need from it, delete that folder, then run 'git -C $REPO worktree prune'."
+  text="Repair $key: $why, and Argus could not move the worktree aside, so it stays at $wt. Copy what you need from it, delete that folder, then run 'git worktree prune' in $REPO."
   [ "$(cat "$marker" 2>/dev/null)" != "$text" ] || return 0
   notify "$text"
   run_file_write "$marker" printf '%s' "$text"
