@@ -1,0 +1,1 @@
+A named pipe at a driver lock name is refused with a message. The driver lock opens and the checkout lock read used to wait on it until a writer opened it, and the crontab line's flock did the same at the cron lock name. ([#484](https://github.com/agentmemoir/args/issues/484))

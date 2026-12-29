@@ -30,9 +30,12 @@ HARMLESS = re.compile(r"[0-9&]?>>?\s*/dev/null|[0-9]?>&[0-9-]")
 
 SHELL_ALLOWED = {
     # A lock is opened only when its name is not a link, and checked after the lock.
-    'lib-driver-checkout.sh|if ( exec 8<>"$lock" && driver_flock 8 '
-    '&& driver_lock_fd_holds_the_name 8 "$lock" ); then',
-    'lib-driver-checkout.sh|exec 8<>"$lock" || return 1',
+    'lib-driver-checkout.sh|if ( exec 8<>"$lock" && driver_fd_is_regular 8 '
+    '&& driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ) 2>/dev/null; then',
+    # A lock is opened read and write, so a named pipe at the name opens at once and
+    # the type check after the open refuses it. Nothing is written to the lock.
+    'lib-driver-checkout.sh|if { exec 9<>"$LOCK"; } 2>/dev/null && driver_fd_is_regular 9; then',
+    'lib-driver-checkout.sh|{ exec 8<>"$lock"; } 2>/dev/null || return 1',
     # The worktree's own link to its run-folder top: it is made only in a worktree
     # just added, and the round refuses when Git does not ignore the link.
     'lib-driver-repair.sh|ln -s "$REPO/$top" "$wt/$top"',
@@ -43,14 +46,14 @@ SHELL_ALLOWED = {
     # A link at the name is replaced first; the call adds no text.
     'lib-driver-log.sh|run_file_replace_link "$LOG" && touch "$LOG"',
     'lib-driver-select.sh|run_file_replace_link "$LOG" && touch "$LOG"',
-    'lib-driver-drive.sh|exec 9>>"$LOCK"',
     # The command tmux runs replaces a link itself.
     'phase-tmux.sh|[ -z "$logfile" ] || "$TMUX_BIN" pipe-pane -t "$wid" -o '
     '"{ [ ! -L $logfile ] || rm -f $logfile; } && cat >> $logfile" 2>/dev/null || true',
     # A read through a descriptor a link at the name cannot follow: a symbolic
-    # link at the lock name is refused, and no file of its target is opened.
+    # link at the lock name is refused, and no file of its target is opened. The open
+    # does not wait on a named pipe, and the type check refuses one.
     "lib-driver-checkout.sh|"
-    "descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)",
+    "descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)",
 }
 
 # The number of direct writers in each Python file that may have one.

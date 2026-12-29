@@ -68,15 +68,17 @@ def runs_config(text: str, config: Path) -> bool:
 def exact_line(config: Path, run_dir: Path, entry: str) -> str:
     """The one crontab line that runs a tick for `config`, with absolute paths.
 
-    When `flock` is installed the line never gives it a symbolic link at the cron
-    lock's name: `flock` would open, create and lock the file the link names.
-    It runs the tick without `flock` then, and the tick refuses the link and
-    raises the notice.
+    When `flock` is installed the line gives it only a regular file or a missing
+    name at the cron lock. `flock` opens the name before it locks it: a symbolic
+    link would make it create and lock the file the link names, and a named pipe would
+    make it wait for a writer. For any other name the line runs the tick without
+    `flock`, and the tick refuses the name and raises the notice.
     """
     command = f"{entry} --config {config.resolve()}"
     if shutil.which("flock"):
         lock = run_dir.resolve() / "cron.lock"
-        command = f"[ ! -L {lock} ] || exec {command}; flock -n {lock} {command}"
+        guard = f"[ ! -L {lock} ] && {{ [ -f {lock} ] || [ ! -e {lock} ]; }}"
+        command = f"{guard} || exec {command}; flock -n {lock} {command}"
     return f"{CRON_TIMES} {command}"
 
 

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A link at a lock name raises one Needs You notice, not one per tick."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -83,3 +84,24 @@ def test_a_tick_with_a_linked_lock_claims_nothing_and_raises_the_notice(
     assert "SELECT" not in events, events
     assert _notices(tmp_path) == [_notice(shown)]
     assert not (tmp_path / "outside.txt").exists()
+
+
+@pytest.mark.parametrize("kind", ["fifo", "folder"])
+def test_a_tick_with_a_non_regular_cron_lock_claims_nothing_and_raises_the_notice(
+    tmp_path: Path, kind: str
+) -> None:
+    git("init", "-q", str(tmp_path))
+    if kind == "fifo":
+        os.mkfifo(tmp_path / "cron.lock")
+    else:
+        (tmp_path / "cron.lock").mkdir()
+
+    shell(tmp_path, SETUP + "_drive && log TICKED || log REFUSED\n")
+
+    events = _events(tmp_path)
+    assert "REFUSED" in events, events
+    assert "SELECT" not in events, events
+    assert _notices(tmp_path) == [
+        "NOTIFY Needs You. Lock file cron.lock in the run-state folder is not a "
+        "regular file, so Argus starts no work. Action: remove it."
+    ]

@@ -209,7 +209,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|lock="$(driver_checkout_lock)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|[ ! -L "$lock" ] || return 1#1
-    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|exec 8<>"$lock" || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|{ exec 8<>"$lock"; } 2>/dev/null || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_nonregular|{ [ -e "$1" ] && [ ! -L "$1" ] && [ ! -f "$1" ]; } || { [ ! -e "$sent" ] || rm -f "$sent"; return 1; }#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_lock_nonregular "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_flock 8 || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_lock_fd_holds_the_name 8 "$lock" || return 1#1
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|_DRIVE_RC=1#4
@@ -225,4 +227,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|phase_worktree_open "$number" || { _DRIVE_RC=1; return 0; }#1
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#2
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#3
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_open|return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_fd_is_regular 8 || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_lock_open || return 1#1
 """

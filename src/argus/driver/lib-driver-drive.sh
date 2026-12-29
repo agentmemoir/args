@@ -33,8 +33,7 @@ driver_lock_drop() {
 driver_lock_take() {
   mkdir -p "$RUN_DIR"
   ! driver_lock_is_link || exit 1
-  # Opened to append: the lock is on the file, and its text is never changed.
-  exec 9>>"$LOCK"
+  driver_lock_open || return 1
   driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
   driver_lock_fd_holds_the_name 9 "$LOCK" && return 0
   exec 9>&- || true
@@ -51,7 +50,7 @@ driver_lock_wait() {   # [tries]
   local tries="${1:-10}" i=0
   while [ "$i" -lt "$tries" ]; do
     ! driver_lock_is_link || break
-    exec 9>>"$LOCK"
+    driver_lock_open || break
     if driver_flock 9 && driver_lock_fd_holds_the_name 9 "$LOCK"; then
       return 0
     fi
@@ -118,8 +117,9 @@ _drive() {
 
   driver_lock_take || return 1
   # The printed crontab line starts a tick without cron's lock when that name is a
-  # link, so the tick raises the notice and stops here.
+  # link or not a regular file, so the tick raises the notice and stops here.
   ! driver_lock_linked "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1
+  ! driver_lock_nonregular "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1
 
   # The tick is the renewer of the claim this machine holds. The board measures a
   # claim from its newest heartbeat once work has begun, so a claim nobody renews
