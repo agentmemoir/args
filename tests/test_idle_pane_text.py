@@ -77,3 +77,19 @@ def test_run_file_text_reaches_the_pane_as_plain_text(tmp_path: Path) -> None:
             start,
             text,
         )
+
+
+def test_run_file_nul_bytes_give_no_bash_warning(tmp_path: Path) -> None:
+    (tmp_path / "project").mkdir()
+    document = copy.deepcopy(BASE)
+    document["tmux"]["refresh"] = 60
+    config = write(tmp_path, json.dumps(document))
+    state = tmp_path / "runs" / "state"
+    state.mkdir(parents=True)
+    # The last result is the last matching log line, and it holds a NUL byte.
+    (state / "driver.log").write_bytes(b"t0 HALTED nul\x00byte result\nt2 last-line\n")
+
+    screen = _first_screen(config, tmp_path / "idle.out", b"last-line\n\n")
+
+    assert b"null byte" not in screen
+    assert b"  last result:   HALTED nulbyte result\n" in screen

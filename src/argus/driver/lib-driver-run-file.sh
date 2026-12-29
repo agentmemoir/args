@@ -46,8 +46,9 @@ run_file_append() {   # <file> <command> [args...]
   "${@:2}" >>"$1"
 }
 
-# Run file text for a terminal, from stdin to stdout. Control characters and bytes
-# that are not text become a space, in any locale; newlines stay.
+# Run file text for a terminal, from stdin to stdout. Characters that are not
+# printable, control characters among them, become a space, in any locale; newlines
+# stay. A byte that is not UTF-8 becomes U+FFFD, the replacement character.
 plain_text() {
   "${PYTHON:-python3}" -I -c 'import sys
 text = sys.stdin.buffer.read().decode("utf-8", "replace")
