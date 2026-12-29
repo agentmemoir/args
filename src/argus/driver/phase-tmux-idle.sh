@@ -117,8 +117,10 @@ file_age() {
 
 last_result() {
   local line
+  # tr drops NUL bytes before the capture: bash 4.4 and later warn for each one.
+  # LC_ALL=C keeps tr from rejecting bytes that are not UTF-8 in a UTF-8 locale.
   line="$(grep -a -E 'completed|HALTED|blocked|rejected' "$LOG" 2>/dev/null \
-    | grep -a -v 'notify' | tail -1)"
+    | grep -a -v 'notify' | tail -1 | LC_ALL=C tr -d '\000')"
   if [ -n "$line" ]; then
     printf '%s' "${line#* }" | plain_text
   else

@@ -77,7 +77,7 @@ driver_lock_wait() {   # [tries]
 driver_orphan_check() {
   [ -f "$PIDFILE" ] || return 0
   local opid
-  opid="$(cat "$PIDFILE" 2>/dev/null || true)"
+  opid="$(cat "$PIDFILE" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
   if [ -n "$opid" ] && kill -0 "$opid" 2>/dev/null; then
     log "orphaned run detected (pid $opid, no phase window); halting"
     [ -f "$HALT" ] || run_file_write "$HALT" printf 'orphaned run pid %s at %s\n' "$opid" "$(ts)"
@@ -151,7 +151,7 @@ _drive() {
   reconcile_pending_reviews || return 1
   launchfault_due
   if [ -f "$HALT" ]; then
-    log_changed halted "halted ($(tr '\n' ' ' <"$HALT")); no new work"
+    log_changed halted "halted ($(LC_ALL=C tr -d '\000' <"$HALT" | LC_ALL=C tr '\n' ' ')); no new work"
     return 0
   fi
   [ "${1:-}" != --merge-check-only ] || return 0
@@ -186,7 +186,7 @@ _drive() {
   # ready sweep skip that run's pull request, so a waiting return that came first
   # would keep the marker, and the green draft, for ever.
   if [ -f "$CURRENT" ]; then
-    log "cleared the run marker of $(tr -d '\n' <"$CURRENT"): its window is gone"
+    log "cleared the run marker of $(LC_ALL=C tr -d '\n\000' <"$CURRENT"): its window is gone"
   fi
   rm -f "$CURRENT" "$STALL"
   # A tick that waits for a pull request still frees the disk.
@@ -199,7 +199,7 @@ _drive() {
   # Keep the display truthful between phases. A halted line says so here too, so
   # the reason is visible even if the titlebar is not rendered.
   if [ -f "$HALT" ]; then
-    tmux_set_title "HALTED - $(tr '\n' ' ' <"$HALT" | cut -c1-60)"
+    tmux_set_title "HALTED - $(LC_ALL=C tr -d '\000' <"$HALT" | LC_ALL=C tr '\n' ' ' | cut -c1-60)"
   else
     tmux_set_title "idle - waiting for next ${work_kind:-phase}"
   fi
@@ -339,13 +339,13 @@ _drive_cut_branch() {
       --phases-directory "$(phases_dir)" \
       "${GROUP_ARGS[@]+"${GROUP_ARGS[@]}"}"
     local branch_rc=$? branch_state branch_reason prior_crash
-    prior_crash="$(cat "$RUN_DIR/branch-crash" 2>/dev/null || true)"
+    prior_crash="$(cat "$RUN_DIR/branch-crash" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
     rm -f "$RUN_DIR/branch-crash"
     if [ "$branch_rc" -ne 0 ]; then
       # A fence refusal is not a branch failure. The board does not confirm
       # this machine owns the phase, so a launch would run another owner's
       # work. The claim file stays, so --release can still return it.
-      branch_state="$(selection_value state <"$RUN_DIR/phase-branch.json")"
+      branch_state="$(selection_value state <"$RUN_DIR/phase-branch.json" | LC_ALL=C tr -d '\000')"
       case "$branch_state" in
         FENCED|COORDINATION_UNAVAILABLE)
           log "${work_kind:-phase} $number: the $branch_state fence refused the branch cut; no launch (see $RUN_DIR/phase-branch.json)"
@@ -384,7 +384,7 @@ _drive_cut_branch() {
       # retried on the next tick, and the refusal is named once.
       # One fault gets three attempts; the third raises Needs You once.
       local refused_count
-      refused_count="$(state_attempts "$RUN_DIR/branch-refused" "$number")"
+      refused_count="$(state_attempts "$RUN_DIR/branch-refused" "$number" | LC_ALL=C tr -d '\000')"
       refused_count=$((refused_count + 1))
       run_file_write "$RUN_DIR/branch-refused" printf '%s %s' "$number" "$refused_count"
       if [ "$refused_count" -eq 3 ]; then
@@ -399,14 +399,14 @@ _drive_cut_branch() {
     # group branch, and writing it here would leave a group's own record naming
     # a branch no group ever had.
     if group_active; then
-      group_record_branch "$(selection_value branch <"$RUN_DIR/phase-branch.json")"
+      group_record_branch "$(selection_value branch <"$RUN_DIR/phase-branch.json" | LC_ALL=C tr -d '\000')"
     fi
     # The two branches are read per checkout by role, from the action each one
     # reported. The receipt's top-level "branch" is the name that was asked
     # for, which is the same string for both checkouts, so printing it as
     # though it were the public checkout's branch reported a phase branch for a
     # checkout that was still sitting on master.
-    log "${work_kind:-phase} $number: $(branch_state_line "$RUN_DIR/phase-branch.json")"
+    log "${work_kind:-phase} $number: $(branch_state_line "$RUN_DIR/phase-branch.json" | LC_ALL=C tr -d '\000')"
     if group_active; then
       log "group $number: one branch $(group_branch_of) covers [$(printf '%s' "$GROUP_MEMBERS" | tr '\n' ' ')]"
     fi
@@ -419,7 +419,7 @@ _drive_cut_branch() {
     # critical path for a conflict the agent is there to fix.
     run_file_write "$RUN_DIR/phase-resync.json" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$PHASE_WORKTREE" --mode resync
     local resync_rc=$?
-    log "${work_kind:-phase} $number: $(resync_state_line "$RUN_DIR/phase-resync.json")"
+    log "${work_kind:-phase} $number: $(resync_state_line "$RUN_DIR/phase-resync.json" | LC_ALL=C tr -d '\000')"
     if [ "$resync_rc" -ne 0 ]; then
       log "the integration branch did not merge cleanly into ${work_kind:-phase} $number; the phase agent finishes it (see $RUN_DIR/phase-resync.json)"
     fi
