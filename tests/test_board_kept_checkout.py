@@ -1,17 +1,24 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A commit the remote refused stays readable after the sweep removes its checkout."""
+"""A board commit the remote did not take stays readable after the sweep.
+
+The push is refused, or it times out and no answer says whether the remote has it.
+"""
 
 from __future__ import annotations
 
 import re
 import shutil
+import subprocess
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from argus import conventions
+from argus.board import filecommit
 from argus.board.core import WORKTREE_PREFIX, CoordinationUnavailable
 from argus.board.git import _git
 from argus.board.selftest_fixture import _git_test_repo
@@ -95,3 +102,50 @@ def test_a_ref_that_cannot_be_saved_is_reported(
     said = capsys.readouterr().err
     assert "could not be saved on a ref" in said
     assert f"{KEPT}/" not in said.split("could not be saved on a ref")[0]
+
+
+def _claim(store: ReservationStore, _private: Path) -> None:
+    store.reserve("100010", "machine-one")
+
+
+def _add_a_note(store: ReservationStore, private: Path) -> None:
+    def write(checkout: Path) -> bool:
+        (checkout / "note.txt").write_text("note\n")
+        return True
+
+    filecommit.file_transaction(
+        private, "origin", store.branch, ["note.txt"], write, "add a note"
+    )
+
+
+@pytest.mark.parametrize("transaction", [_claim, _add_a_note])
+def test_a_commit_whose_push_times_out_is_readable_after_the_sweep(
+    refusing_board: tuple[ReservationStore, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    transaction: Callable[[ReservationStore, Path], None],
+) -> None:
+    store, private, temp = refusing_board
+    pushed: list[str] = []
+    run: Callable[..., Any] = subprocess.run
+
+    def push_times_out(command: list[str], **options: Any) -> Any:
+        if "push" in command:
+            checkout = command[command.index("-C") + 1]
+            pushed.append(_git(checkout, "rev-parse", "HEAD")[1])
+            raise subprocess.TimeoutExpired(command, options["timeout"])
+        return run(command, **options)
+
+    monkeypatch.setattr(subprocess, "run", push_times_out)
+
+    with pytest.raises(CoordinationUnavailable, match="timed out"):
+        transaction(store, private)
+
+    named = re.search(rf"{KEPT}/[\w.-]+", capsys.readouterr().err)
+    assert named is not None, "no ref is named for the commit"
+    sweep_stale_worktrees(age_s=0, root=temp)
+    assert _git(private, "worktree", "prune")[0] == 0
+    assert _git(private, "gc", "--quiet", "--prune=now")[0] == 0
+    (commit,) = pushed
+    assert _git(private, "rev-parse", named.group())[1] == commit
+    assert _git(private, "cat-file", "-e", f"{commit}^{{commit}}")[0] == 0
