@@ -91,7 +91,8 @@ def test_the_exact_line_uses_flock_when_it_is_installed(
     lock = (tmp_path / "state").resolve() / "cron.lock"
     line = schedule_check.exact_line(config, tmp_path / "state", ENTRY)
     assert line == (
-        f"*/5 * * * * [ ! -L {lock} ] || exec {ENTRY} --config {config.resolve()}; "
+        f"*/5 * * * * [ ! -L {lock} ] && {{ [ -f {lock} ] || [ ! -e {lock} ]; }} "
+        f"|| exec {ENTRY} --config {config.resolve()}; "
         f"flock -n {lock} {ENTRY} --config {config.resolve()}"
     )
     assert schedule_check.runs_config(line, config)
@@ -165,3 +166,56 @@ def test_the_line_runs_a_tick_without_flock_on_a_linked_cron_lock(
 
 def test_a_run_without_a_configuration_prints_unknown_and_exits_zero() -> None:
     assert schedule_check.main(["schedule_check.py", "", "state", ENTRY]) == 0
+
+
+def _stub_flock(marker: Path) -> str:
+    # Stands in for util-linux flock, which opens its file before it locks it.
+    return f"flock() {{ exec 3<\"$2\"; : > '{marker}'; }}\n"
+
+
+def test_a_named_pipe_at_the_cron_lock_name_is_never_opened_by_flock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
+    config = tmp_path / "argus.jsonc"
+    config.write_text("{}\n", encoding="utf-8")
+    run_dir = tmp_path / "state"
+    run_dir.mkdir()
+    os.mkfifo(run_dir / "cron.lock")
+    marker = tmp_path / "flock-ran"
+    command = schedule_check.exact_line(config, run_dir, "/usr/bin/true").split(" ", 5)[
+        5
+    ]
+    run = subprocess.run(
+        ["sh", "-c", _stub_flock(marker) + command],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert not marker.exists()
+
+
+def test_a_regular_cron_lock_still_runs_under_flock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
+    config = tmp_path / "argus.jsonc"
+    config.write_text("{}\n", encoding="utf-8")
+    run_dir = tmp_path / "state"
+    run_dir.mkdir()
+    (run_dir / "cron.lock").write_text("", encoding="utf-8")
+    marker = tmp_path / "flock-ran"
+    command = schedule_check.exact_line(config, run_dir, "/usr/bin/true").split(" ", 5)[
+        5
+    ]
+    run = subprocess.run(
+        ["sh", "-c", _stub_flock(marker) + command],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert marker.exists()

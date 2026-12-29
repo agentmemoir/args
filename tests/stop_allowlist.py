@@ -225,4 +225,8 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-drive.sh	drive_rc_nonzero	fn:_drive_cut_branch|phase_worktree_open "$number" || { _DRIVE_RC=1; return 0; }#1
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#2
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume_branch|return 1#3
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_open|exec 9<>"$LOCK" || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_open|return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_fd_is_regular 8 || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_lock_open || return 1#1
 """

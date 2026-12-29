@@ -45,6 +45,12 @@ driver_flock() {   # <descriptor>
   "$PYTHON" -I -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX | fcntl.LOCK_NB)' "$1" 2>/dev/null
 }
 
+# True when the open descriptor is a regular file. A named pipe or a device is not.
+driver_fd_is_regular() {   # <descriptor>
+  "${PYTHON:-python3}" -I -c 'import os, stat, sys
+raise SystemExit(0 if stat.S_ISREG(os.fstat(int(sys.argv[1])).st_mode) else 1)' "$1" 2>/dev/null
+}
+
 # True when the descriptor holds the file that its name names now: device and
 # inode, not text, so a fresh file at the name is seen even when it is empty. A
 # link at the name never matches. A lock won on a file the name has left keeps no
@@ -76,9 +82,27 @@ driver_lock_linked() {   # <file> <shown>
   return 0
 }
 
+# The error line for a lock name that is neither a link nor a regular file, such as
+# a named pipe. <shown> names the lock as driver_lock_link_line does.
+driver_lock_nonregular_line() {   # <shown>
+  printf 'argus: lock file %s is not a regular file; remove it and run again\n' "$1"
+}
+
 # The same for the driver lock.
 driver_lock_is_link() {
   driver_lock_linked "$LOCK" "driver.lock in the run-state folder"
+}
+
+# Open the driver lock file on descriptor 9, read and write. A write-only open of a
+# named pipe waits for a reader, so the open is never write-only, and the text is never
+# written. A name that is not a regular file is refused with a message, as the Python
+# lock opens refuse it.
+driver_lock_open() {
+  exec 9<>"$LOCK" || return 1
+  driver_fd_is_regular 9 && return 0
+  exec 9>&- || true
+  log_print "$(driver_lock_nonregular_line "driver.lock in the run-state folder")"
+  return 1
 }
 
 # Returns 0 when another driver holds the checkout lock. The probe takes the lock
@@ -88,21 +112,25 @@ driver_checkout_held() {
   local lock
   lock="$(driver_checkout_lock)" || return 1
   [ ! -L "$lock" ] || return 0
-  if ( exec 8<>"$lock" && driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ); then
+  if ( exec 8<>"$lock" && driver_fd_is_regular 8 && driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ); then
     return 1
   fi
   return 0
 }
 
 # The lock's first line, read through a descriptor that cannot follow the name.
-# A symbolic link at the name exits 3 and is never read; a name with no
-# readable regular file prints nothing and exits 0.
+# A symbolic link at the name exits 3 and is never read. Another name that is not a
+# regular file exits 4, and a named pipe is never waited on. A name with no readable
+# regular file prints nothing and exits 0.
 driver_checkout_holder() {   # <lock>
-  "${PYTHON:-python3}" -I -c 'import errno, os, sys
+  "${PYTHON:-python3}" -I -c 'import errno, os, stat, sys
 try:
-    descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)
+    descriptor = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
 except OSError as exc:
     raise SystemExit(3 if exc.errno == errno.ELOOP else 0) from None
+if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+    os.close(descriptor)
+    raise SystemExit(4)
 try:
     with os.fdopen(descriptor, "rb") as handle:
         sys.stdout.buffer.write(handle.readline())
@@ -118,9 +146,14 @@ driver_checkout_refusal() {
   local lock holder="" rc=0
   if lock="$(driver_checkout_lock)"; then
     holder="$(driver_checkout_holder "$lock")" || rc=$?
-    # Only 3 says the name is a link. Any other failed read names no holder.
+    # 3 says the name is a link and 4 that it is not a regular file. Any other failed
+    # read names no holder.
     if [ "$rc" = 3 ]; then
       driver_lock_link_line "argus-driver-checkout.lock in the git directory"
+      return 0
+    fi
+    if [ "$rc" = 4 ]; then
+      driver_lock_nonregular_line "argus-driver-checkout.lock in the git directory"
       return 0
     fi
     holder="$(printf '%s' "$holder" | tr -cd 'A-Za-z0-9._-')"
@@ -138,6 +171,7 @@ driver_checkout_take() {
   lock="$(driver_checkout_lock)" || return 0
   [ ! -L "$lock" ] || return 1
   exec 8<>"$lock" || return 1
+  driver_fd_is_regular 8 || return 1
   driver_flock 8 || return 1
   driver_lock_fd_holds_the_name 8 "$lock" || return 1
   "$PYTHON" -I -c 'import os, sys
