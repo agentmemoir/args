@@ -85,9 +85,10 @@ def _issue_run_busy(run_dir: Path, number: int, pull_request: str) -> bool:
     """Whether an issue run or a repair round is live for this pull request.
 
     The driver writes the running work's number to ``current`` while it runs,
-    and a repair round keeps its worktree folder while it runs. A phase run that
-    shares the issue's number also counts: a skip only delays the ready, so it
-    is the safe side.
+    and a repair round has its worktree folder while it runs. A folder with a
+    ``repair-kept-`` marker is kept for a person and is no round. A phase run
+    that shares the issue's number also counts: a skip only delays the ready, so
+    it is the safe side.
     """
     try:
         marker = (run_dir / "current").read_text(encoding="utf-8").strip()
@@ -96,7 +97,12 @@ def _issue_run_busy(run_dir: Path, number: int, pull_request: str) -> bool:
     if marker == str(number):
         return True
     key = pull_request.rstrip("/").rsplit("/", 1)[-1]
-    return (run_dir / f"repair-worktree-{key}").exists()
+    prefix = "repair-worktree-"
+    names = [f.name.removeprefix(prefix) for f in run_dir.glob(f"{prefix}{key}*")]
+    return any(
+        name.split(".")[0] == key and not (run_dir / f"repair-kept-{name}").exists()
+        for name in names
+    )
 
 
 def _issue_ready_one(

@@ -140,6 +140,31 @@ def test_running_repair_round_is_skipped_without_a_github_call(
     assert gh.checked == 0 and gh.marked == 0
 
 
+@pytest.mark.parametrize(
+    ("folders", "markers", "busy"),
+    [
+        pytest.param(["77"], ["77"], False, id="kept-folder"),
+        pytest.param(["77", "77.2"], ["77"], True, id="round-beside-a-kept-folder"),
+        pytest.param(["77", "77.2"], ["77", "77.2"], False, id="two-kept-folders"),
+        pytest.param(["770"], [], False, id="another-pull-request"),
+    ],
+)
+def test_only_an_unkept_repair_folder_counts_as_a_live_round(
+    gh: FakeGitHub,
+    run_dir: Path,
+    tmp_path: Path,
+    folders: list[str],
+    markers: list[str],
+    busy: bool,
+) -> None:
+    for name in folders:
+        (run_dir / f"repair-worktree-{name}").mkdir()
+    for name in markers:
+        (run_dir / f"repair-kept-{name}").write_text("why\n", encoding="utf-8")
+    sweep(tmp_path, run_dir)
+    assert gh.marked == (0 if busy else 1)
+
+
 def test_no_run_folder_means_no_issue_ready(
     gh: FakeGitHub, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
