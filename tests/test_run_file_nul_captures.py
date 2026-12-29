@@ -12,8 +12,9 @@ import pytest
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 
-# Every driver library is sourced for real. Only what would reach tmux, git, the
-# board or the notifier is stubbed. The xtrace proves that each capture ran.
+# Every driver library is sourced for real. Only what would reach tmux, the
+# board or the notifier is stubbed. git itself is never stubbed. The xtrace
+# proves that each capture ran.
 SETUP = r"""
 for lib in "$DRIVER"/lib-driver-*.sh; do . "$lib"; done
 RUN_DIR="$ROOT/run"; LOG="$RUN_DIR/driver.log"; mkdir -p "$RUN_DIR"
