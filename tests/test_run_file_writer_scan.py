@@ -36,10 +36,6 @@ SHELL_ALLOWED = {
     # The worktree's own link to its run-folder top: it is made only in a worktree
     # just added, and the round refuses when Git does not ignore the link.
     'lib-driver-repair.sh|ln -s "$REPO/$top" "$wt/$top"',
-    # A rename of a whole worktree folder to a name that does not exist, and back.
-    'lib-driver-repair-keep.sh|if [ -e "$wt/.git" ] && [ ! -e "$dest" ] '
-    '&& mv "$wt" "$dest" 2>/dev/null; then',
-    'lib-driver-repair-keep.sh|mv "$dest" "$wt"',
     # The shared helper.
     'lib-driver-run-file.sh|"${@:2}" >"$1"',
     'lib-driver-run-file.sh|"${@:2}" 2>"$1"',

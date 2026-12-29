@@ -10,7 +10,8 @@
 # run works in its own temporary git worktree on the pull request's branch: the
 # main checkout never moves. The session pushes the agent's commit to that
 # branch only (never force) and removes the worktree when it ends. A worktree
-# that a crash left behind is removed on the next tick.
+# that a crash left behind is removed on the next tick. Which folder a round uses,
+# and when one is kept, is in lib-driver-repair-keep.sh.
 
 # shellcheck disable=SC1091
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
@@ -42,8 +43,6 @@ print(json.dumps({"awaiting_review": rows, "held": held, "notices": notices}))
 PY
 }
 
-repair_worktree() { printf '%s/repair-worktree-%s' "$RUN_DIR" "$1"; }
-
 # The remote this checkout fetches from and pushes to, chosen as default_remote in
 # gitsync/git.py chooses it: the checked-out branch's upstream remote, then origin,
 # then the only remote. Empty when several remotes give no answer.
@@ -65,60 +64,6 @@ repair_remote() {
 repair_pushed() {
   lockfree "$CMD_GIT" -C "$1" ls-remote "$(repair_remote "$1")" 2>/dev/null \
     | S="$2" awk 'index($2, "refs/heads/") == 1 && $1 == ENVIRON["S"] { found = 1 } END { exit !found }'
-}
-
-# Remove one repair worktree. Work that never reached the remote is saved first
-# (hard line 2): uncommitted edits become one commit on top of HEAD, and a ref
-# under refs/argus/repair-backup/ keeps it. Argus never pushes or deletes that
-# ref. A worktree that may hold a nested repository, and one whose state or work
-# cannot be saved, is moved aside instead (lib-driver-repair-keep.sh).
-# The second argument is "none" when the round ran no agent: its uncommitted state is
-# then the base merge, not repair work, so no edits are saved. Only a commit the
-# remote lacks still gets a backup ref.
-repair_worktree_remove() {
-  local wt="$1" saves="${2:-agent}" key ref tip="" tree warn dirty="" unread=""
-  key="${wt##*/repair-worktree-}"
-  # A folder with no .git entry would answer for the checkout around it.
-  [ -e "$wt/.git" ] && tip="$(lockfree "$CMD_GIT" -C "$wt" rev-parse -q --verify HEAD 2>/dev/null)" || unread=1
-  # Git can exit 0 and only warn about a folder it could not open, so a warning is a failed read too.
-  if [ "$saves" = agent ] && [ -z "$unread" ]; then
-    warn="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>&1 >/dev/null)" && [ -z "$warn" ] \
-      && dirty="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>/dev/null)" || unread=1
-  fi
-  [ -z "$unread" ] || { repair_set_aside "$wt" "$key" "Argus could not read the state of $wt"; return 1; }
-  if [ "$saves" = agent ] && repair_worktree_holds "$wt"; then
-    repair_set_aside "$wt" "$key" "$wt may hold a submodule or nested Git repository, which a backup ref cannot carry"
-    return 1
-  fi
-  if [ -n "$dirty" ]; then
-    # Plumbing only: no hook runs, and a missing Git identity cannot refuse it.
-    tip="$(lockfree "$CMD_GIT" -C "$wt" add -A >/dev/null 2>&1 \
-      && tree="$(lockfree "$CMD_GIT" -C "$wt" write-tree)" \
-      && lockfree "$CMD_GIT" -C "$wt" -c user.name=argus -c user.email=argus@localhost \
-        commit-tree "$tree" -p "$tip" -m "argus: repair $key edits that were not committed")" \
-      || tip=""
-    [ -n "$tip" ] || { repair_set_aside "$wt" "$key" "Argus could not save the edits in $wt"; return 1; }
-  fi
-  if ! repair_pushed "$wt" "$tip"; then
-    ref="refs/argus/repair-backup/$key-$(date +%s)"
-    lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" \
-      || { repair_set_aside "$wt" "$key" "Argus could not save the work in $wt"; return 1; }
-    notify "Repair $key: work that was not pushed is saved as $ref (commit ${tip:0:12}). Inspect it with 'git log $ref', and delete the ref when you no longer need it."
-  fi
-  lockfree "$CMD_GIT" -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
-  lockfree "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
-  rm -f "$RUN_DIR/log-last-repair-kept-$key"
-}
-
-# A tick runs this step only while the phase window is free, so no repair session
-# is alive and every repair worktree left here is stale.
-repair_worktree_prune() {
-  local wt
-  for wt in "$RUN_DIR"/repair-worktree-*; do
-    [ -e "$wt" ] || continue
-    log "removing a stale repair worktree: $wt"
-    repair_worktree_remove "$wt" || true
-  done
 }
 
 # Create the worktree for one round, detached at the fetched pull request branch.

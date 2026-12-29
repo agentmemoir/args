@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A repair worktree that may hold a nested repository is moved aside (issue #475)."""
+"""A repair worktree that may hold a nested repository is kept in place (issue #475)."""
 
 from pathlib import Path
 
@@ -75,7 +75,7 @@ def _run(tmp_path: Path, script: str) -> str:
         ),
     ],
 )
-def test_a_held_worktree_is_moved_and_frees_the_round(
+def test_a_held_worktree_stays_and_the_round_gets_a_new_folder(
     tmp_path: Path, work: str, inside: str
 ) -> None:
     out = _run(
@@ -83,134 +83,170 @@ def test_a_held_worktree_is_moved_and_frees_the_round(
         work
         + f"""
 repair_worktree_remove "$wt" || true
-[ -e "$wt" ] || echo free
-kept=("$RUN_DIR"/repair-kept-7-*)
-chmod 700 "${{kept[0]}}/ignored/locked" 2>/dev/null || true
-[ -e "${{kept[0]}}/{inside}" ] && echo kept
-repair_worktree_add 7 feature/fixture && echo added
+chmod 700 "$wt/ignored/locked" 2>/dev/null || true
+[ -e "$wt/{inside}" ] && echo kept
+repair_worktree_add 7 feature/fixture && [ -e "$wt.2/.git" ] && echo added
 """,
     )
     assert out.count("NOTIFY") == 1
-    assert "git worktree remove --force" in out and "repair-kept-7-" in out
-    assert out.split()[-3:] == ["free", "kept", "added"]
+    assert "git worktree remove --force" in out
+    assert out.split()[-2:] == ["kept", "added"]
 
 
-def test_a_commit_in_a_repository_inside_a_tracked_folder_is_kept(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("work", "read"),
+    [
+        pytest.param(
+            'git -C "$wt" worktree add -q --detach "$wt/linked"\n'
+            'git -C "$wt/linked" commit -q --allow-empty -m only-here',
+            "linked",
+            id="detached-linked-worktree",
+        ),
+        pytest.param(
+            'git init -q "$wt/docs"\n'
+            'git -C "$wt/docs" commit -q --allow-empty -m only-here',
+            "docs",
+            id="repository-inside-a-tracked-folder",
+        ),
+    ],
+)
+def test_a_commit_inside_a_kept_worktree_stays_readable(
+    tmp_path: Path, work: str, read: str
 ) -> None:
     out = _run(
         tmp_path,
-        """
-git init -q "$wt/docs"
-git -C "$wt/docs" commit -q --allow-empty -m only-here
+        work
+        + f"""
 repair_worktree_remove "$wt" || true
-git -C "$RUN_DIR"/repair-kept-7-*/docs log -1 --format=%s
+git -C "$REPO" worktree prune --expire=now
+git -C "$wt/{read}" log -1 --format=%s
 """,
     )
     assert out.splitlines()[-1] == "only-here"
 
 
-def test_a_kept_submodule_does_not_act_on_the_next_round(tmp_path: Path) -> None:
+def test_a_kept_submodule_still_works_beside_the_next_round(tmp_path: Path) -> None:
     out = _run(
         tmp_path,
         """
 git -C "$wt" submodule --quiet update --init --recursive
 repair_worktree_remove "$wt" || true
+git -C "$REPO" worktree prune --expire=now
 repair_worktree_add 7 feature/fixture
-kept=("$RUN_DIR"/repair-kept-7-*)
 for sub in sub sub/inner; do
-  [ "$(git -C "${kept[0]}/$sub" rev-parse --show-toplevel)" -ef "${kept[0]}/$sub" ] && echo own
+  git -C "$wt/$sub" log -1 --format=%s
+  [ "$(git -C "$wt/$sub" rev-parse --show-toplevel)" -ef "$wt/$sub" ] && echo own
 done
 """,
     )
-    assert out.split()[-2:] == ["own", "own"]
+    assert out.split()[-4:] == ["one", "own", "leaf", "own"]
+
+
+def test_a_kept_name_is_never_used_again(tmp_path: Path) -> None:
+    out = _run(
+        tmp_path,
+        """
+for round in 1 2; do
+  next="$(repair_worktree 7)"
+  git init -q "$next/new"
+  repair_worktree_remove "$next" || true
+  repair_worktree_add 7 feature/fixture
+done
+rm -rf "$wt" && git -C "$REPO" worktree prune --expire=now
+next="$(repair_worktree 7)"
+basename "$next"
+""",
+    )
+    assert out.split()[-1] == "repair-worktree-7.3"
+    assert out.count("NOTIFY Repair 7:") == 2
+
+
+def test_the_launch_and_the_session_use_the_same_new_folder(tmp_path: Path) -> None:
+    out = _run(
+        tmp_path,
+        """
+git init -q "$wt/new"
+repair_worktree_remove "$wt" || true
+SELF=driver
+glide_has_run_root() { return 0; }
+tmux_session_ensure() { return 0; }
+tmux_phase_window_open() { return 1; }
+repair_launch 7 task feature/fixture head || true
+[ -e "$wt/new" ] && [ ! -e "$wt.2" ] && echo cleared
+repair_worktree_add 7 feature/fixture
+base_sync_repair() { BASE_SYNC_STATE=clean BASE_SYNC_NOTE=""; }
+terminal_state_of_file() { :; }
+fake_glide() { basename "$PWD"; }
+CMD_GLIDE=fake_glide REPAIR_PIPELINE=pipeline PIDFILE="$TEST_ROOT/pid"
+ARGUS_CONFIG_FILE=config.json
+(run_repair_session 7 task feature/fixture)
+[ -e "$wt/new" ] && [ ! -e "$wt.2" ] && echo removed
+""",
+    )
+    assert out.split()[-3:] == ["cleared", "repair-worktree-7.2", "removed"]
 
 
 @pytest.mark.parametrize(
-    ("cause", "moved"),
+    "cause",
     [
-        pytest.param('git init -q "$wt/new"', True, id="moved"),
-        # Git's repair also fails for this other worktree, which stays broken.
-        pytest.param(
-            'git -C "$REPO" worktree add -q --detach "$TEST_ROOT/other"\n'
-            'rm "$TEST_ROOT/other/.git" && mkdir "$TEST_ROOT/other/.git"\n'
-            'git init -q "$wt/new"',
-            True,
-            id="moved-beside-a-broken-worktree",
-        ),
-        pytest.param('rm "$wt/.git"', False, id="no-git-file"),
-        pytest.param(
-            """
-git init -q "$wt/new"
-no_repair() { case "$*" in *"worktree repair"*) return 1 ;; esac; git "$@"; }
-CMD_GIT=no_repair
-""",
-            False,
-            id="repair-fails",
-        ),
+        pytest.param('git init -q "$wt/new"', id="nested-repository"),
+        pytest.param('rm "$wt/.git"', id="no-git-file"),
         pytest.param(
             """
 git -C "$wt" commit -q --allow-empty -m unpushed
 no_ref() { case "$*" in *update-ref*) return 1 ;; esac; git "$@"; }
 CMD_GIT=no_ref
 """,
-            True,
             id="backup-ref-fails",
         ),
     ],
 )
-def test_a_kept_worktree_is_reported_once(
-    tmp_path: Path, cause: str, moved: bool
-) -> None:
+def test_a_kept_worktree_is_reported_once(tmp_path: Path, cause: str) -> None:
     out = _run(
         tmp_path,
         cause
         + """
 repair_worktree_prune
 repair_worktree_prune
-[ -e "$wt" ] && echo stayed || echo gone
-compgen -G "$RUN_DIR/repair-kept-7-*" >/dev/null && echo aside || echo none
+[ -e "$wt" ] && echo stayed
 """,
     )
     assert out.count("NOTIFY Repair 7:") == 1
-    assert out.split()[-2:] == (["gone", "aside"] if moved else ["stayed", "none"])
+    assert out.split()[-1] == "stayed"
 
 
-def test_an_unpushed_commit_of_a_moved_worktree_gets_one_ref(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("cause", "command"),
+    [
+        pytest.param('git init -q "$wt/new"', "worktree remove --force", id="with-git"),
+        pytest.param('rm "$wt/.git"', "worktree prune", id="no-git-file"),
+    ],
+)
+def test_an_unpushed_commit_of_a_kept_worktree_gets_one_ref(
+    tmp_path: Path, cause: str, command: str
+) -> None:
     out = _run(
         tmp_path,
-        """
-git -C "$wt" commit -q --allow-empty -m unpushed
-git init -q "$wt/new"
+        'git -C "$wt" commit -q --allow-empty -m unpushed\n'
+        + cause
+        + """
 repair_worktree_prune
 repair_worktree_prune
-git -C "$REPO" worktree remove --force "$RUN_DIR"/repair-kept-7-*
+git -C "$REPO" worktree prune --expire=now
 git -C "$REPO" for-each-ref --format='%(refname) %(subject)' refs/argus/repair-backup
 """,
     )
     ref, subject = out.splitlines()[-1].split()
     assert subject == "unpushed"
     assert out.count("NOTIFY") == 1 and f"is saved as {ref} " in out
-    assert "commits made in a submodule" in out
+    assert f"git {command}" in out
 
 
-@pytest.mark.parametrize(
-    "cause",
-    [
-        pytest.param('git init -q "$wt/new"', id="pushed-head"),
-        pytest.param(
-            'git -C "$wt" commit -q --allow-empty -m unpushed && rm "$wt/.git"',
-            id="stays-in-place",
-        ),
-    ],
-)
-def test_no_ref_is_made_without_a_move_or_an_unpushed_commit(
-    tmp_path: Path, cause: str
-) -> None:
+def test_a_kept_worktree_with_a_pushed_head_gets_no_ref(tmp_path: Path) -> None:
     out = _run(
         tmp_path,
-        cause
-        + """
+        """
+git init -q "$wt/new"
 repair_worktree_prune
 git -C "$REPO" for-each-ref refs/argus/repair-backup
 """,
@@ -231,7 +267,7 @@ def test_a_worktree_with_nothing_nested_is_removed(tmp_path: Path, work: str) ->
         work
         + """
 repair_worktree_remove "$wt" || true
-compgen -G "$RUN_DIR/repair-kept-7-*" >/dev/null || [ -e "$wt" ] || echo removed
+[ -e "$wt" ] || [ -e "$RUN_DIR/repair-kept-7" ] || echo removed
 """,
     )
     assert "NOTIFY" not in out

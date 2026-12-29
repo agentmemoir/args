@@ -2,16 +2,31 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
 #
-# A repair worktree that must not be deleted (issue 475). A backup commit records a
-# nested Git repository as a commit ID at most, so a worktree that may hold one is
-# moved aside whole, whatever is in it. So is a worktree whose state or work cannot
-# be saved.
+# The folder of a repair round: which one it uses, and whether it is removed or
+# kept at its end. A backup commit records a nested Git repository as a commit ID
+# at most, so a worktree that may hold one is kept whole, whatever is in it (issue
+# 475). So is a worktree whose state or work cannot be saved. A kept worktree
+# stays at its path, because linked worktrees and submodules hold paths into it.
+# A marker beside it in the driver state folder says that it is kept.
 #
 # Sourced by lib-driver-repair.sh; not executable on its own.
 
 # shellcheck disable=SC1091
 . "${BASH_SOURCE[0]%/*}/lib-driver-lockfree.sh"
 . "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+
+# The marker of a kept worktree. Its name is outside the repair-worktree-* glob.
+repair_marker() { printf '%s/repair-kept-%s' "$RUN_DIR" "${1##*/repair-worktree-}"; }  # <worktree>
+
+# The worktree of the pull request's round: the first of repair-worktree-<key>,
+# <key>.2, <key>.3 with no marker. A marked name is never used again.
+repair_worktree() {  # <key>
+  local wt="$RUN_DIR/repair-worktree-$1" n=2
+  while [ -e "$(repair_marker "$wt")" ]; do
+    wt="$RUN_DIR/repair-worktree-$1.$n"; n=$((n + 1))
+  done
+  printf '%s' "$wt"
+}
 
 # Whether the worktree may hold what a backup commit cannot carry: submodule
 # repositories under its git directory, a repository in a folder that Git does not
@@ -35,50 +50,91 @@ repair_worktree_holds() {  # <worktree>
   return 1
 }
 
-# Whether Git has a worktree registered at this path.
-repair_registered() {  # <worktree>
-  local line
+# The HEAD that Git has registered for the worktree, which it also has when the
+# folder has no .git entry. Empty when there is none.
+repair_head() {  # <worktree>
+  local line at=""
   while IFS= read -r line; do
-    [ ! "${line#worktree }" -ef "$1" ] || return 0
+    case "$line" in
+      "worktree "*) at="${line#worktree }" ;;
+      "HEAD "*) [ ! "$at" -ef "$1" ] || printf '%s' "${line#HEAD }" ;;
+    esac
   done < <(lockfree "$CMD_GIT" -C "$REPO" worktree list --porcelain 2>/dev/null)
-  return 1
 }
 
-# Move a worktree out of the next round's way and delete nothing. When it cannot
-# move, it stays, and the same cause sends no second notice on the next tick.
-repair_set_aside() {  # <worktree> <key> <why>
-  local wt="$1" key="$2" why="$3" dest modules config tip ref saved="" text marker="$RUN_DIR/log-last-repair-kept-$2"
-  dest="$RUN_DIR/repair-kept-$key-$(date +%s)"
-  # With no .git entry, Git cannot follow the folder to a new path.
-  if [ -e "$wt/.git" ] && [ ! -e "$dest" ] && mv "$wt" "$dest" 2>/dev/null; then
-    # The exit status also counts other broken worktrees, so the list decides.
-    lockfree "$CMD_GIT" -C "$REPO" worktree repair "$dest" >/dev/null 2>&1 || true
-    if repair_registered "$dest"; then
-      # A submodule's git directory names its work tree by the old path, which the
-      # next round takes. Without the name, Git finds it from the folder.
-      modules="$(lockfree "$CMD_GIT" -C "$dest" rev-parse --absolute-git-dir 2>/dev/null)/modules"
-      while IFS= read -r -d '' config; do
-        [ ! -f "${config%/config}/HEAD" ] \
-          || lockfree "$CMD_GIT" config --file "$config" --unset-all core.worktree 2>/dev/null || true
-      done < <(find "$modules" -name config -type f -print0 2>/dev/null)
-      # Removing the worktree drops its detached HEAD, so a commit the remote lacks
-      # gets a backup ref. Only here: the move happens once.
-      if tip="$(lockfree "$CMD_GIT" -C "$dest" rev-parse -q --verify HEAD 2>/dev/null)" && ! repair_pushed "$dest" "$tip"; then
-        ref="refs/argus/repair-backup/$key-$(date +%s)"
-        if lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" 2>/dev/null; then
-          saved=" Its commit that was not pushed is saved as $ref (commit ${tip:0:12})."
-        else
-          saved=" Argus could not save a ref for its commit ${tip:0:12}, which was not pushed."
-        fi
-      fi
-      rm -f "$marker"
-      notify "Repair $key: $why, so Argus moved the worktree to $dest and deleted nothing.$saved Copy what you need from it, commits made in a submodule too, then run 'git worktree remove --force $dest', which deletes them."
-      return 0
+# Keep the worktree where it is and delete nothing. The marker makes this happen
+# once: one notice, and one backup ref for a commit the remote lacks, because the
+# command that removes the folder later drops its detached HEAD.
+repair_keep() {  # <worktree> <key> <why>
+  local wt="$1" key="$2" why="$3" tip ref saved="" step
+  tip="$(repair_head "$wt")"
+  # An unborn HEAD reads as zeros.
+  if [ -n "${tip//0/}" ] && ! repair_pushed "$REPO" "$tip"; then
+    ref="refs/argus/repair-backup/$key-$(date +%s)"
+    if lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" 2>/dev/null; then
+      saved=" Its commit that was not pushed is saved as $ref (commit ${tip:0:12})."
+    else
+      saved=" Argus could not save a ref for its commit ${tip:0:12}, which was not pushed."
     fi
-    mv "$dest" "$wt"
   fi
-  text="Repair $key: $why, and Argus could not move the worktree aside, so it stays at $wt. Copy what you need from it, delete that folder, then run 'git worktree prune' in $REPO."
-  [ "$(cat "$marker" 2>/dev/null)" != "$text" ] || return 0
-  notify "$text"
-  run_file_write "$marker" printf '%s' "$text"
+  if [ -e "$wt/.git" ]; then
+    step="run 'git worktree remove --force $wt', which deletes them"
+  else
+    step="delete that folder and run 'git worktree prune' in $REPO"
+  fi
+  notify "Repair $key: $why, so Argus kept it at $wt and deleted nothing.$saved Copy what you need from it, commits made in a submodule too. Then $step."
+  run_file_write "$(repair_marker "$wt")" printf '%s\n' "$why"
+}
+
+# Remove one repair worktree. Work that never reached the remote is saved first
+# (hard line 2): uncommitted edits become one commit on top of HEAD, and a ref
+# under refs/argus/repair-backup/ keeps it. Argus never pushes or deletes that
+# ref. A worktree that may hold a nested repository, and one whose state or work
+# cannot be saved, is kept instead.
+# The second argument is "none" when the round ran no agent: its uncommitted state is
+# then the base merge, not repair work, so no edits are saved. Only a commit the
+# remote lacks still gets a backup ref.
+repair_worktree_remove() {
+  local wt="$1" saves="${2:-agent}" key ref tip="" tree warn dirty="" unread=""
+  key="${wt##*/repair-worktree-}"; key="${key%%.*}"
+  # A folder with no .git entry would answer for the checkout around it.
+  [ -e "$wt/.git" ] && tip="$(lockfree "$CMD_GIT" -C "$wt" rev-parse -q --verify HEAD 2>/dev/null)" || unread=1
+  # Git can exit 0 and only warn about a folder it could not open, so a warning is a failed read too.
+  if [ "$saves" = agent ] && [ -z "$unread" ]; then
+    warn="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>&1 >/dev/null)" && [ -z "$warn" ] \
+      && dirty="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>/dev/null)" || unread=1
+  fi
+  [ -z "$unread" ] || { repair_keep "$wt" "$key" "Argus could not read the state of the worktree"; return 1; }
+  if [ "$saves" = agent ] && repair_worktree_holds "$wt"; then
+    repair_keep "$wt" "$key" "the worktree may hold a submodule or nested Git repository, which a backup ref cannot carry"
+    return 1
+  fi
+  if [ -n "$dirty" ]; then
+    # Plumbing only: no hook runs, and a missing Git identity cannot refuse it.
+    tip="$(lockfree "$CMD_GIT" -C "$wt" add -A >/dev/null 2>&1 \
+      && tree="$(lockfree "$CMD_GIT" -C "$wt" write-tree)" \
+      && lockfree "$CMD_GIT" -C "$wt" -c user.name=argus -c user.email=argus@localhost \
+        commit-tree "$tree" -p "$tip" -m "argus: repair $key edits that were not committed")" \
+      || tip=""
+    [ -n "$tip" ] || { repair_keep "$wt" "$key" "Argus could not save the edits in the worktree"; return 1; }
+  fi
+  if ! repair_pushed "$wt" "$tip"; then
+    ref="refs/argus/repair-backup/$key-$(date +%s)"
+    lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" \
+      || { repair_keep "$wt" "$key" "Argus could not save the work in the worktree"; return 1; }
+    notify "Repair $key: work that was not pushed is saved as $ref (commit ${tip:0:12}). Inspect it with 'git log $ref', and delete the ref when you no longer need it."
+  fi
+  lockfree "$CMD_GIT" -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
+  lockfree "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
+}
+
+# A tick runs this step only while the phase window is free, so no repair session
+# is alive and every repair worktree left here is stale, except a kept one.
+repair_worktree_prune() {
+  local wt
+  for wt in "$RUN_DIR"/repair-worktree-*; do
+    [ -e "$wt" ] && [ ! -e "$(repair_marker "$wt")" ] || continue
+    log "removing a stale repair worktree: $wt"
+    repair_worktree_remove "$wt" || true
+  done
 }

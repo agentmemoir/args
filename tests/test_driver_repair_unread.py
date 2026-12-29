@@ -35,20 +35,19 @@ git -C "$REPO" show "$ref:new.txt" || echo lost
 
 
 @pytest.mark.parametrize(
-    ("unread", "moved"),
+    "unread",
     [
         pytest.param(
             'echo junk >"$(git -C "$wt" rev-parse --path-format=absolute --git-path index)"',
-            True,
             id="status-fails",
         ),
-        pytest.param('chmod 000 "$wt/work"', True, id="status-only-warns"),
-        pytest.param('git -C "$wt" checkout -q --orphan unborn', True, id="head-fails"),
+        pytest.param('chmod 000 "$wt/work"', id="status-only-warns"),
+        pytest.param('git -C "$wt" checkout -q --orphan unborn', id="head-fails"),
         # Git would answer for the checkout around the folder.
-        pytest.param('rm "$wt/.git"', False, id="not-a-worktree"),
+        pytest.param('rm "$wt/.git"', id="not-a-worktree"),
     ],
 )
-def test_an_unread_worktree_is_kept(tmp_path: Path, unread: str, moved: bool) -> None:
+def test_an_unread_worktree_is_kept(tmp_path: Path, unread: str) -> None:
     repair_checkout(tmp_path, "/state\n")
     out = shell(
         tmp_path,
@@ -57,15 +56,12 @@ def test_an_unread_worktree_is_kept(tmp_path: Path, unread: str, moved: bool) ->
 mkdir "$wt/work" && echo work >"$wt/work/new.txt"
 {unread}
 repair_worktree_remove "$wt" || echo refused
-for folder in "$wt" "$RUN_DIR"/repair-kept-7-*; do
-  chmod 700 "$folder/work" 2>/dev/null || true
-  [ ! -f "$folder/work/new.txt" ] || echo kept
-done
+chmod 700 "$wt/work" 2>/dev/null || true
+[ -f "$wt/work/new.txt" ] && echo kept || echo lost
 """,
     )
     assert "NOTIFY Repair 7: Argus could not read" in out
     assert out.split()[-2:] == ["refused", "kept"]
-    assert ("repair-kept-7-" in out) is moved
 
 
 def test_a_clean_pushed_worktree_is_still_removed(tmp_path: Path) -> None:

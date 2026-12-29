@@ -193,11 +193,10 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-fence.sh	return_nonzero	fn:record_phase_reservation|mkdir -p "$dir" 2>/dev/null || return 1#1
     driver/lib-driver-fence.sh	return_nonzero	fn:record_phase_reservation|return 1#1
     driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_holds|return 1#1
-    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_registered|return 1#1
-    driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_remove|return 1#1
-    driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_remove|[ -z "$unread" ] || { repair_set_aside "$wt" "$key" "Argus could not read the state of $wt"; return 1; }#1
-    driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_remove|[ -n "$tip" ] || { repair_set_aside "$wt" "$key" "Argus could not save the edits in $wt"; return 1; }#1
-    driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_remove||| { repair_set_aside "$wt" "$key" "Argus could not save the work in $wt"; return 1; }#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|return 1#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|[ -z "$unread" ] || { repair_keep "$wt" "$key" "Argus could not read the state of the worktree"; return 1; }#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|[ -n "$tip" ] || { repair_keep "$wt" "$key" "Argus could not save the edits in the worktree"; return 1; }#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove||| { repair_keep "$wt" "$key" "Argus could not save the work in the worktree"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_add||| { log "repair $key: could not fetch $branch; the next tick retries"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_add||| { log "repair $key: could not add a worktree for $branch; the next tick retries"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_add|return 1#1
