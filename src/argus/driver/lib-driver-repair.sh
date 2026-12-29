@@ -16,6 +16,7 @@
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-driver-lockfree.sh"
 . "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
 . "${BASH_SOURCE[0]%/*}/lib-driver-worktree.sh"
+. "${BASH_SOURCE[0]%/*}/lib-driver-repair-keep.sh"
 
 # The open pull requests of `issues` work, in the pending-review shape. Only
 # branches that an issue run folder records are read (gitsync/repair_cli.py).
@@ -66,61 +67,11 @@ repair_pushed() {
     | S="$2" awk 'index($2, "refs/heads/") == 1 && $1 == ENVIRON["S"] { found = 1 } END { exit !found }'
 }
 
-# Whether the git directory has a commit that its origin does not have, on HEAD, a
-# branch, a tag or a stash. When origin does not answer, only the remote-tracking
-# refs vouch for a commit. A failed read counts as yes.
-repair_own_commits() {  # <git directory>
-  local git=(lockfree "$CMD_GIT" --git-dir="$1" --work-tree="$1") own
-  own="$({ "${git[@]}" ls-remote origin </dev/null 2>/dev/null || true; } | awk '{ print "^" $1 }' \
-    | "${git[@]}" rev-list -n 1 --ignore-missing --stdin HEAD --all --not --remotes 2>/dev/null)" || return 0
-  [ -n "$own" ]
-}
-
-# Whether a repository nested in this work tree holds work that a backup commit
-# cannot carry: the commit records at most a commit ID for it. Ignored paths are not
-# read. Only a submodule at the recorded commit, with no change and no commit of its
-# own, may be deleted.
-repair_nested_work() {  # <work tree>
-  local entry sub out
-  while IFS= read -r -d '' entry; do
-    case "$entry" in
-      160000\ *) sub="$1/${entry#*$'\t'}" ;;
-      */) return 0 ;;  # git lists an untracked repository as a folder
-      *) continue ;;
-    esac
-    if [ ! -e "$sub/.git" ]; then
-      # Git reports no file in a submodule folder that holds no checkout.
-      [ ! -d "$sub" ] || { out="$(ls -A "$sub" 2>&1)" && [ -z "$out" ]; } || return 0
-      continue
-    fi
-    [ "$(lockfree "$CMD_GIT" -C "$sub" rev-parse -q --verify HEAD 2>/dev/null)" \
-      = "$(lockfree "$CMD_GIT" -C "$1" rev-parse -q --verify "HEAD:${entry#*$'\t'}" 2>/dev/null)" ] || return 0
-    out="$(lockfree "$CMD_GIT" -C "$sub" status --porcelain --untracked-files=all --ignore-submodules=none 2>&1)" \
-      && [ -z "$out" ] || return 0
-    # A git directory kept under the worktree's own is read by repair_module_work.
-    [ ! -d "$sub/.git" ] || ! repair_own_commits "$sub/.git" || return 0
-    ! repair_nested_work "$sub" || return 0
-  done < <(lockfree "$CMD_GIT" -C "$1" ls-files -z --stage --others --exclude-standard 2>/dev/null)
-  return 1
-}
-
-# Submodule repositories are kept under the worktree's git directory, which goes
-# with the worktree. They outlive a deinit or a removal of the submodule folder.
-repair_module_work() {  # <worktree>
-  local modules head
-  modules="$(lockfree "$CMD_GIT" -C "$1" rev-parse --absolute-git-dir)/modules"
-  while IFS= read -r head; do
-    [ -d "${head%/HEAD}/objects" ] || continue
-    ! repair_own_commits "${head%/HEAD}" || return 0
-  done < <(find "$modules" -name HEAD -type f 2>/dev/null)
-  return 1
-}
-
 # Remove one repair worktree. Work that never reached the remote is saved first
 # (hard line 2): uncommitted edits become one commit on top of HEAD, and a ref
 # under refs/argus/repair-backup/ keeps it. Argus never pushes or deletes that
-# ref. When the backup or a read of the worktree fails, or a nested repository holds
-# work of its own, the worktree stays and the next tick tries again.
+# ref. A worktree that may hold a nested repository, and one whose state or work
+# cannot be saved, is moved aside instead (lib-driver-repair-keep.sh).
 # The second argument is "none" when the round ran no agent: its uncommitted state is
 # then the base merge, not repair work, so no edits are saved. Only a commit the
 # remote lacks still gets a backup ref.
@@ -134,9 +85,9 @@ repair_worktree_remove() {
     warn="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>&1 >/dev/null)" && [ -z "$warn" ] \
       && dirty="$(lockfree "$CMD_GIT" -C "$wt" status --porcelain --untracked-files=all 2>/dev/null)" || unread=1
   fi
-  [ -z "$unread" ] || { notify "Repair $key: Argus could not read the state of $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
-  if [ "$saves" = agent ] && { repair_nested_work "$wt" || repair_module_work "$wt"; }; then
-    notify "Repair $key: $wt holds a nested Git repository or submodule with work that a backup ref cannot hold, so Argus kept the worktree. Copy what you need from it, then run 'git worktree remove --force $wt'."
+  [ -z "$unread" ] || { repair_set_aside "$wt" "$key" "Argus could not read the state of $wt"; return 1; }
+  if [ "$saves" = agent ] && repair_worktree_holds "$wt"; then
+    repair_set_aside "$wt" "$key" "$wt may hold a submodule or nested Git repository, which a backup ref cannot carry"
     return 1
   fi
   if [ -n "$dirty" ]; then
@@ -146,16 +97,17 @@ repair_worktree_remove() {
       && lockfree "$CMD_GIT" -C "$wt" -c user.name=argus -c user.email=argus@localhost \
         commit-tree "$tree" -p "$tip" -m "argus: repair $key edits that were not committed")" \
       || tip=""
-    [ -n "$tip" ] || { notify "Repair $key: Argus could not save the edits in $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
+    [ -n "$tip" ] || { repair_set_aside "$wt" "$key" "Argus could not save the edits in $wt"; return 1; }
   fi
   if ! repair_pushed "$wt" "$tip"; then
     ref="refs/argus/repair-backup/$key-$(date +%s)"
     lockfree "$CMD_GIT" -C "$REPO" update-ref "$ref" "$tip" \
-      || { notify "Repair $key: Argus could not save the work in $wt, so it kept the worktree. Copy what you need from it; the next tick tries again."; return 1; }
+      || { repair_set_aside "$wt" "$key" "Argus could not save the work in $wt"; return 1; }
     notify "Repair $key: work that was not pushed is saved as $ref (commit ${tip:0:12}). Inspect it with 'git log $ref', and delete the ref when you no longer need it."
   fi
   lockfree "$CMD_GIT" -C "$REPO" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
   lockfree "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
+  rm -f "$RUN_DIR/log-last-repair-kept-$key"
 }
 
 # A tick runs this step only while the phase window is free, so no repair session
