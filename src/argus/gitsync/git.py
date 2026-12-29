@@ -119,21 +119,18 @@ def git(
     return p.returncode, out.strip(), err.strip()
 
 
-# git reports a working copy's line endings on stderr; the answer is still whole.
 _LINE_ENDING_WARNING = re.compile(
-    r"warning: in the working copy of '.*', "
-    r"(?:CRLF will be replaced by LF|LF will be replaced by CRLF) "
-    r"the next time Git touches it"
+    r"(?m)^warning: in the working copy of '.*', (?:CRLF|LF) will be replaced by "
+    r"(?:LF|CRLF) the next time Git touches it\n?"
 )
 
 
 def git_read(repo: str | Path, *args: str, raw: bool = False) -> str:
     """Stdout of one git read; git may exit 0 and only warn about a partial one."""
     rc, out, err = git(repo, *args, raw=raw)
-    lines = [ln.strip() for ln in err.splitlines() if ln.strip()]
-    other = [ln for ln in lines if not _LINE_ENDING_WARNING.fullmatch(ln)]
-    if rc != 0 or other:
-        reason = (other or [f"exit {rc}"])[0]
+    rest = _LINE_ENDING_WARNING.sub("", err).strip()
+    if rc != 0 or rest:
+        reason = (rest.splitlines() or [f"exit {rc}"])[0]
         command = " ".join(args)
         raise ReadFailed(f"git {command} in {repo} did not read it all: {reason}")
     return out

@@ -172,15 +172,21 @@ LINE_ENDING_WARNINGS = [
 ]
 
 
+def _git_exits_zero_with(stderr: str) -> Callable[..., tuple[int, str, str]]:
+    """A git stand-in that exits 0 with a whole answer and this stderr."""
+
+    def fake_git(*_args: object, **_kwargs: object) -> tuple[int, str, str]:
+        return 0, "a.txt\n", stderr
+
+    return fake_git
+
+
 @pytest.mark.parametrize("warning", LINE_ENDING_WARNINGS)
 def test_a_line_ending_warning_on_a_whole_read_is_not_a_failed_read(
     repo: Path, monkeypatch: pytest.MonkeyPatch, warning: str
 ) -> None:
     """Git exits 0 with its whole answer and only reports the working copy."""
-    monkeypatch.setattr(
-        "argus.gitsync.git.git",
-        lambda *_args, **_kwargs: (0, "a.txt\n", f"{warning}\n"),
-    )
+    monkeypatch.setattr("argus.gitsync.git.git", _git_exits_zero_with(f"{warning}\n"))
     assert git_read(repo, "diff", "--name-only", "--diff-filter=U") == "a.txt\n"
 
 
@@ -188,9 +194,6 @@ def test_another_warning_beside_a_line_ending_warning_is_still_a_failed_read(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     stderr = f"{LINE_ENDING_WARNINGS[0]}\nwarning: injected\n"
-    monkeypatch.setattr(
-        "argus.gitsync.git.git",
-        lambda *_args, **_kwargs: (0, "a.txt\n", stderr),
-    )
+    monkeypatch.setattr("argus.gitsync.git.git", _git_exits_zero_with(stderr))
     with pytest.raises(ConfigError, match="injected"):
         git_read(repo, "diff", "--name-only", "--diff-filter=U")
