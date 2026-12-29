@@ -117,8 +117,9 @@ _drive() {
 
   driver_lock_take || return 1
   # The printed crontab line starts a tick without cron's lock when that name is a
-  # link, so the tick raises the notice and stops here.
+  # link or not a regular file, so the tick raises the notice and stops here.
   ! driver_lock_linked "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1
+  ! driver_lock_nonregular "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1
 
   # The tick is the renewer of the claim this machine holds. The board measures a
   # claim from its newest heartbeat once work has begun, so a claim nobody renews

@@ -88,6 +88,19 @@ driver_lock_nonregular_line() {   # <shown>
   printf 'argus: lock file %s is not a regular file; remove it and run again\n' "$1"
 }
 
+# True, after the error line, when the lock name <file> is neither a link nor a regular
+# file: a named pipe, a folder, or another entry. One Needs You notice goes out for it, as
+# for a link, and the next only after the name is fixed.
+driver_lock_nonregular() {   # <file> <shown>
+  local sent="$RUN_DIR/log-last-notice-${1##*/}"
+  { [ -e "$1" ] && [ ! -L "$1" ] && [ ! -f "$1" ]; } || { [ ! -e "$sent" ] || rm -f "$sent"; return 1; }
+  log_print "$(driver_lock_nonregular_line "$2")"
+  [ -f "$sent" ] && return 0
+  notify "Needs You. Lock file $2 is not a regular file, so Argus starts no work. Action: remove it."
+  [ "${NOTIFY_DEAD:-0}" = 1 ] || run_file_write "$sent" date
+  return 0
+}
+
 # The same for the driver lock.
 driver_lock_is_link() {
   driver_lock_linked "$LOCK" "driver.lock in the run-state folder"
@@ -98,8 +111,11 @@ driver_lock_is_link() {
 # written. A name that is not a regular file is refused with a message, as the Python
 # lock opens refuse it.
 driver_lock_open() {
-  exec 9<>"$LOCK" || return 1
-  driver_fd_is_regular 9 && return 0
+  # A folder fails this open with bash's own error line, which names the host path, so
+  # that error is dropped and the refusal line below is printed instead.
+  if { exec 9<>"$LOCK"; } 2>/dev/null && driver_fd_is_regular 9; then
+    return 0
+  fi
   exec 9>&- || true
   log_print "$(driver_lock_nonregular_line "driver.lock in the run-state folder")"
   return 1
@@ -112,7 +128,7 @@ driver_checkout_held() {
   local lock
   lock="$(driver_checkout_lock)" || return 1
   [ ! -L "$lock" ] || return 0
-  if ( exec 8<>"$lock" && driver_fd_is_regular 8 && driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ); then
+  if ( exec 8<>"$lock" && driver_fd_is_regular 8 && driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ) 2>/dev/null; then
     return 1
   fi
   return 0
@@ -170,7 +186,7 @@ driver_checkout_take() {
   local lock
   lock="$(driver_checkout_lock)" || return 0
   [ ! -L "$lock" ] || return 1
-  exec 8<>"$lock" || return 1
+  { exec 8<>"$lock"; } 2>/dev/null || return 1
   driver_fd_is_regular 8 || return 1
   driver_flock 8 || return 1
   driver_lock_fd_holds_the_name 8 "$lock" || return 1

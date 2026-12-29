@@ -1,10 +1,10 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A named pipe at a driver lock name is refused at once, never waited on.
+"""A lock name that is not a regular file is refused with one line, and never waited on.
 
-A write-only open of a named pipe waits for a reader. The shell lock opens ran
-that open before any check on the name, so a pipe at the lock name blocked the
-driver. Each run here has a time limit, so a blocked open fails the test.
+A named pipe makes a write-only open wait for a reader. A folder makes the open fail
+with bash's own error line, which names the host path. Both must print the refusal
+line instead, and each run has a time limit, so a blocked open fails the test.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
 TIME_LIMIT_S = 10
@@ -26,11 +28,15 @@ log() { printf '%s\n' "$*"; }
 """
 
 NOT_REGULAR = "is not a regular file; remove it and run again"
+KINDS = pytest.mark.parametrize("kind", ["fifo", "folder"])
 
 
-def _fifo(path: Path) -> None:
+def _entry(path: Path, kind: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    os.mkfifo(path)
+    if kind == "fifo":
+        os.mkfifo(path)
+    else:
+        path.mkdir()
 
 
 def _run(body: str, run_dir: Path, repo: Path) -> subprocess.CompletedProcess[str]:
@@ -52,30 +58,38 @@ def _run(body: str, run_dir: Path, repo: Path) -> subprocess.CompletedProcess[st
     )
 
 
-def test_driver_lock_take_refuses_a_named_pipe(tmp_path: Path) -> None:
+@KINDS
+def test_driver_lock_take_refuses_a_non_regular_name(tmp_path: Path, kind: str) -> None:
     run_dir = tmp_path / "state"
-    _fifo(run_dir / "driver.lock")
+    _entry(run_dir / "driver.lock", kind)
     run = _run("driver_lock_take && echo TOOK || echo REFUSED\n", run_dir, tmp_path)
     assert run.stdout.splitlines()[-1] == "REFUSED", run.stderr
     assert f"driver.lock in the run-state folder {NOT_REGULAR}" in run.stdout
+    assert run.stderr == ""
 
 
-def test_driver_lock_wait_refuses_a_named_pipe(tmp_path: Path) -> None:
+@KINDS
+def test_driver_lock_wait_refuses_a_non_regular_name(tmp_path: Path, kind: str) -> None:
     run_dir = tmp_path / "state"
-    _fifo(run_dir / "driver.lock")
+    _entry(run_dir / "driver.lock", kind)
     run = _run("driver_lock_wait 3 && echo WON || echo REFUSED\n", run_dir, tmp_path)
     assert run.stdout.splitlines()[-1] == "REFUSED", run.stderr
     assert f"driver.lock in the run-state folder {NOT_REGULAR}" in run.stdout
+    assert run.stderr == ""
 
 
-def test_checkout_take_and_refusal_name_a_named_pipe(tmp_path: Path) -> None:
+@KINDS
+def test_checkout_take_and_refusal_name_a_non_regular_lock(
+    tmp_path: Path, kind: str
+) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    _fifo(repo / ".git" / "argus-driver-checkout.lock")
+    _entry(repo / ".git" / "argus-driver-checkout.lock", kind)
     run = _run(
         "driver_checkout_take || driver_checkout_refusal\n", tmp_path / "state", repo
     )
     assert run.stdout.splitlines()[-1] == (
         f"argus: lock file argus-driver-checkout.lock in the git directory {NOT_REGULAR}"
     ), run.stderr
+    assert run.stderr == ""
