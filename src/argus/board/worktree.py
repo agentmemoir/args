@@ -45,10 +45,10 @@ class _Checkout:
 
     ``keep`` is the policy switch, and it is set by the caller rather than
     inferred here, because only the caller knows what the checkout ended up
-    holding. A checkout whose board state was committed and whose push the
-    remote rejected holds a state the remote never received, which is the one
-    case a person might want to look at. A checkout whose commit failed holds
-    nothing at all, because the commit is what would have held it.
+    holding. A checkout whose board state was committed and whose push was
+    rejected, timed out or raised holds a state the remote may not have, which
+    is the one case a person might want to look at. A checkout whose commit
+    failed holds nothing at all, because the commit is what would have held it.
     """
 
     def __init__(self, private: Path, parent: Path, path: Path) -> None:
@@ -82,17 +82,21 @@ def _detached_worktree(private: Path, ref: str) -> Generator[_Checkout, None, No
         yield checkout
         kept = checkout.keep
     except BaseException:
-        # An error inside the block is what makes this leak: the board state has
-        # been written and staged, so the tree is dirty and an ordinary remove
-        # refuses. There is nothing to inspect, because the commit that would
-        # have held the state does not exist. Reset first, so the same removal
-        # that works on the happy path works here too.
-        _discard_checkout_contents(checkout)
-        _remove_checkout(checkout)
+        if checkout.keep:
+            # The push did not finish, so the remote may or may not have the
+            # commit. It is kept like a refused one.
+            _report_kept_checkout(checkout)
+        else:
+            # No push is open: either none started, and the next transaction
+            # starts again from the remote, or the remote has the commit. The
+            # tree can be dirty, which an ordinary remove refuses, so reset
+            # first.
+            _discard_checkout_contents(checkout)
+            _remove_checkout(checkout)
         raise
     if kept:
-        # Deliberate: the local commit is the only copy of a board state the
-        # remote never received, so it stays for a person to read.
+        # Deliberate: the local commit may be the only copy of a board state the
+        # remote does not have, so it stays for a person to read.
         _report_kept_checkout(checkout)
         return
     _remove_checkout(checkout)
@@ -164,7 +168,7 @@ def sweep_stale_worktrees(
     cost of a crash is one folder rather than one per tick for ever. It only
     touches directories this module created, matched by prefix, and only ones
     old enough that no live transaction can still be using them. A checkout kept
-    after a refused push goes too; its commit stays on its ref.
+    after a push that did not succeed goes too; its commit stays on its ref.
 
     Returns ``(removed, bytes)`` so a caller can report the reclaim rather than
     leaving a slow disk loss that nobody attributes.
@@ -266,6 +270,8 @@ def _transaction(
             new_commit = _commit_state(checkout.path, message, issues=issues)
             if new_commit is None:
                 return mutation.value
+            # Stays set if the push raises before it gives an answer.
+            checkout.keep = True
             with fetch_serialized(private):
                 rc, out, err = _git(
                     checkout.path,
@@ -274,19 +280,19 @@ def _transaction(
                     f"HEAD:refs/heads/{branch}",
                     timeout=FETCH_TIMEOUT_S,
                 )
+            # A refused final attempt's folder holds the only copy of a board
+            # state nobody else has. The earlier attempts are not kept: each one
+            # holds an intermediate state the final attempt supersedes, and each
+            # is a whole checkout of the private repository, so keeping them
+            # costs four directories per rejected transaction to preserve
+            # nothing the last one lacks.
+            checkout.keep = rc != 0 and attempt == MAX_TRANSACTION_ATTEMPTS - 1
             # The backup ref is advanced only after the board push succeeds, so
             # a rejected board push cannot move the backup. The backup push is
             # not forced and its failure is only a warning, so a foreign ref or
             # a server without atomic support never blocks a board write.
             if rc == 0:
                 _push_backup(checkout.path, remote, branch, new_commit)
-            # The final attempt's commit exists and the remote refused it, so its
-            # folder holds the only copy of a board state nobody else has. The
-            # earlier attempts are not kept: each one holds an intermediate state
-            # the final attempt already superseded, and each is a whole checkout
-            # of the private repository, so keeping them costs four directories
-            # per rejected transaction to preserve nothing the last one lacks.
-            checkout.keep = rc != 0 and attempt == MAX_TRANSACTION_ATTEMPTS - 1
         if rc == 0:
             return mutation.value
         last_error = _safe_detail(f"{out} {err}")
