@@ -62,6 +62,9 @@ ALLOWLIST_ROWS = r"""
     board/files.py	raise_coordination	raise CoordinationError(f"reservation file is missing {field}")
     board/git.py	raise_coordination	raise CoordinationUnavailable("git is not on PATH") from exc
     board/git.py	raise_coordination	raise CoordinationUnavailable(
+    board/git.py	raise_value	raise ValueError(f"cannot read a URL of remote {name!r}")
+    board/git.py	raise_coordination	raise CoordinationUnavailable(
+    board/git.py	raise_coordination	raise CoordinationUnavailable(f"{exc} in {repo}") from exc
     board/git.py	raise_coordination	raise CoordinationUnavailable(
     board/git.py	raise_coordination	raise CoordinationUnavailable(
     board/git.py	raise_coordination	raise CoordinationUnavailable(
