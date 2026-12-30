@@ -87,8 +87,13 @@ selftest_fixture_root() {
   # Bytecode is left out. The parallel self-test jobs import the driver from this
   # same tree and write __pycache__ into it while this copy reads it, and a file
   # renamed between the listing and the read failed cp and lost a whole job.
+  # The archive names files only, never a folder. GNU tar fails an archive when a
+  # folder gains an entry before tar finishes reading it, and a cache folder does
+  # that to the folder it sits in.
   mkdir -p "$root/$BOARD_DIR/args"
-  tar -C "$ARGS" --exclude=__pycache__ -cf "$base/driver-code.tar" . || return 1
+  (cd "$ARGS" && find . -name __pycache__ -prune -o ! -type d -print) \
+    >"$base/driver-code.list" || return 1
+  tar -C "$ARGS" -cf "$base/driver-code.tar" -T "$base/driver-code.list" || return 1
   tar -C "$root/$BOARD_DIR/args" -xf "$base/driver-code.tar" || return 1
   # The private checkout ignores bytecode, so the fixture must too or the
   # tick's own imports show up as dirt.

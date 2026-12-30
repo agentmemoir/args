@@ -11,7 +11,7 @@ from driver_maintenance_support import DRIVER
 
 def test_a_missing_repair_library_is_a_broken_install(tmp_path: Path) -> None:
     driver = tmp_path / "driver"
-    shutil.copytree(DRIVER, driver)
+    shutil.copytree(DRIVER, driver, ignore=shutil.ignore_patterns("__pycache__"))
     (driver / "lib-driver-repair-keep.sh").unlink()
     result = subprocess.run(
         ["bash", str(driver / "phase-driver.sh"), "--check"],
