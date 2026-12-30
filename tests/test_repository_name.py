@@ -10,11 +10,25 @@ from __future__ import annotations
 
 import subprocess
 import tomllib
+from fnmatch import fnmatch
 from pathlib import Path
 
+from args import legacy
+
 ROOT = Path(__file__).resolve().parents[1]
-#: Joined here so that this file does not match its own search.
-OLD_NAME = "/".join(("agentmemoir", "argus")).encode()
+#: The only files that may still name the v0.1.0 command, package and state.
+OLD_NAME_FILES = (
+    "src/args/legacy.py",
+    "src/args/driver/lib-driver-legacy.sh",
+    "tests/test_legacy_*.py",
+    "docs/upgrading-from-0.1.0.md",
+    "CHANGELOG.md",
+    "changelog.d/*",
+    "*.gif",
+    "*.jpg",
+    "*.png",
+    "*.webp",
+)
 
 
 def test_the_project_urls_name_the_repository() -> None:
@@ -23,7 +37,7 @@ def test_the_project_urls_name_the_repository() -> None:
     assert urls["Homepage"] == urls["Source"] == "https://github.com/agentmemoir/args"
 
 
-def test_no_published_file_uses_the_old_repository_name() -> None:
+def test_only_the_listed_files_use_the_old_name() -> None:
     listed = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=ROOT,
@@ -31,10 +45,12 @@ def test_no_published_file_uses_the_old_repository_name() -> None:
         check=True,
         timeout=60,
     ).stdout.decode()
-    files = [ROOT / name for name in listed.split("\0") if name]
+    old = legacy.COMMAND
     found = [
-        str(path.relative_to(ROOT))
-        for path in files
-        if path.is_file() and OLD_NAME in path.read_bytes()
+        name
+        for name in listed.split("\0")
+        if (ROOT / name).is_file()
+        and not any(fnmatch(name, allowed) for allowed in OLD_NAME_FILES)
+        and (old in name.lower() or old.encode() in (ROOT / name).read_bytes().lower())
     ]
     assert found == []

@@ -20,8 +20,8 @@ from args.board.store import ReservationStore
 from test_board_branch import (
     BACKUP,
     BRANCH,
-    _configure,
-    _ref_commit,
+    _configure,  # pyright: ignore[reportPrivateUsage]
+    _ref_commit,  # pyright: ignore[reportPrivateUsage]
     git_exe,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 
@@ -40,7 +40,10 @@ def _free(path: Path) -> bool:
 def test_a_fetch_holds_the_old_lock_and_the_new_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(fetch_lock, "_git", lambda *_args: (0, ".git", ""))
+    def git_dir(*_args: object) -> tuple[int, str, str]:
+        return 0, ".git", ""
+
+    monkeypatch.setattr(fetch_lock, "_git", git_dir)
     (tmp_path / ".git").mkdir()
     old = tmp_path / ".git" / legacy.BOARD_FETCH_LOCK
     new = tmp_path / ".git" / fetch_lock.FETCH_LOCK_NAME
