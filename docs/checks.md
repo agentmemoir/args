@@ -4,12 +4,14 @@ Run the checks from the repository root. The tooling runs through `uv run`; the 
 
 | command | what it proves |
 |---|---|
-| `make quick` | `lint`, `fmt-check`, `typecheck`, `typecheck-strict`, `lines`, and `prose` pass. No tests run. |
+| `make quick` | `lint`, `fmt-check`, `typecheck`, `typecheck-strict`, `lines`, `prose`, and `changelog-check` pass. No tests run. |
 | `make lint` | `ruff check` finds nothing. |
 | `make fmt-check` | The tree is formatted at 88 columns. |
 | `make typecheck` | mypy over the package, at its default level. |
 | `make typecheck-strict` | pyright in strict mode over the package and the suite, the checker behind the editor's Pylance. |
 | `make lines` | No Python file exceeds 350 lines, comments and blank lines included. |
+| `make prose` | Each paragraph of the prose files is one line. |
+| `make changelog-check` | Each changelog fragment has a valid name, is not empty, and has no hard-wrapped paragraph. |
 | `make self-test` | The driver, configuration, issue source, issue board, issue publishing, reservation group, gitsync, and identifier checks pass. Needs no configuration file. |
 | `make identifiers` | The published folder carries no home path, no numeric account or channel id, and no notification default or literal that is not a placeholder. |
 | `make leakscan` | The published tree carries no host path, no credential assignment, and no run state. |
@@ -26,4 +28,4 @@ Issue faults cover trust, delimiter escaping, text caps, preference validation, 
 
 `make leakscan` covers tracked files plus untracked files that git does not ignore, so a leak fails before it is committed. `make example-check` puts a stand-in `glide` command first on `PATH`, because the readiness report only asks whether the configured command resolves.
 
-CI runs the lint, format, type, and line-limit checks, then `make leakscan`, `make example-check`, `make install-check`, `make self-test`, and `make guard-faults`, on every pull request. The `affected-checks` job also runs the whole `tests/` tree with `pytest`, so a test in any file can fail the build. A guard test in `tests/test_ci_runs_every_test_file.py` fails when a test file is not collected. [CONTRIBUTING.md](../CONTRIBUTING.md) carries the local gate and the commit rules.
+On every pull request, `verify.yml` runs the lint, format, type, line-limit, prose, and changelog-fragment checks, then `make example-check`, `make install-check`, and a quick tier of the driver self-test cases and guard faults that the change affects. The `affected-checks` job also runs the whole `tests/` tree with `pytest`, which holds the tests of `make leakscan`, so a test in any file can fail the build. `full-suites.yml` runs all of `make self-test`, seven times, and all of `make guard-faults` each night, on a push to `main`, and by hand. It blocks no pull request, and a red run on `main` opens or comments on one issue. A guard test in `tests/test_ci_runs_every_test_file.py` fails when a test file is not collected. [CONTRIBUTING.md](../CONTRIBUTING.md) carries the local gate and the commit rules.

@@ -127,8 +127,10 @@ repair_worktree_remove() {
     notify "Repair $key: work that was not pushed is saved as $ref (commit ${tip:0:12}). Inspect it with 'git log $ref', and delete the ref when you no longer need it."
   fi
   # The second -f also drops a lock, which would stop the next round at this path.
-  lockfree "$CMD_GIT" -C "$REPO" worktree remove -f -f "$wt" >/dev/null 2>&1 || rm -rf "$wt"
-  lockfree "$CMD_GIT" -C "$REPO" worktree prune >/dev/null 2>&1 || true
+  # Only this record goes: a prune would also drop the record of every other worktree
+  # whose folder is absent, also one that Argus did not make.
+  lockfree "$CMD_GIT" -C "$REPO" worktree remove -f -f "$wt" >/dev/null 2>&1 \
+    || { rm -rf "$wt"; lockfree "$CMD_GIT" -C "$REPO" worktree remove -f -f "$wt" >/dev/null 2>&1 || true; }
 }
 
 # A tick runs this step only while the phase window is free, so no repair session

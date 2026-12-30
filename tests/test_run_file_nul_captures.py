@@ -218,6 +218,16 @@ issue_completed_hold 7 x.md
         ("/run/log-last-notice-completed-7",),
         lambda root: not (root / "notified").exists(),
     ),
+    "group_branch_of": (
+        r"""
+GROUPBRANCH="$RUN_DIR/group-branch"
+printf 'feature/x\x00\n' > "$GROUPBRANCH"
+name="$(group_branch_of)"
+printf '%s' "$name" > "$ROOT/branch"
+""",
+        ("/run/group-branch",),
+        lambda root: (root / "branch").read_text() == "feature/x",
+    ),
     "resume_fence_renew": (
         r"""
 run_file_write() { return 1; }

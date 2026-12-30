@@ -34,3 +34,19 @@ def test_scan_skips_a_completed_issue_run_folder(publication: Publication) -> No
     result = scan_claims(publication.root, publication.store, phase=296)
 
     assert result["phases"] == []
+
+
+def test_scan_names_the_other_owner_of_an_issue_and_not_this_one(
+    publication: Publication,
+) -> None:
+    run = conventions.runs_dir(publication.root) / "issue-000295"
+    run.mkdir(parents=True)
+    (run / "run.json").write_text('{"state": "running"}\n', encoding="utf-8")
+    publication.store.reserve(295, "worker-one", run_id="issue-000295")
+
+    mine = scan_claims(publication.root, publication.store, machine_id="worker-one")
+    other = scan_claims(publication.root, publication.store, machine_id="worker-two")
+
+    assert mine["phases"] == []
+    (found,) = other["phases"]
+    assert (found["machine_id"], found["reason"]) == ("worker-one", "other_owner")

@@ -13,6 +13,7 @@ from argus.gitsync.gh import (
 )
 from argus.gitsync.gh_gate import gh_pull_request_comment_bodies
 from argus.gitsync.receipts import phase_receipt, pull_request_ref
+from argus.redact import redact_secrets
 
 
 def _normalize_label(label: str) -> str:
@@ -59,7 +60,10 @@ def _group_task_labels(
     for i, key in enumerate(keys):
         raw = slugs.get(key, "")
         if raw:
-            text = _sanitize_label(raw.replace("-", " ").replace("_", " "))
+            # Scanned first: the scan cannot know a token whose separators are gone.
+            text = _sanitize_label(
+                redact_secrets(raw).replace("-", " ").replace("_", " ")
+            )
         else:
             text = f"task {i + 1}"
         labels.append((key, text or "group item"))

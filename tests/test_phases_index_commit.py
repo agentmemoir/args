@@ -9,6 +9,7 @@ executed from them: the transaction runs the configured git command.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -126,3 +127,15 @@ def test_an_unreadable_public_checkout_stops_the_index_write(
         audit(setup["repo"], setup["phases"], apply_index=True)
 
     assert "Complete" not in git(setup["remote"], "show", "master:plans/index.md")
+
+
+def test_the_index_is_replaced_whole(
+    setup: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(conventions._settings, "phases.branch", None)  # pyright: ignore[reportPrivateUsage]
+    held = tmp_path / "held.md"
+    os.link(setup["phases"] / "index.md", held)
+
+    assert audit(setup["repo"], setup["phases"], apply_index=True) == 1
+
+    assert held.read_text(encoding="utf-8") == INDEX

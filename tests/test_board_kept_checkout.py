@@ -23,7 +23,10 @@ from argus.board.core import WORKTREE_PREFIX, CoordinationUnavailable
 from argus.board.git import _git
 from argus.board.selftest_fixture import _git_test_repo
 from argus.board.store import ReservationStore
-from argus.board.worktree import sweep_stale_worktrees
+from argus.board.worktree import (
+    _detached_worktree,  # pyright: ignore[reportPrivateUsage]
+    sweep_stale_worktrees,
+)
 
 KEPT = "refs/argus/coordination-kept"
 
@@ -149,3 +152,19 @@ def test_a_commit_whose_push_times_out_is_readable_after_the_sweep(
     (commit,) = pushed
     assert _git(private, "rev-parse", named.group())[1] == commit
     assert _git(private, "cat-file", "-e", f"{commit}^{{commit}}")[0] == 0
+
+
+def test_a_forced_removal_leaves_the_record_of_another_worktree(
+    refusing_board: tuple[ReservationStore, Path, Path], tmp_path: Path
+) -> None:
+    _store, private, _temp = refusing_board
+    own = tmp_path / "own"
+    assert _git(private, "worktree", "add", "--detach", str(own), "HEAD")[0] == 0
+    shutil.rmtree(own)
+
+    # An ordinary removal refuses a dirty checkout, so the forced one runs.
+    with _detached_worktree(private, "HEAD") as checkout:
+        (checkout.path / "dirt").write_text("x\n", encoding="utf-8")
+
+    assert not checkout.path.exists()
+    assert str(own.resolve()) in _git(private, "worktree", "list", "--porcelain")[1]

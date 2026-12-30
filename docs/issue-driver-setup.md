@@ -56,6 +56,8 @@ The line never gives `flock` a symbolic link at the cron lock's name: `flock` wo
 
 Log in to GitHub, and to any other service the pipeline needs, as the person who runs this host. Do not let an agent make these logins.
 
+The agent that the pipeline starts runs as the same user as the driver, with a shell, and Argus puts no sandbox around it. It can use these logins, and it can read and change every file that this user can. Argus checks the text that it hands to the agent and the text that it publishes itself. What the agent may do in its shell is a setting of the agent. So give each login only the rights that the pipeline needs.
+
 ## 9. Check the setup
 
 Run these commands in this order.

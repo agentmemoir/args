@@ -78,7 +78,7 @@ repair_worktree_add() {
   remote_git -C "$REPO" fetch --quiet "$remote" \
     "+refs/heads/$branch:refs/remotes/$remote/$branch" >/dev/null 2>&1 \
     || { log "repair $key: could not fetch $branch; the next tick retries"; return 1; }
-  lockfree "$CMD_GIT" -C "$REPO" worktree add --quiet --detach "$wt" "$remote/$branch" >/dev/null 2>&1 \
+  lockfree "$CMD_GIT" -C "$REPO" worktree add --quiet --force --detach "$wt" "$remote/$branch" >/dev/null 2>&1 \
     || { log "repair $key: could not add a worktree for $branch; the next tick retries"; return 1; }
   case "$WF" in
     "$REPO"/*)

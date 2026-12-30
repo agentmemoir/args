@@ -9,6 +9,7 @@ executed from them: the ideal-days command is the running Python with `-c`.
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -188,3 +189,23 @@ def test_a_linked_factor_file_updates_the_file_it_points_to(
     assert link.is_symlink()
     assert factor_in(setup["factors"]) == pytest.approx(1.2)
     assert git(setup["repo"], "status", "--porcelain") == ""
+
+
+def test_the_factor_file_is_replaced_whole(
+    setup: dict[str, Path], tmp_path: Path
+) -> None:
+    held = tmp_path / "held.json"
+    os.link(setup["factors"], held)
+    estimate.update(101041, setup["run_dir"], 460 * 60, resumed=False)
+    assert factor_in(setup["factors"]) == pytest.approx(1.2)
+    assert factor_in(held) == 1.0
+
+
+def test_an_unsaved_edit_of_the_factor_file_is_left_alone(
+    setup: dict[str, Path],
+) -> None:
+    edited = json.dumps({"factors": {HARNESS: 0.7}})
+    setup["factors"].write_text(edited, encoding="utf-8")
+    line = estimate.update(101041, setup["run_dir"], 460 * 60, resumed=False)
+    assert "uncommitted changes" in line
+    assert setup["factors"].read_text(encoding="utf-8") == edited

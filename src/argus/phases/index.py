@@ -5,6 +5,7 @@
 from pathlib import Path
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.board.filecommit import file_transaction
 from argus.board.git import assert_public_separate
 from argus.disk_read import outside_every_checkout
@@ -112,13 +113,13 @@ def _annotate_index_complete(
     remote = conventions.setting("phases.remote", None)
     if owner is None or not branch or not remote:
         try:
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
         except OSError as exc:
             print(f"index: cannot read index.md ({exc})")
             return 0, 0
         annotated, applied, skipped = _apply_annotations(text, wanted)
         if applied:
-            path.write_text(annotated)
+            replace_text(path.resolve(), annotated)
         return applied, skipped
     try:
         rel = path.resolve().relative_to(owner)

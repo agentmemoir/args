@@ -315,3 +315,18 @@ def test_a_glide_without_run_root_is_refused_before_any_claim(
     assert "has no 'run --run-root' flag" in output, output
     claims = git(tmp_path / "priv.git", "for-each-ref", "--format=%(refname:short)")
     assert "claims" not in claims.split(), output
+
+
+def test_opening_leaves_the_record_of_another_worktree(
+    tmp_path: Path, exec_dir: Path
+) -> None:
+    root, config = project(tmp_path, exec_dir)
+    own = tmp_path / "own"
+    git(root, "worktree", "add", "--quiet", "--detach", str(own))
+    shutil.rmtree(own)
+    worktree(config, "open")
+    assert str(own.resolve()) in git(root, "worktree", "list", "--porcelain")
+    # The record of the run's own path, whose folder is gone, is taken over.
+    shutil.rmtree(root / WORKTREE)
+    assert Path(worktree(config, "open")) == (root / WORKTREE).resolve()
+    assert (root / WORKTREE / ".git").is_file()

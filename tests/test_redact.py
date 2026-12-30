@@ -13,7 +13,9 @@ from pathlib import Path
 
 import pytest
 
+from argus import conventions
 from argus.board.core import _safe_detail
+from argus.gitsync.group_body import _group_task_labels  # pyright: ignore[reportPrivateUsage]
 from argus.redact import REDACTION, redact_secrets, redact_userinfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -218,3 +220,22 @@ def test_a_byte_that_is_not_utf_8_does_not_lose_the_text() -> None:
     )
     text = f"issue 7 failed: caf{chr(0xFFFD)} {REDACTION}"
     assert done.stdout.decode("utf-8") == text
+
+
+def test_a_group_label_is_scanned_before_its_separators_go(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slug = TOKENS["github"]
+    (tmp_path / f"phase-100001-{slug}.md").write_text("", encoding="utf-8")
+
+    def folder(_root: object) -> Path:
+        return tmp_path
+
+    monkeypatch.setattr("argus.gitsync.paths.phases_folder", folder)
+    monkeypatch.setattr(
+        conventions,
+        "_settings",
+        {"driver.include": ["phase-*.md"], "driver.exclude": []},
+    )
+
+    assert _group_task_labels(tmp_path, [100001]) == [("100001", "[redacted]")]

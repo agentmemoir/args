@@ -94,6 +94,10 @@ def test_renew_refuses_a_terminal_or_expired_status(
         )
     state, _commit = lease_board.read()
     assert state["phases"]["100441"]["status"] == "running"
+    with pytest.raises(ReservationConflict):
+        lease_board.reserve_group(
+            [100441], "owner-b", now=EPOCH + dt.timedelta(seconds=2)
+        )
 
 
 def test_busy_renewal_keeps_work_live_past_original_heartbeat_window(

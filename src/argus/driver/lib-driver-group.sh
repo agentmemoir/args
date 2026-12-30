@@ -182,7 +182,7 @@ group_record_branch() {
 # The branch name the branch helper reported, or nothing.
 group_branch_of() {
   [ -s "$GROUPBRANCH" ] || return 0
-  head -1 "$GROUPBRANCH"
+  head -1 "$GROUPBRANCH" | LC_ALL=C tr -d '\000'
 }
 
 # The `--branch` flag the sync gate takes, when this tick knows the branch.

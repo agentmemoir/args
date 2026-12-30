@@ -37,6 +37,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from argus import conventions
+from argus.atomic_file import replace_text
 from argus.gitsync.git import dirty_paths, git, git_read
 from argus.gitsync.runstate import (
     _commit_and_push_run_state,  # pyright: ignore[reportPrivateUsage]
@@ -149,6 +150,10 @@ def update(phase: int, run_dir: Path, seconds: float, *, resumed: bool) -> str:
     location = _checkout_of(path)
     if location is None:
         return f"{head}: factor file is not in a git checkout; factor not updated"
+    repo, rel = location
+    # The commit would carry an edit of a person, and a failed one would drop it.
+    if git(repo, "diff", "--quiet", "HEAD", "--", rel)[0] != 0:
+        return f"{head}: factor file has uncommitted changes; factor not updated"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         factors = data["factors"]
@@ -158,7 +163,8 @@ def update(phase: int, run_dir: Path, seconds: float, *, resumed: bool) -> str:
     observed = observed_factor(seconds, days)
     new = round(bounded_factor(old, observed), 3)
     factors[harness] = new
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    # Resolved first: a linked factor file stays a link to the file it names.
+    replace_text(path.resolve(), json.dumps(data, indent=2) + "\n")
     result = (
         f"{head} {harness}: {seconds / 3600:.2f} h for {days:g} ideal days, "
         f"observed {observed:.3f}, factor {old:g} -> {new:g}"

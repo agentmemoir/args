@@ -137,14 +137,12 @@ def _remove_checkout(checkout: _Checkout) -> None:
     if rc == 0:
         shutil.rmtree(checkout.parent, ignore_errors=True)
         return
-    # The folder is still there, so prune alone would drop nothing: the
-    # registration is accurate. Force the removal, because a directory this
-    # function created and no transaction is using has no value, then prune in
-    # case the force left an entry behind.
+    # The folder is still there. Force the removal, because a directory this
+    # function created and no transaction is using has no value. No prune: it would
+    # also drop the records of worktrees that Argus did not make.
     forced, _, _ = _git(
         checkout.private, "worktree", "remove", "--force", str(checkout.path)
     )
-    _git(checkout.private, "worktree", "prune")
     if forced == 0:
         shutil.rmtree(checkout.parent, ignore_errors=True)
         return

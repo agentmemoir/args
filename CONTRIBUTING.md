@@ -15,7 +15,7 @@ Everything runs through `uv run`; there is no virtualenv to activate. Never hand
 
 ## The Local Gate
 
-Run the checks before opening a pull request. `make quick` runs the lint, format, type, line-limit, and prose checks in one command:
+Run the checks before opening a pull request. `make quick` runs the lint, format, type, line-limit, prose, and changelog-fragment checks in one command:
 
 ```sh
 make quick         # every static check below, no tests
@@ -35,7 +35,7 @@ make guard-faults  # CI only: break every launch guard and require a named failu
 
 `make self-test` and `make guard-faults` take many minutes, so they run in CI. Outside CI (when the `CI` variable is unset) they stop at once with a one-line message. Set `ARGUS_ALLOW_LOCAL=1` to run one locally anyway. `uv run python tests/guard_faults.py --only NAME` runs a single fault and is not blocked.
 
-`make wheel` builds the package and checks that the driver ships inside; `make install-check` installs that wheel into a clean environment and runs the installed console script. CI runs the lint, format, type, line-limit, prose, and changelog-fragment checks, `make leakscan`, `make example-check`, `make install-check`, `make self-test`, and `make guard-faults`.
+`make wheel` builds the package and checks that the driver ships inside; `make install-check` installs that wheel into a clean environment and runs the installed console script. On a pull request, CI runs the static checks, the whole `tests/` tree with the tests of `make leakscan` in it, `make example-check`, `make install-check`, and the self-test cases and guard faults that the change affects. The full `make self-test` and `make guard-faults` run each night and on `main`; [Checks](docs/checks.md) has the details.
 
 ## Rules That Matter Here
 

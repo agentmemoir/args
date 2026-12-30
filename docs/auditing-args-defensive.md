@@ -138,7 +138,7 @@ find_at() {  # find_at <commit> <name>
   in=('src/argus/*.py' 'src/argus/*.sh' bin/argus ':(exclude)*selftest*')
   case "$2" in
     spawn)       re='subprocess\.(run|Popen|call|check_[a-z]+)\(|process_group\(|os\.(system|popen|exec[a-z]*|spawn[a-z]*)\(' ;;
-    shell)       re='shell *= *True|os\.(system|popen)\(|(^|[^a-z_.-])eval +["$]|(^|[^a-z])(ba|da|z)?sh["\047]?,? +["\047]?-[a-z]*c[ "\047]' ;;
+    shell)       re='shell *= *True|os\.(system|popen)\(|(^|[^a-z_.-])eval +["$]|(^|[^a-z])(ba|da|z)?sh["'\'']?,? +["'\'']?-[a-z]*c[ "'\'']' ;;
     launch)      re='%q|new-window|new-session|respawn-(pane|window)|pipe-pane|send-keys' ;;
     arithmetic)  re='\$\(\(|(^|[^$])\(\( |\[\[ .* -(eq|ne|[lg][te]) |\[\[? -v |printf -v [a-z_]+ .%d' ; in=('src/argus/*.sh' ':(exclude)*selftest*') ;;
     unquoted)    re='^([^"]*"[^"]*")*[^"]*[[:space:]]\$[A-Za-z_{@*]|\$\([^")]*[[:space:]]\$[A-Za-z_{@*]'; in=('src/argus/driver/*.sh' ':(exclude)*selftest*') ;;
@@ -152,7 +152,7 @@ find_at() {  # find_at <commit> <name>
     machine)     re='gethostname|platform\.node|uname -n|\$\(hostname|getpass|getuser|Path\.home\(' ;;
     env)         re='os\.environ|os\.getenv' ;;
     link)        re='is_symlink\(|islink\(|O_NOFOLLOW|\[ (! )?-[Lh] |realpath|follow_symlinks|symlinks=|is_relative_to\(' ;;
-    write)       re='write_(text|bytes)\(|open\([^)]*["\047][wax]b?["\047]|os\.(open|replace|rename)\(|mk[ds]temp|NamedTemporaryFile|TemporaryDirectory\(' ;;
+    write)       re='write_(text|bytes)\(|open\([^)]*["'\''][wax]b?["'\'']|os\.(open|replace|rename)\(|mk[ds]temp|NamedTemporaryFile|TemporaryDirectory\(' ;;
     push)        re='"push"|push --|--force|force-with-lease|HEAD:refs/heads' ;;
     destroy)     re='"(reset|clean|rebase|stash|restore|update-ref)", *"-|"checkout", "--"|worktree"?,? "?(remove|prune)|update-ref |rmtree\(|\.rmdir\(|rm -r|-delete|branch -[dD]|"-[dD]"' ;;
     remove-file) re='rm -f|\.unlink\(|os\.(remove|unlink)\(' ;;
@@ -294,7 +294,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | PTH-02 | Test | The folder for task files and the board file for issues stay inside their checkout, also when a link points out of it. | `test_config_issues.py::test_task_directory_cannot_escape_checkout_through_symlink`, `test_config_issues.py::test_issue_board_symlink_cannot_reach_outside_board`, `test_config_issues.py::test_issue_board_file_is_required_safe_and_distinct`, fault `issue-task-containment-disabled` |
 | PTH-03 | Test | The folders for runs and phases stay inside the checkout that the configuration names. | `test_config_runs.py`, `test_config.py::test_phases_folder_must_stay_inside_the_phases_repo`, `test_phases_nested_checkout.py` |
 | PTH-04 | Test | The number and the title of an issue cannot become an unsafe path or branch name. | `test_issue_publication.py::test_issue_branch_rejects_unsafe_or_mismatched_task_name`, `test_issues_boundary.py::test_atomic_replacement_and_bounded_filename`, `test_issue_board.py::test_issue_key_rejects_invalid_numbers` |
-| PTH-05 | Test | A lock file is never opened through a link. | `test_driver_lock.py`, `test_driver_checkout_lock.py`, `test_board_fetch_lock.py`, `test_schedule_check.py::test_the_line_refuses_a_link_at_the_cron_lock_name`, `test_pr_signals.py::test_watch_refuses_a_linked_lock_name_and_makes_nothing_at_its_target` |
+| PTH-05 | Test | A lock file is never opened through a link. | `test_driver_lock.py`, `test_driver_checkout_lock.py`, `test_board_fetch_lock.py`, `test_schedule_check.py::test_the_line_runs_a_tick_without_flock_on_a_linked_cron_lock`, `test_pr_signals.py::test_watch_refuses_a_linked_lock_name_and_makes_nothing_at_its_target` |
 | PTH-06 | Test | A link in a worktree cannot move a write or a commit out of it. | `test_phase_worktree.py::test_a_linked_exclude_file_or_info_folder_is_not_written_through`, `test_driver_repair.py::test_a_link_git_would_commit_refuses_the_round`, `test_driver_repair.py::test_a_linked_exclude_file_or_info_folder_refuses_the_round` |
 | PTH-07 | Test | A stage takes its temporary folder from the state of its run, never from the caller, and the folder can run a file. | `test_stage_tmpdir.py`, `test_stage_env.py`, `test_repair_stage_env.py` |
 | PTH-08 | Test | A relative path in the configuration means the same folder from every place that Args starts in. | `test_config.py::test_relative_path_resolves_against_config_dir`, fault `config-paths-anchored-on-cwd` |
@@ -319,8 +319,9 @@ Each row is one check. The third column states what must hold; for a Review row 
 | PUB-11 | Guard | No code merges, approves or reopens anything on GitHub. | `git grep -nE '"(merge\|review\|reopen\|approve)"' "$COMMIT" -- src/argus/issues 'src/argus/gitsync/gh_*.py' 'src/argus/gitsync/pr_*.py' ':(exclude)*selftest*'` prints nothing |
 | PUB-12 | Review | Does every line of search `gh-write` write only to the repository and the item that Args recorded, and does every text in it go through the scan first? | Search `gh-write`, search `redact` |
 | PUB-13 | Review | Does every line of search `machine` only compare a name or find a folder, and never print it? | Search `machine` |
-| PUB-14 | Review | Does Args open a network connection only through `git`, `gh` and the heartbeat of the configuration? | Search `network` |
+| PUB-14 | Review | Does Args open a network connection only through `git`, `gh` and the heartbeat of the configuration? A program that the configuration names, such as the notify command, makes its own connections, and Args opens none for it. | Search `network` |
 | PUB-15 | Diff | Every new text since `BASE` that leaves the machine has a test with a token in it. | `grown gh-write`; `git diff "$BASE" "$COMMIT" -- src/argus/redact.py src/argus/gitsync/gh_write.py src/argus/gitsync/pr_signal_reply.py src/argus/issues/client.py src/argus/issues/no_change.py` |
+| PUB-16 | Review | Do the pull request signal modes never merge, never force-push and never edit a pull request body? | Search `gh-write`, search `push`; `gitsync/pr_signal*.py`, `gitsync/pr_signals.py` |
 
 ### 5.10 OWN: One Owner for Each Item
 
@@ -417,7 +418,7 @@ In each area the checks look at four things. `not checked` stands where no check
 | Outside text (TRU, TXT) | TRU-01, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TRU-11, TRU-13 | TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06, TXT-07 | TRU-02, TRU-12, TXT-08 | SCN-03 |
 | Commands and arguments (EXE) | EXE-11, EXE-13, EXE-15 | EXE-03, EXE-04, EXE-06, EXE-07, EXE-08, EXE-17, EXE-19, EXE-20 | EXE-09, EXE-10, EXE-12, EXE-14, EXE-16, EXE-18 | EXE-01, EXE-02, EXE-05, SCN-03. No tool reads the Bash code (LIM-09) |
 | Paths, links and files (PTH) | PTH-06, PTH-07 | PTH-02, PTH-03, PTH-04, PTH-10 | PTH-01, PTH-05, PTH-08, PTH-09, PTH-11 | SCN-03 |
-| Secrets and names in logs, comments and commits (PUB) | PUB-08, PUB-09 | PUB-01, PUB-04, PUB-06 | PUB-05, PUB-07, PUB-13, PUB-14 | SCN-02 |
+| Secrets and names in logs, comments and commits (PUB) | PUB-08, PUB-09 | PUB-01, PUB-04, PUB-06 | PUB-05, PUB-07, PUB-13, PUB-14, PUB-16 | SCN-02 |
 | Writes to GitHub (PUB, OWN) | PUB-03, PUB-12, OWN-01, OWN-14 | PUB-02 | PUB-10, PUB-15 | PUB-11 |
 | Owners, state and saved work (OWN, DEL) | OWN-02, OWN-03, OWN-04, OWN-05, OWN-07, OWN-08, OWN-09, OWN-13 | OWN-10, OWN-12 | OWN-06, OWN-11, OWN-15, DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10, DEL-11, DEL-12, DEL-13, DEL-14 | `not checked`: no tool here judges who owns an item |
 | Limits and failures (RES) | `not checked`: a limit holds for everyone | RES-01, RES-05, RES-07 | RES-02, RES-03, RES-04, RES-06, RES-08, RES-09, RES-10, RES-11, RES-12 | SCN-01 |
@@ -434,7 +435,7 @@ A path passes only when every check in its row passes. One failed check fails th
 | Critical path | Files | Checks | Of these, a test or a CI job |
 |---|---|---|---|
 | Whose text an agent may act on | `issues/trust.py`, `issues/filter.py`, `issues/task.py`, `gitsync/pr_signal_trust.py`, `gitsync/pr_signal_fetch.py`, `gitsync/repair_round.py`, `config/issue_validation.py`, `config/schema.py` | TRU-01, TRU-02, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TRU-11, TRU-12, TRU-13, TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06, TXT-07, TXT-08 | TRU-01, TRU-02, TRU-03, TRU-04, TRU-05, TRU-06, TRU-07, TRU-08, TRU-09, TRU-10, TXT-01, TXT-02, TXT-03, TXT-04, TXT-05, TXT-06 (R1). TRU-04, TXT-01 and TXT-03 also use R2 |
-| What reaches a public page | `redact.py`, `gitsync/gh_write.py`, `gitsync/pr_signal_reply.py`, `issues/client.py`, `issues/no_change.py`, `issues/completed_run.py`, `board/core.py`, `board/git.py` | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11, PUB-12, PUB-13, PUB-14, PUB-15 | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11 (R1) |
+| What reaches a public page | `redact.py`, `gitsync/gh_write.py`, `gitsync/pr_signal_reply.py`, `issues/client.py`, `issues/no_change.py`, `issues/completed_run.py`, `board/core.py`, `board/git.py` | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11, PUB-12, PUB-13, PUB-14, PUB-15, PUB-16 | PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-07, PUB-08, PUB-09, PUB-10, PUB-11 (R1) |
 | Who owns an item | `board/`, `gitsync/fence.py`, `driver/lib-driver-fence.sh`, `driver/phase-driver.sh` | OWN-01, OWN-02, OWN-03, OWN-04, OWN-05, OWN-06, OWN-07, OWN-08, OWN-09, OWN-10, OWN-11, OWN-12, OWN-13, OWN-14, OWN-15 | OWN-01, OWN-02, OWN-03, OWN-04, OWN-05, OWN-06, OWN-07, OWN-08, OWN-09, OWN-10, OWN-11, OWN-12 (R1, R2) |
 | What is deleted, reset or overwritten | `board/worktree.py`, `gitsync/sync.py`, `gitsync/merge.py`, `gitsync/tidy.py`, `gitsync/checkpoint_stage.py`, `phase_worktree.py`, `reclaim.py`, `driver/lib-driver-repair.sh` | DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10, DEL-11, DEL-12, DEL-13, DEL-14 | DEL-01, DEL-02, DEL-03, DEL-04, DEL-05, DEL-06, DEL-07, DEL-08, DEL-09, DEL-10 (R1) |
 | Which command runs | `driver/lib-driver-launch.sh`, `config/render.py`, `config/schema.py`, `hooks_setup.py`, `prerun_hook.py`, `process_group.py` | EXE-01, EXE-02, EXE-03, EXE-04, EXE-05, EXE-06, EXE-07, EXE-08, EXE-09, EXE-10, EXE-11, EXE-12, EXE-13, EXE-14, EXE-15, EXE-16, EXE-17, EXE-18, EXE-19, EXE-20 | EXE-03, EXE-04, EXE-06, EXE-07, EXE-09, EXE-11, EXE-12, EXE-13, EXE-14 (R1). EXE-04 and EXE-13 also use R2 |
@@ -576,3 +577,4 @@ named '[Ss]earch' | while IFS= read -r n; do find_at "${COMMIT:-HEAD}" "$n" > /d
 | Revision | Date | Change |
 |---|---|---|
 | 1 | 2026-12-27 | First version |
+| 2 | 2026-12-30 | PUB-16 added. PUB-14 says whose connections count. PTH-05 names the current test. The searches `shell` and `write` match a single quote |

@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from argus.board.core import ReservationConflict
 from argus.gitsync import git as gitmod
@@ -138,3 +139,16 @@ def test_workflow_actions_are_pinned_to_commit_shas() -> None:
             if not re.fullmatch(r"[0-9a-f]{40}", version):
                 unpinned.append(f"{workflow.name}: {ref}")
     assert unpinned == []
+
+
+def test_workflow_checkouts_drop_their_token() -> None:
+    kept: list[str] = []
+    for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        document = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+        for name, job in document["jobs"].items():
+            for step in job.get("steps", []):
+                checkout = step.get("uses", "").startswith("actions/checkout@")
+                token = step.get("with", {}).get("persist-credentials")
+                if checkout and token is not False:
+                    kept.append(f"{workflow.name}: {name}")
+    assert kept == []

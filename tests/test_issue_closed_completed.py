@@ -113,12 +113,7 @@ def select(state: Tick) -> tuple[dict[str, Any], list[dict[str, str]]]:
     return result, source.notices
 
 
-def test_a_record_with_an_old_pending_report_no_longer_holds_the_queue(
-    tick: Tick,
-) -> None:
-    # Given a board written before the pending report was removed, with a report that
-    # can never post, when a tick runs, then the record releases like any other and
-    # the next issue starts.
+def leave_an_old_pending_report(store: ReservationStore) -> None:
     def leave_old_field(state: dict[str, Any]) -> _Mutation:
         state["phases"][KEY]["completion_receipt"] = {
             "state_reason": "writeback_pending",
@@ -128,7 +123,6 @@ def test_a_record_with_an_old_pending_report_no_longer_holds_the_queue(
         }
         return _Mutation(True, None)
 
-    store = tick.store
     _transaction(
         store.private,
         store.remote,
@@ -137,6 +131,15 @@ def test_a_record_with_an_old_pending_report_no_longer_holds_the_queue(
         "fixture: a record with the old field",
         issues=True,
     )
+
+
+def test_a_record_with_an_old_pending_report_no_longer_holds_the_queue(
+    tick: Tick,
+) -> None:
+    # Given a board written before the pending report was removed, with a report that
+    # can never post, when a tick runs, then the record releases like any other and
+    # the next issue starts.
+    leave_an_old_pending_report(tick.store)
     tick.github_says("CLOSED")
     result, _ = select(tick)
     assert (result["state"], result["issue"]) == ("RESERVED", str(NEXT)), result

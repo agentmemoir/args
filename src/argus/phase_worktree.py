@@ -141,9 +141,12 @@ def open_worktree(home: Path, path: Path, config: Path, number: int, kind: str) 
         return home
     _exclude_file(home)  # refused before anything is made
     if not (path / ".git").is_file():
-        _run(home, "worktree", "prune")
         _exclude(home, f"/{WORKTREES}/")
-        _run(home, "worktree", "add", "--quiet", "--detach", str(path), "HEAD")
+        # --force takes over a record of this path whose folder is gone. No prune:
+        # that would drop the records of worktrees that Argus did not make.
+        _run(
+            home, "worktree", "add", "--quiet", "--force", "--detach", str(path), "HEAD"
+        )
     record = {"home": str(home), "config": str(config)}
     gitdir = Path(_run(path, "rev-parse", "--absolute-git-dir"))
     replace_text(gitdir / worktree_record.RECORD_NAME, json.dumps(record))
