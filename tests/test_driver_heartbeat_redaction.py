@@ -7,10 +7,10 @@ to the driver log. SECURITY.md rule 4 forbids logging or printing a token.
 """
 
 import json
-import os
 import subprocess
 from pathlib import Path
 
+from config_fixture import self_test_env
 from driver_maintenance_support import shell
 from test_check_pre_run import ROOT, build
 
@@ -55,7 +55,7 @@ def test_check_reports_the_heartbeat_without_its_url(
     done = subprocess.run(
         [str(ROOT / "bin/argus"), "--config", str(config), "--check"],
         cwd=root,
-        env={**os.environ, "DISABLE_NOTIFY": "1"},
+        env={**self_test_env(tmp_path), "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,

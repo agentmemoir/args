@@ -6,7 +6,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -149,7 +149,12 @@ def run_cli(args: list[str], cwd: str | Path) -> subprocess.CompletedProcess[str
 SELECTOR_TEXT = b"selector \x1b]0;t\x07\xc2\x9b31m\r refused\n"
 
 
-def self_test_env(tmp_path: Path, selector: int | None = None) -> dict[str, str]:
+def self_test_env(
+    tmp_path: Path,
+    selector: int | None = None,
+    *,
+    environ: Mapping[str, str] | None = None,
+) -> dict[str, str]:
     """The driver's environment, with its bundled self-tests answered at once.
 
     `--check` runs the bundled self-tests of the work selector and of the board.
@@ -159,6 +164,7 @@ def self_test_env(tmp_path: Path, selector: int | None = None) -> dict[str, str]
     that code, so a test can read the refusal it expects. With `selector` None,
     the selector runs for real, because the readiness report reads its answer.
     The hook is loaded only by the Python processes the driver starts.
+    `environ` is the environment to answer for, the caller's own by default.
     """
     site = tmp_path / "site"
     site.mkdir(exist_ok=True)
@@ -175,6 +181,7 @@ def self_test_env(tmp_path: Path, selector: int | None = None) -> dict[str, str]
             f"    os._exit({selector})",
         ]
     (site / "sitecustomize.py").write_text("\n".join(hook) + "\n")
-    inherited = os.environ.get("PYTHONPATH")
+    base = os.environ if environ is None else environ
+    inherited = base.get("PYTHONPATH")
     path = os.pathsep.join([str(site), inherited] if inherited else [str(site)])
-    return {**os.environ, "PYTHONPATH": path}
+    return {**base, "PYTHONPATH": path}

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from config_fixture import self_test_env
 from config_issue_fixture import issue_document
 from test_check_pre_run import ROOT, build, check
 
@@ -65,12 +66,19 @@ def test_missing_pyyaml_is_reported_and_fails_the_report(
     assert done.returncode != 0, done.stdout + done.stderr
 
 
-def _report(config: Path, root: Path) -> subprocess.CompletedProcess[str]:
-    """`--check` with a bound that lets the self-tests finish on a loaded host."""
+def _report(
+    config: Path, root: Path, *, real_self_tests: bool = False
+) -> subprocess.CompletedProcess[str]:
+    """`--check` with the bundled self-tests answered at once, unless asked not to.
+
+    A test that asserts a self-test process runs passes `real_self_tests`. The
+    900 s bound is for those real self-tests on a loaded host.
+    """
+    env = {**os.environ} if real_self_tests else self_test_env(config.parent)
     return subprocess.run(
         [str(ROOT / "bin/argus"), "--config", str(config), "--check"],
         cwd=root,
-        env={**os.environ, "DISABLE_NOTIFY": "1"},
+        env={**env, "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -141,7 +149,7 @@ def test_issue_configuration_runs_both_self_tests(
     _save(config, document)
     wrapper, log = _logged_python(tmp_path, exec_dir)
     _set_command(config, "python", str(wrapper))
-    done = _report(config, root)
+    done = _report(config, root, real_self_tests=True)
     calls = log.read_text(encoding="utf-8") if log.exists() else ""
     assert "next_phase.py --self-test" in calls, done.stdout + done.stderr
     assert "reservations.py self-test" in calls, done.stdout + done.stderr
