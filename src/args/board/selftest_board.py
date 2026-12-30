@@ -8,7 +8,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from args.board.branch import _backup_branch, _integration_branch
+from args.board.backup import _backup_branch
+from args.board.branch import _integration_branch
 from args.board.core import SELF_TEST_BRANCH, CoordinationUnavailable
 from args.board.git import _git, git_binary
 from args.board.selftest_fixture import _git_test_repo, _self_test_check

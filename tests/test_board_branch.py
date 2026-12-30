@@ -265,7 +265,7 @@ def test_a_backup_push_timeout_still_takes_the_board_write(
 
     # Patch where ``branch`` looks the name up, so only the backup push fails;
     # every other git call still reaches the real runner.
-    monkeypatch.setattr("args.board.branch._git", timeout_backup_push)
+    monkeypatch.setattr("args.board.backup._git", timeout_backup_push)
     record = store.reserve(100040, "server-01")
     assert record["reservation_id"]
     state, _commit = store.read()

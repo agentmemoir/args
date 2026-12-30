@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from args import conventions
+from args import conventions, legacy
 from args.atomic_file import replace_text
 from args.board.core import EXPIRED_STATUS, CoordinationError
 from args.board.files import reservation_file
@@ -180,7 +180,9 @@ def close_no_change(
             return _failed(number, attempts, record, "the issue is not open")
         digest = hashlib.sha256(str(held["reservation_id"]).encode()).hexdigest()
         marker = f"<!-- args-no-change:issue={number}:sha256={digest} -->"
-        posted = client.comments(number).holds(lambda body: body.endswith(marker))
+        # A v0.1.0 close that failed may have left its comment.
+        old = marker.replace("args-no-change", legacy.NO_CHANGE_MARKER)
+        posted = client.comments(number).holds(lambda b: b.endswith((marker, old)))
     except IssuesUnavailable as exc:
         return _failed(number, attempts, record, exc.reason)
     except (CoordinationError, ValueError, KeyError, TypeError):

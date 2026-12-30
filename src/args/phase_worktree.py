@@ -18,7 +18,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from args import _bootstrap as _bootstrap  # noqa: F401 - register the package
 
-from args import conventions, worktree_record
+from args import conventions, legacy, worktree_record
 from args.atomic_file import LockRefused, append_inside, replace_text
 from args.config.loader import ConfigError as SettingsError
 from args.gitsync.git import (
@@ -51,7 +51,10 @@ def worktree_path(home: Path, number: int, kind: str) -> Path:
         document = conventions.resolve_phase_file(home, number)
         members = declared_group_members(document, number) if document else None
         number = min(map(int, members)) if members else number
-    return home / WORKTREES / f"{kind}-{number:06d}"
+    name = f"{kind}-{number:06d}"
+    # A worktree that v0.1.0 made stays where it is: run state holds its path.
+    old = home / legacy.WORKTREES / name
+    return old if worktree_record.read_record(old) else home / WORKTREES / name
 
 
 def _run_state_checkout(home: Path, number: int, kind: str) -> Path | None:

@@ -302,7 +302,7 @@ args_init() {
     DRIVER_RUN_DIR="$WF/$DRIVER_STATE"
     RUN_DIR="$DRIVER_RUN_DIR"
     "$PYTHON" "$ARGS/owned_folder.py" "driver state folder" "$RUN_DIR" || true
-    LOCK="$RUN_DIR/driver.lock"
+    LOCK="$RUN_DIR/args-driver.lock"
     HALT="$RUN_DIR/halted"
     # The halt's own record, written beside the marker at the run-end halt and
     # read by a resume. It outlives the marker: clearing the marker resumes the

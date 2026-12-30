@@ -7,13 +7,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from args.board.backup import board_never_created
 from args.board.branch import (
     _branch_setting,
     _fetch_branch_ref,
     _remote_setting,
     _resolve_private_repo,
     _state_initialized,
-    board_never_created,
 )
 from args.board.core import (
     ACTIVE_STATUSES,

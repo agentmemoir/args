@@ -405,8 +405,8 @@ run_repair_session() {
       # place outside the worktree, so glide is told the run folder's root.
       local root_args=()
       case "${WF:-}" in "$REPO"/*) root_args=(--run-root "$REPO") ;; esac
-      ARGS_CONFIG_FILE="$ARGS_CONFIG_FILE" ARGS_GIT="$CMD_GIT" TMPDIR="$RUN_DIR/stage-tmp" \
-        BUN_TMPDIR="$RUN_DIR/stage-tmp" "$CMD_GLIDE" run --pipeline "$REPAIR_PIPELINE" \
+      TMPDIR="$RUN_DIR/stage-tmp" BUN_TMPDIR="$RUN_DIR/stage-tmp" \
+        driver_legacy_stage_run "$ARGS_CONFIG_FILE" "$CMD_GIT" "$CMD_GLIDE" run --pipeline "$REPAIR_PIPELINE" \
         "${root_args[@]+"${root_args[@]}"}" "${fresh_args[@]+"${fresh_args[@]}"}" \
         --input "repair_id=$key" --input "repair_task=$BASE_SYNC_NOTE$task" || rc=$?
       after="$(lockfree "$CMD_GIT" -C "$wt" rev-parse HEAD 2>/dev/null)"

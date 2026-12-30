@@ -10,6 +10,8 @@ the data folders of the main checkout through links.
 import json
 from pathlib import Path
 
+from args import legacy
+
 # The record Args writes into the git folder of a worktree it made for one run.
 RECORD_NAME = "args-phase-worktree.json"
 
@@ -19,7 +21,10 @@ def read_record(path: str | Path) -> dict[str, str] | None:
     try:
         pointer = (Path(path) / ".git").read_text(encoding="utf-8")
         gitdir = Path(path) / pointer.removeprefix("gitdir:").strip()
-        text = (gitdir / RECORD_NAME).read_text(encoding="utf-8")
+        found = gitdir / RECORD_NAME
+        if not found.exists():
+            found = gitdir / legacy.WORKTREE_RECORD
+        text = found.read_text(encoding="utf-8")
         record = json.loads(text)
         return {"home": str(record["home"]), "config": str(record["config"])}
     except (OSError, ValueError, KeyError, TypeError):

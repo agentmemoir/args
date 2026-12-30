@@ -5,13 +5,10 @@
 import sys
 from pathlib import Path
 
+from args.board.backup import _backfill_backup, _backup_source, _push_backup
 from args.board.branch import (
-    _backfill_backup,
-    _backup_branch,
-    _backup_source,
     _board_branch_exists,
     _integration_ref,
-    _push_backup,
     _state_initialized,
 )
 from args.board.core import (
@@ -39,7 +36,7 @@ def ensure_board_branch(
     copies the whole tree at the integration branch's tip, so its history and
     every file at that tip come with it.
 
-    A missing branch is seeded from the backup ref (``_backup_branch``) first,
+    A missing branch is seeded from a backup ref (``_backup_source``) first,
     so a deleted board branch is restored with the state it last held and
     without a machine-local clone. The integration branch is the fallback, and
     only when no backup exists at all.
@@ -73,7 +70,6 @@ def ensure_board_branch(
         if ensure_backup:
             _backfill_backup(private, remote, branch)
         return False
-    backup_branch = _backup_branch(branch)
     backup = _backup_source(private, remote, branch)
     source = backup if backup is not None else _integration_ref(private, remote)
     relative = state_rel(issues=issues).as_posix()
@@ -82,7 +78,7 @@ def ensure_board_branch(
         and _git(private, "cat-file", "-e", f"{source}:{relative}")[0] != 0
     ):
         origin = (
-            f"the coordination backup {backup_branch!r}"
+            "the coordination backup"
             if backup is not None
             else "the integration branch tip"
         )

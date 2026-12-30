@@ -17,6 +17,7 @@
 @shared src/args/driver/selftest-support.sh
 @shared src/args/driver/phase-driver.sh
 @shared src/args/driver/lib-driver-lockfree.sh
+@shared src/args/driver/lib-driver-legacy.sh
 @shared src/args/driver/lib-driver-log.sh
 @shared src/args/driver/lib-driver-run-file.sh
 @shared src/args/driver/lib-stat.sh

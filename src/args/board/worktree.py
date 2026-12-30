@@ -11,9 +11,9 @@ from collections.abc import Callable, Generator
 from pathlib import Path
 from typing import Any
 
+from args.board.backup import _push_backup
 from args.board.branch import (
     _fetch_branch_ref,
-    _push_backup,
     _state_initialized,
 )
 from args.board.core import (

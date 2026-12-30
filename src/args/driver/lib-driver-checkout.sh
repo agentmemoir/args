@@ -12,7 +12,8 @@
 # leave a stale lock behind. The file's text names the holding config's basename
 # for the refusal line; the lock itself, not the text, decides. A lock file is
 # never replaced, removed or written through: a symbolic link at a lock name stops
-# the work, so two processes never hold two different files for one lock.
+# the work, so two processes never hold two different files for one lock. The one
+# exception is a v0.1.0 lock name, which lib-driver-legacy.sh turns into a link.
 #
 # The tick does not keep the lock. It probes it in a subshell and lets go at once,
 # so a tick that refuses holds nothing. The phase takes the lock inside its own
@@ -103,7 +104,7 @@ driver_lock_nonregular() {   # <file> <shown>
 
 # The same for the driver lock.
 driver_lock_is_link() {
-  driver_lock_linked "$LOCK" "driver.lock in the run-state folder"
+  driver_lock_linked "$LOCK" "args-driver.lock in the run-state folder"
 }
 
 # Open the driver lock file on descriptor 9, read and write. A write-only open of a
@@ -117,7 +118,7 @@ driver_lock_open() {
     return 0
   fi
   exec 9>&- || true
-  log_print "$(driver_lock_nonregular_line "driver.lock in the run-state folder")"
+  log_print "$(driver_lock_nonregular_line "args-driver.lock in the run-state folder")"
   return 1
 }
 
@@ -127,6 +128,7 @@ driver_lock_open() {
 driver_checkout_held() {
   local lock
   lock="$(driver_checkout_lock)" || return 1
+  ! driver_legacy_checkout_blocker "$lock" >/dev/null || return 0
   [ ! -L "$lock" ] || return 0
   if ( exec 8<>"$lock" && driver_fd_is_regular 8 && driver_flock 8 && driver_lock_fd_holds_the_name 8 "$lock" ) 2>/dev/null; then
     return 1
@@ -159,17 +161,19 @@ except OSError:
 # descriptor that cannot follow the name, so a symbolic link at the lock name is
 # never read through: it gets the line that says to remove it.
 driver_checkout_refusal() {
-  local lock holder="" rc=0
+  local lock old holder="" rc=0 shown="args-driver-checkout.lock in the git directory"
   if lock="$(driver_checkout_lock)"; then
+    # A v0.1.0 lock that keeps the run out names the holder instead.
+    ! old="$(driver_legacy_checkout_blocker "$lock")" || { lock="$old"; shown="$DRIVER_LEGACY_CHECKOUT_SHOWN"; }
     holder="$(driver_checkout_holder "$lock")" || rc=$?
     # 3 says the name is a link and 4 that it is not a regular file. Any other failed
     # read names no holder.
     if [ "$rc" = 3 ]; then
-      driver_lock_link_line "args-driver-checkout.lock in the git directory"
+      driver_lock_link_line "$shown"
       return 0
     fi
     if [ "$rc" = 4 ]; then
-      driver_lock_nonregular_line "args-driver-checkout.lock in the git directory"
+      driver_lock_nonregular_line "$shown"
       return 0
     fi
     holder="$(printf '%s' "$holder" | tr -cd 'A-Za-z0-9._-')"
@@ -185,6 +189,7 @@ driver_checkout_refusal() {
 driver_checkout_take() {
   local lock
   lock="$(driver_checkout_lock)" || return 0
+  driver_legacy_checkout_retire "$lock" || return 1
   [ ! -L "$lock" ] || return 1
   { exec 8<>"$lock"; } 2>/dev/null || return 1
   driver_fd_is_regular 8 || return 1

@@ -113,7 +113,7 @@ strand_expect_refused() {
     strand_run="$WF/$DRIVER_STATE"
     mkdir -p "$strand_run"
     RUN_DIR="$strand_run"
-    LOCK="$RUN_DIR/driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
+    LOCK="$RUN_DIR/args-driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
     CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
     NOTIFY_BROKEN="$RUN_DIR/notify-broken"; LOG="$RUN_DIR/driver.log"
     SESSION="ar-driver-strand-$$"

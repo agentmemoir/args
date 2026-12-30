@@ -12,6 +12,9 @@
 # them keeps that lock after the driver is gone.
 lockfree() { "$@" 3>&- 8>&- 9>&-; }
 
+# Before any default is set: a v0.1.0 variable still applies.
+. "${BASH_SOURCE[0]%/*}/lib-driver-legacy.sh"
+
 # The bound on one git call that asks a remote, in seconds. A test lowers it.
 ARGS_REMOTE_GIT_TIMEOUT_S="${ARGS_REMOTE_GIT_TIMEOUT_S:-180}"
 

@@ -6,6 +6,8 @@
 
 # shellcheck disable=SC1091
 . "${BASH_SOURCE[0]%/*}/lib-driver-run-file.sh"
+# shellcheck disable=SC1091
+. "${BASH_SOURCE[0]%/*}/lib-driver-legacy.sh"
 
 # One NAME=value pair for the launch string. tmux runs that string with sh -c,
 # so each value is quoted for the shell instead of wrapped in single quotes.
@@ -38,12 +40,9 @@ _drive_launch() {
   [ "${RESUME_MODE:-0}" != 1 ] || envs="$envs CLIO_RESUME='1'"
   local self_quoted number_quoted rel_quoted config_arg="" quoted setting
   if [ "${work_kind:-phase}" = issue ]; then
-    printf -v quoted '%q' "$ARGS_CONFIG_FILE"
-    envs="$envs ARGS_CONFIG_FILE=$quoted"
-    printf -v quoted '%q' "$CMD_GIT"
-    envs="$envs ARGS_GIT=$quoted"
-    printf -v quoted '%q' "$ISSUES_REPO"
-    envs="$envs ARGS_ISSUES_REPO=$quoted ARGS_WORK_KIND=issue"
+    envs="$envs$(driver_legacy_env_pairs CONFIG_FILE "$ARGS_CONFIG_FILE")"
+    envs="$envs$(driver_legacy_env_pairs GIT "$CMD_GIT")"
+    envs="$envs$(driver_legacy_env_pairs ISSUES_REPO "$ISSUES_REPO")$(driver_legacy_env_pairs WORK_KIND issue)"
   fi
   printf -v self_quoted '%q' "$SELF"
   printf -v number_quoted '%q' "$number"

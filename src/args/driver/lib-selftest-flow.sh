@@ -124,7 +124,7 @@ selftest_case_flow() {
     set_config_args
     RUN_DIR="$WF/$DRIVER_STATE"
     mkdir -p "$RUN_DIR"
-    LOCK="$RUN_DIR/driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
+    LOCK="$RUN_DIR/args-driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
     CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
     NOTIFY_BROKEN="$RUN_DIR/notify-broken"; LOG="$RUN_DIR/driver.log"
     SESSION="ar-driver-coord-failure-$$"
@@ -175,7 +175,7 @@ selftest_case_flow() {
     ARGS="$dead_root/$BOARD_DIR/args"
     NOTIFIER="$ARGS/notify/notifications.py"
     RUN_DIR="$WF/$DRIVER_STATE"; mkdir -p "$RUN_DIR"
-    LOCK="$RUN_DIR/driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
+    LOCK="$RUN_DIR/args-driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
     CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
     NOTIFY_BROKEN="$RUN_DIR/notify-broken"; LOG="$RUN_DIR/driver.log"
     SESSION="ar-driver-dead-branch-$$"
@@ -417,7 +417,7 @@ selftest_case_lost_repo() {
     set_config_args
     RUN_DIR="$WF/$DRIVER_STATE"
     mkdir -p "$RUN_DIR"
-    LOCK="$RUN_DIR/driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
+    LOCK="$RUN_DIR/args-driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
     CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
     NOTIFY_BROKEN="$RUN_DIR/notify-broken"; LOG="$RUN_DIR/driver.log"
     rm -rf "$lost_root/.git"

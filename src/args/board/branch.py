@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The board branch: settings, resolution, and branch refs."""
 
-import sys
 from pathlib import Path
 
 from args import conventions
@@ -126,142 +125,6 @@ def _board_branch_exists(private: str | Path, remote: str, branch: str) -> bool:
     return rc == 0
 
 
-def _branch_confirmed_absent(private: str | Path, remote: str, branch: str) -> bool:
-    """Whether the remote answered and holds no board branch.
-
-    ``ls-remote --exit-code`` answers 0 when the branch is there, and 2 when the
-    remote answered with no such branch. Any other answer means the remote could
-    not be asked. Only the second counts, so an unreachable board is never read
-    as an empty one.
-    """
-    rc, _out, _err = _git(
-        private,
-        "ls-remote",
-        "--exit-code",
-        "--heads",
-        remote,
-        branch,
-        timeout=FETCH_TIMEOUT_S,
-    )
-    return rc == 2
-
-
-def board_never_created(private: str | Path, remote: str, branch: str) -> bool:
-    """Whether the board was never created: no board branch and no backup either.
-
-    A backup ref means the board existed and was deleted. That is a broken board,
-    which must not read as an empty one and let a launch proceed while claims may
-    still be held on the backup, so it stays a failure.
-    """
-    return _branch_confirmed_absent(
-        private, remote, branch
-    ) and _branch_confirmed_absent(private, remote, _backup_branch(branch))
-
-
-def _backup_branch(branch: str) -> str:
-    """The ref that mirrors the board branch, so a lost board can be restored.
-
-    The board's only durable copy used to be the board branch itself, so
-    deleting that branch deleted the board. Every board write advances this
-    second ref, and a reseed reads it before it falls back to the integration
-    branch. A configured ``board.backup-branch`` names it; otherwise the board
-    branch's own name plus ``--args-backup``. The doubled hyphen keeps the
-    name clear of a repository's ordinary branches.
-    """
-    configured = conventions.setting("board.backup-branch", None)
-    if configured:
-        return _validate_branch(configured)
-    return f"{branch}--args-backup"
-
-
-def _backup_source(private: str | Path, remote: str, branch: str) -> str | None:
-    """The backup ref's commit, or ``None`` when the remote has no backup yet."""
-    backup = _backup_branch(branch)
-    if not _board_branch_exists(private, remote, backup):
-        return None
-    remote_ref = f"refs/remotes/{remote}/{backup}"
-    rc, _out, err = _git(
-        private,
-        "fetch",
-        "--quiet",
-        remote,
-        f"+refs/heads/{backup}:{remote_ref}",
-        timeout=FETCH_TIMEOUT_S,
-    )
-    if rc != 0:
-        raise CoordinationUnavailable(
-            f"cannot fetch coordination backup {backup!r}: {_safe_detail(err)}"
-        )
-    rc, commit, err = _git(private, "rev-parse", "--verify", remote_ref)
-    if rc != 0 or not commit.strip():
-        raise CoordinationUnavailable(
-            f"cannot resolve coordination backup {backup!r}: "
-            f"{_safe_detail(err or commit)}"
-        )
-    return commit.strip()
-
-
-def _push_backup(private: str | Path, remote: str, branch: str, commit: str) -> None:
-    """Advance the board's backup ref, or report why it could not.
-
-    The board write has already succeeded, so a backup problem is reported to
-    stderr and never raised: a stale backup must not fail the write it was
-    meant to protect. The push is not forced, so a ref that exists but is not
-    this board's backup is left untouched rather than overwritten.
-    """
-    backup = _backup_branch(branch)
-    try:
-        rc, out, err = _git(
-            private,
-            "push",
-            remote,
-            f"{commit}:refs/heads/{backup}",
-            timeout=FETCH_TIMEOUT_S,
-        )
-    except CoordinationUnavailable as exc:
-        # A timeout or a missing git binary leaves ``_git`` by raising rather
-        # than by returning a non-zero code. The board write already succeeded,
-        # so the backup problem is reported here too and never propagates.
-        print(
-            f"coordination backup ref {backup!r} was not advanced: "
-            f"{_safe_detail(str(exc))}",
-            file=sys.stderr,
-        )
-        return
-    if rc != 0:
-        print(
-            f"coordination backup ref {backup!r} was not advanced: "
-            f"{_safe_detail(out or err)}",
-            file=sys.stderr,
-        )
-
-
-def _backfill_backup(private: str | Path, remote: str, branch: str) -> None:
-    """Give an existing board branch a backup ref if it has none yet.
-
-    A board created before the backup existed gains one on its next explicit
-    migration, rather than waiting for the next write.
-    """
-    backup = _backup_branch(branch)
-    if _board_branch_exists(private, remote, backup):
-        return
-    remote_ref = f"refs/remotes/{remote}/{branch}"
-    with fetch_serialized(private):
-        rc, _out, _err = _git(
-            private,
-            "fetch",
-            "--quiet",
-            remote,
-            f"+refs/heads/{branch}:{remote_ref}",
-            timeout=FETCH_TIMEOUT_S,
-        )
-    if rc != 0:
-        return
-    rc, commit, _err = _git(private, "rev-parse", "--verify", remote_ref)
-    if rc == 0 and commit.strip():
-        _push_backup(private, remote, branch, commit.strip())
-
-
 def _fetch_branch_ref(
     private: str | Path, remote: str, branch: str, *, wait: bool = True
 ) -> tuple[str, str]:
@@ -323,15 +186,11 @@ def _state_initialized(private: str | Path, ref: str, *, issues: bool = False) -
 
 
 __all__ = [
-    "_backfill_backup",
-    "_backup_branch",
-    "_backup_source",
     "_board_branch_exists",
     "_branch_setting",
     "_fetch_branch_ref",
     "_integration_branch",
     "_integration_ref",
-    "_push_backup",
     "_remote_setting",
     "_resolve_private_repo",
     "_state_initialized",

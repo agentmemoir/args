@@ -21,6 +21,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from args import _bootstrap as _bootstrap  # noqa: F401 - register the package
+
+from args import legacy
+
 CRON_TIMES = "*/5 * * * *"
 CRONTAB_TIMEOUT_S = 30
 
@@ -46,8 +52,18 @@ def read_crontab() -> tuple[str, str]:
     return "unknown", f"crontab -l exited {done.returncode}"
 
 
+def _old_command(before: list[str]) -> bool:
+    """Whether the command of these leading words is the v0.1.0 one."""
+    names = (Path(word).name for word in reversed(before))
+    found = next((name for name in names if name in (legacy.COMMAND, "args")), None)
+    return found == legacy.COMMAND
+
+
 def runs_config(text: str, config: Path) -> bool:
-    """Whether an active line in `text` names `config` after --config."""
+    """Whether an active line in `text` names `config` after --config.
+
+    A line that runs it through the v0.1.0 command does not count: it is gone.
+    """
     wanted = config.resolve()
     for raw in text.splitlines():
         line = raw.strip()
@@ -60,7 +76,11 @@ def runs_config(text: str, config: Path) -> bool:
                 value = tokens[index + 1]
             elif token.startswith("--config="):
                 value = token.partition("=")[2]
-            if value is not None and Path(value).resolve() == wanted:
+            if (
+                value is not None
+                and Path(value).resolve() == wanted
+                and not _old_command(tokens[:index])
+            ):
                 return True
     return False
 

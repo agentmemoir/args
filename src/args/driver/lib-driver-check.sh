@@ -131,7 +131,7 @@ check() {
   # because a machine without a schedule still has a true report. The self-test
   # does not read the host's crontab.
   if [ "${SELF_TEST_MODE:-0}" = 0 ]; then
-    "$PYTHON" "$ARGS/schedule_check.py" "${ARGS_CONFIG_FILE:-}" "$RUN_DIR" "${ARGS_ENTRY:-}" || true
+    "$PYTHON" -P "$ARGS/schedule_check.py" "${ARGS_CONFIG_FILE:-}" "$RUN_DIR" "${ARGS_ENTRY:-}" || true
   fi
   echo "work source: ${WORK_SOURCE:-phases}"
   # A halt, and the record a resume reads, in the report an operator runs when

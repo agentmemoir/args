@@ -401,7 +401,7 @@ selftest_group_begin() {   # <name> <root> <base> <config>
   WORK_SOURCE_FLAGS=(--source phases)
   RUN_DIR="$WF/$DRIVER_STATE"
   mkdir -p "$RUN_DIR"
-  LOCK="$RUN_DIR/driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
+  LOCK="$RUN_DIR/args-driver.lock"; HALT="$RUN_DIR/halted"; STALL="$RUN_DIR/stalled"
   CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"; LOG="$RUN_DIR/driver.log"
   CLAIM="$RUN_DIR/claim"; RELEASE="$RUN_DIR/release"
   GROUPFILE="$RUN_DIR/group"; GROUPBRANCH="$RUN_DIR/group-branch"

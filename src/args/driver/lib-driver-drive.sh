@@ -33,6 +33,7 @@ driver_lock_drop() {
 driver_lock_take() {
   mkdir -p "$RUN_DIR"
   ! driver_lock_is_link || exit 1
+  driver_legacy_driver_take || return 1
   driver_lock_open || return 1
   driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }
   driver_lock_fd_holds_the_name 9 "$LOCK" && return 0
@@ -47,16 +48,21 @@ driver_lock_take() {
 # release must still return the group.
 driver_lock_wait() {   # [tries]
   mkdir -p "$RUN_DIR"
-  local tries="${1:-10}" i=0
+  local tries="${1:-10}" i=0 old
   while [ "$i" -lt "$tries" ]; do
     ! driver_lock_is_link || break
-    driver_lock_open || break
-    if driver_flock 9 && driver_lock_fd_holds_the_name 9 "$LOCK"; then
-      return 0
+    old=0
+    driver_legacy_driver_retire || old=$?
+    [ "$old" -le 1 ] || break
+    if [ "$old" = 0 ]; then
+      driver_lock_open || break
+      if driver_flock 9 && driver_lock_fd_holds_the_name 9 "$LOCK"; then
+        return 0
+      fi
+      # The lock was held, or the name left the file that was locked. Either way
+      # the descriptor is given back before the next try.
+      exec 9>&- || true
     fi
-    # The lock was held, or the name left the file that was locked. Either way
-    # the descriptor is given back before the next try.
-    exec 9>&- || true
     i=$((i + 1)); sleep 0.1
   done
   return 1
@@ -210,6 +216,7 @@ _drive() {
   # A link at the checkout lock's name refuses every launch, so the tick stops
   # here, before it takes a claim.
   ! driver_lock_linked "$(driver_checkout_lock)" "args-driver-checkout.lock in the git directory" || return 1
+  ! driver_legacy_checkout_bad || return 1
 
   # An issue GitHub reports closed has nothing to resume: its record goes and the
   # tick selects again. A state that cannot be checked refuses the tick.

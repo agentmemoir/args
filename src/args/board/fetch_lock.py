@@ -8,6 +8,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
+from args import legacy
 from args.atomic_file import LockRefused, holds_name, open_lock
 from args.board.core import FETCH_TIMEOUT_S, CoordinationUnavailable
 from args.board.git import _git
@@ -30,15 +31,9 @@ def _fetch_lock_file(private: str | Path) -> Path:
 
 
 @contextmanager
-def fetch_serialized(private: str | Path, *, wait: bool = True) -> Generator[None]:
-    """Hold the checkout's fetch lock, waiting at most one fetch timeout for it.
-
-    With wait=False the lock is tried once. A caller that must not queue behind a
-    running fetch, such as a stop, then fails closed at once.
-    """
-    lock_path = _fetch_lock_file(private)
-    deadline = time.monotonic() + (FETCH_TIMEOUT_S if wait else 0.0)
-    shown = f"{FETCH_LOCK_NAME} in the board's git directory"
+def _locked(lock_path: Path, deadline: float) -> Generator[None]:
+    """Hold one lock file of the board checkout, waiting until the deadline for it."""
+    shown = f"{lock_path.name} in the board's git directory"
     try:
         opened = open_lock(lock_path, shown)
     except LockRefused as exc:
@@ -62,3 +57,20 @@ def fetch_serialized(private: str | Path, *, wait: bool = True) -> Generator[Non
             yield
         finally:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+@contextmanager
+def fetch_serialized(private: str | Path, *, wait: bool = True) -> Generator[None]:
+    """Hold the checkout's fetch lock, waiting at most one fetch timeout for it.
+
+    With wait=False the lock is tried once. A caller that must not queue behind a
+    running fetch, such as a stop, then fails closed at once.
+
+    A v0.1.0 install takes the old lock name, so that one is taken first and both
+    are held.
+    """
+    lock_path = _fetch_lock_file(private)
+    deadline = time.monotonic() + (FETCH_TIMEOUT_S if wait else 0.0)
+    old = lock_path.with_name(legacy.BOARD_FETCH_LOCK)
+    with _locked(old, deadline), _locked(lock_path, deadline):
+        yield
