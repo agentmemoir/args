@@ -40,7 +40,7 @@ stop() {
     # a stale record from an earlier run. Prefer the live phase when it is a
     # number, so a resume targets what was stopped and not what was recorded.
     local live_phase
-    live_phase="$(cat "$CURRENT" 2>/dev/null || true)"
+    live_phase="$(cat "$CURRENT" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
     case "$live_phase" in
       ""|*[!0-9]*) ;;
       *) stopped_phase="$live_phase" ;;
@@ -80,7 +80,7 @@ release() {
   # still return the group when the lock is busy.
   driver_lock_wait || log "release: the driver lock was not taken; releasing without it"
   local number="" claim_number="" reservation_id="" generation="" rc=0
-  number="$(cat "$CURRENT" 2>/dev/null || true)"
+  number="$(cat "$CURRENT" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
   # The claim is parsed by hand (claim_read_fields) because a raw IFS read
   # collapses empty fields. Missing, unreadable, incomplete, or phase-mismatched
   # claims prove no ownership, so release refuses before it interrupts, pushes,
@@ -146,7 +146,7 @@ release() {
   # signal the pane, and its checkout may still be edited. It is refused the same
   # way, without halting the line (see the contract above).
   local live_pid=""
-  live_pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+  live_pid="$(cat "$PIDFILE" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
   if [ -n "$live_pid" ] && kill -0 "$live_pid" 2>/dev/null; then
     log "release: phase process $live_pid is still running with no window${number:+ for ${work_kind:-phase} $number}; no checkpoint, no release"
     rm -f "$RELEASE"
@@ -187,7 +187,7 @@ release() {
   # The array the run covered, for the log line below. Read before the board
   # write, because the write is what ends the group on this machine.
   local group_members=""
-  [ -s "$GROUPFILE" ] && group_members="$(tr '\n' ' ' <"$GROUPFILE")"
+  [ -s "$GROUPFILE" ] && group_members="$(tr '\n' ' ' <"$GROUPFILE" | LC_ALL=C tr -d '\000')"
   if [ -n "$reservation_id" ] && [ -n "$generation" ]; then
     if run_file_write "$RUN_DIR/release${number:+-$number}.json" with_stderr "$PYTHON" "$ARGUS/board/reservations.py" release-group \
         "${ARGUS_CONFIG_ARGS[@]}" "${BOARD_KIND_ARGS[@]+"${BOARD_KIND_ARGS[@]}"}" --repo-root "$REPO" \

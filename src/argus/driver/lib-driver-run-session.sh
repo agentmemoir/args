@@ -282,7 +282,7 @@ tmux_busy() {
 check_stall() {
   [ -f "$STALL" ] && return 0
   local n phase_dir newest now age phase_file issue_file
-  n="$(cat "$CURRENT" 2>/dev/null || true)"
+  n="$(cat "$CURRENT" 2>/dev/null | LC_ALL=C tr -d '\000' || true)"
   [ -n "$n" ] || return 0
   if [ "${work_kind:-phase}" = issue ]; then
     # An issue run's input is its frozen task file in issues.task-dir.

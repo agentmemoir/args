@@ -244,7 +244,7 @@ confirm_pending_reviews() {
         fi
         # One line per phase, logged when it changes: a pull request can wait
         # days, and the same three lines every ten minutes buried everything else.
-        log_changed "waits-$phase" "phase $phase still waits: $(sed -n 's/.*"blockers": \[\(.*\)\].*/\1/p' "$RUN_DIR/phase-published-$phase.json" 2>/dev/null | head -1) (branch: $branch${pr:+; pull request: $pr})"
+        log_changed "waits-$phase" "phase $phase still waits: $(sed -n 's/.*"blockers": \[\(.*\)\].*/\1/p' "$RUN_DIR/phase-published-$phase.json" 2>/dev/null | head -1 | LC_ALL=C tr -d '\000') (branch: $branch${pr:+; pull request: $pr})"
         if [ "$MERGE_CHECK_HEALTH" = "UNAVAILABLE (gh could not be asked)" ]; then
           log_changed degraded "  the squash-merge check is DEGRADED: a squash-merged phase will keep waiting until gh works again"
         fi

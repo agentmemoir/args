@@ -92,7 +92,7 @@ launchfault_clear() {
 launchfault_due() {
   local file="$RUN_DIR/$LAUNCHFAULT_FILE_NAME" number attempts next _notified
   [ -f "$HALT" ] && [ -f "$file" ] || return 0
-  case "$(cat "$HALT")" in
+  case "$(cat "$HALT" | LC_ALL=C tr -d '\000')" in
     "$LAUNCHFAULT_PREFIX"*) ;;
     *) return 0 ;;
   esac
@@ -149,15 +149,19 @@ issue_stop_save() {   # <issue>
   STOP_SAVE_STATE="" STOP_SAVE_REASON=""
   [ "${work_kind:-phase}" = issue ] || return 0
   # The run's edits are in its worktree, when it has one.
-  local checkout
+  local checkout branch
   checkout="$(phase_worktree_path "$1")"
-  case "$(lockfree ${CMD_GIT:-git} -C "$checkout" rev-parse --abbrev-ref HEAD 2>/dev/null)" in
-    "issue/$1-"*) ;;
-    *) return 0 ;;
-  esac
-  run_file_write "$out" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$checkout" \
-    --kind issue --mode checkpoint --phase "$1" && return 0
-  fields="$(launchfault_branch_fields "$out")"
+  if branch="$(lockfree ${CMD_GIT:-git} -C "$checkout" rev-parse --abbrev-ref HEAD 2>/dev/null)"; then
+    case "$branch" in
+      "issue/$1-"*) ;;
+      *) return 0 ;;
+    esac
+    run_file_write "$out" without_stderr "$PYTHON" "$ARGUS/gitsync/main.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$checkout" \
+      --kind issue --mode checkpoint --phase "$1" && return 0
+    fields="$(launchfault_branch_fields "$out")"
+  else
+    fields=$'BRANCH_UNREADABLE\t'"git rev-parse could not read the branch in $checkout"
+  fi
   STOP_SAVE_STATE="${fields%%$'\t'*}"
   STOP_SAVE_REASON="the run's edits are not saved on its branch: ${fields#*$'\t'}"
   run_file_write "$HALT" printf 'stop-save: issue %s state=%s at %s\n' "$1" "$STOP_SAVE_STATE" "$(ts)"

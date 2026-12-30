@@ -39,7 +39,7 @@ log_print() { log "$*"; [ "$DRY_RUN" = 1 ] && return 0; printf '%s\n' "$*"; }
 log_changed() {
   local key="$1" line="$2" file="$RUN_DIR/log-last-$1"
   if [ "$DRY_RUN" != 1 ]; then
-    if [ "$(cat "$file" 2>/dev/null)" = "$line" ]; then
+    if [ "$(cat "$file" 2>/dev/null | LC_ALL=C tr -d '\000')" = "$line" ]; then
       run_file_replace_link "$LOG" && touch "$LOG"
       return 0
     fi

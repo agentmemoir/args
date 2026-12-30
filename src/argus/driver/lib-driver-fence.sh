@@ -73,7 +73,7 @@ resume_fence_renew() {   # <phase> <reservation_id> <generation>
     --reservation-id "$reservation_id" --generation "$generation" \
     --status running || rc=$?
   if [ "$rc" -ne 0 ]; then
-    log "claim: renewal of ${work_kind:-phase} $phase refused, trying a fresh reservation: $(tr '\n' ' ' <"$RUN_DIR/claim-renew-$phase.json") (see $RUN_DIR/claim-renew-$phase.json)"
+    log "claim: renewal of ${work_kind:-phase} $phase refused, trying a fresh reservation: $(tr '\n' ' ' <"$RUN_DIR/claim-renew-$phase.json" | LC_ALL=C tr -d '\000') (see $RUN_DIR/claim-renew-$phase.json)"
     return 1
   fi
   RESUME_RESERVATION_ID="$reservation_id"

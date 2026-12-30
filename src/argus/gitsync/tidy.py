@@ -7,10 +7,12 @@ from typing import Any
 
 from argus.conventions import board_repo
 from argus.gitsync.git import (
+    ConfigError,
     blocked,
     current_branch,
     degraded,
     git,
+    git_read,
     integration_branch,
     is_git_repo,
 )
@@ -146,10 +148,12 @@ def return_to_integration(repo: str | Path, base: str | None = None) -> dict[str
     if not is_git_repo(repo):
         return degraded(info, "not a git working tree; the tidy is retried next tick")
     own = _own_pathspec(repo)
-    rc, dirty, _ = git(repo, "status", "--porcelain", "--", *own)
-    if rc != 0:
-        return degraded(info, "cannot read the working tree status; retrying next tick")
-    if dirty.strip():
+    status = ("status", "--porcelain", "--untracked-files=all", "--", *own)
+    try:
+        dirty = git_read(repo, *status)
+    except ConfigError as exc:
+        return degraded(info, f"{exc}; retrying next tick")
+    if dirty:
         # Preserve the phase's own work with a scoped commit before the switch.
         # The checkout is on a published phase branch, so these paths belong to
         # that phase. A commit that cannot land is the narrow stop: the switch
@@ -180,8 +184,11 @@ def return_to_integration(repo: str | Path, base: str | None = None) -> dict[str
                 "then rerun; switching branches with uncommitted work is how that "
                 "work gets lost",
             )
-        _, dirty, _ = git(repo, "status", "--porcelain", "--", *own)
-        if dirty.strip():
+        try:
+            left = git_read(repo, *status)
+        except ConfigError as exc:
+            return degraded(info, f"{exc}; retrying next tick")
+        if left:
             return blocked(
                 info,
                 "the working tree still has changes after the preservation commit",

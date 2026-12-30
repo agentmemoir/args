@@ -37,7 +37,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from argus import conventions
-from argus.gitsync.git import dirty_paths, git
+from argus.gitsync.git import dirty_paths, git, git_read
 from argus.gitsync.runstate import (
     _commit_and_push_run_state,  # pyright: ignore[reportPrivateUsage]
 )
@@ -119,7 +119,7 @@ def _commit(repo: Path, rel: str, message: str) -> str:
     # pair leaves the file as it was, and the next sync merges without a
     # conflict on it. The failed sync may have left a conflicted merge; abort
     # that first, then revert.
-    if git(repo, "log", "-1", "--format=%s")[1] == message:
+    if git_read(repo, "log", "-1", "--format=%s") == message:
         if (repo / ".git" / "MERGE_HEAD").exists():
             git(repo, "merge", "--abort")
         git(repo, "revert", "--no-edit", "HEAD")
