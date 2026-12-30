@@ -1,1 +1,0 @@
-A repair worktree is no longer removed when it cannot be read: new files that Git is set to hide are now saved in the backup ref, and a failed read, a Git warning from the status read, or a missing `.git` entry keeps the worktree and sends a notice.

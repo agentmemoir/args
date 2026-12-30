@@ -1,1 +1,0 @@
-`--check` reports only whether the heartbeat is configured, and a failed heartbeat ping logs no URL, because a heartbeat URL can carry a token. ([#404](https://github.com/agentmemoir/args/issues/404))

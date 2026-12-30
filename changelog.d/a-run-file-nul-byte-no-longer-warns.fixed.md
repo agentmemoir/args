@@ -1,1 +1,0 @@
-A run file with a NUL byte no longer makes bash 4.4 and later print an "ignored null byte" warning. The idle window, the tick, --resume and abandon now leave the NUL byte out of the text they read from the run file.
