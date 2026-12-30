@@ -11,3 +11,12 @@
 # maintenance`, a credential cache or a hook does, and a child that inherits one of
 # them keeps that lock after the driver is gone.
 lockfree() { "$@" 3>&- 8>&- 9>&-; }
+
+# The bound on one git call that asks a remote, in seconds. A test lowers it.
+ARGUS_REMOTE_GIT_TIMEOUT_S="${ARGUS_REMOTE_GIT_TIMEOUT_S:-180}"
+
+# git against a remote, under that bound, so a silent remote or a credential
+# prompt cannot hold the driver lock. A call that reaches it fails.
+remote_git() {
+  lockfree "$PYTHON" -P "$ARGUS/process_group.py" "$ARGUS_REMOTE_GIT_TIMEOUT_S" "$CMD_GIT" "$@"
+}

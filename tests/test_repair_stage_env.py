@@ -26,6 +26,8 @@ repair_proven_refusal() { return 1; }
 repair_pushed() { return 1; }
 repair_worktree_remove() { :; }
 repair_refuse() { printf 'refused: %s\n' "$3"; }
+repair_owned() { return 0; }
+remote_git() { :; }
 tmux_set_title() { :; }
 log() { printf 'log: %s\n' "$*"; }
 fake_git() { printf 'abc1234\n'; }
@@ -42,7 +44,7 @@ REPAIR_PIPELINE="$STAGE_ROOT/repair.yaml"
 ARGUS_CONFIG_FILE=config.json
 PIDFILE="$STAGE_ROOT/pid"
 mkdir -p "$STAGE_ROOT/wt" "$RUN_DIR" "$REPO"
-run_repair_session 7 "fix the checks" feature/x
+run_repair_session 7 "fix the checks" feature/x phase:100010
 """
 
 
@@ -91,8 +93,9 @@ def test_repair_glide_gets_the_run_root_for_a_runs_folder_in_the_checkout(
 def test_a_repair_round_is_refused_when_glide_has_no_run_root(tmp_path: Path) -> None:
     # The refused launch uses no round, and no worktree is made for it.
     script = SCRIPT.replace(
-        'run_repair_session 7 "fix the checks" feature/x',
-        'CMD_GLIDE=true\nrepair_launch 7 /task.md feature/x abc1234 || echo "rc=$?"',
+        'run_repair_session 7 "fix the checks" feature/x phase:100010',
+        "CMD_GLIDE=true\n"
+        'repair_launch 7 /task.md feature/x abc1234 phase:100010 || echo "rc=$?"',
     )
     done = subprocess.run(
         ["bash", "-c", script, "bash", str(REPAIR_LIB)],

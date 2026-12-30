@@ -40,6 +40,7 @@ SH
 import json, sys
 doc = json.load(open(sys.argv[1]))
 doc["commands"]["gh"] = sys.argv[3]
+doc["board"]["issues-file"] = "issue-claims.json"
 open(sys.argv[2], "w").write(json.dumps(doc))
 PY
   run_dir="$RUN_DIR"
@@ -57,6 +58,7 @@ PY
   main_branch="$(git -C "$REPO" symbolic-ref -q HEAD || echo detached)"
   pending="{\"awaiting_review\":[{\"phase\":\"100010\",\"branch\":\"$branch\",\"pull_request\":\"$pr\"}]}"
   wt="$(repair_worktree 77)"
+  selftest_repair_owner_records || return 1
 
   PENDING_PUBLISHED=0
   repair_tick "$pending"
@@ -100,6 +102,21 @@ PY
   return "$bad"
 }
 
+# What the owner check reads before a round: this machine's name in the
+# publication receipt of phase 100010 and in the run folder of issue 78.
+selftest_repair_owner_records() {
+  "$PYTHON" -P - "$(phase_run_dir 100010 "")/publication.json" \
+    "$REPO/$BOARD_DIR/history/issue-000078/reservation.json" "$PHASE_MACHINE_ID" <<'PY'
+import json, sys
+from pathlib import Path
+receipt, token, machine = sys.argv[1:]
+issue = {"issue": 78, "machine_id": machine, "reservation_id": "rsv-selftest", "generation": 1}
+for path, record in ((receipt, {"reservation": {"machine_id": machine}}), (token, issue)):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(record))
+PY
+}
+
 # One `issues` pull request: the issues tick lists it, starts one round, and the
 # round's glide sees the configuration file only through the driver's launch.
 selftest_repair_issue_pr() {
@@ -120,7 +137,7 @@ selftest_repair_issue_pr() {
   printf '#!/bin/sh\nprintf "%%s\\n" "$ARGUS_CONFIG_FILE" >"%s"\nexit 1\n' "$seen" >"$glide"
   chmod 700 "$glide"
   ( export -n ARGUS_CONFIG_FILE; CMD_GLIDE="$glide"; PIDFILE="$RUN_DIR/repair-pid"
-    run_repair_session 78 "$RUN_DIR/repair-78.md" "$branch" ) >/dev/null 2>&1
+    run_repair_session 78 "$RUN_DIR/repair-78.md" "$branch" issue:78 ) >/dev/null 2>&1
   if [ -n "$ARGUS_CONFIG_FILE" ] && [ "$(cat "$seen" 2>/dev/null)" = "$ARGUS_CONFIG_FILE" ] \
       && [ ! -e "$(repair_worktree 78)" ]; then
     echo "ok: repair: the round's glide gets ARGUS_CONFIG_FILE and the worktree is removed"
@@ -149,7 +166,7 @@ selftest_repair_backup() {
   # check would refuse the round before the agent runs; this case stubs it clean.
   ( base_sync_repair() { BASE_SYNC_STATE=clean BASE_SYNC_NOTE=""; }
     CMD_GLIDE="$glide"; PIDFILE="$RUN_DIR/repair-pid"
-    run_repair_session 79 "$RUN_DIR/repair-79.md" "$branch" ) >/dev/null 2>&1
+    run_repair_session 79 "$RUN_DIR/repair-79.md" "$branch" phase:100010 ) >/dev/null 2>&1
   ref="$(git -C "$REPO" for-each-ref --format='%(refname)' 'refs/argus/repair-backup/79-*' | head -1)"
   if [ -n "$ref" ] && [ ! -e "$(repair_worktree 79)" ] && grep -qF "$ref" "$notes" \
       && git -C "$REPO" cat-file -e "$ref:repair-edit.txt" \
@@ -192,7 +209,7 @@ SH
     repair_worktree_add 80 "$branch" || return 1
     ( base_sync_repair() { BASE_SYNC_STATE=clean BASE_SYNC_NOTE=""; }
       CMD_GLIDE="$glide"; PIDFILE="$RUN_DIR/repair-pid"
-      run_repair_session 80 "$RUN_DIR/repair-80.md" "$branch" ) >/dev/null 2>&1
+      run_repair_session 80 "$RUN_DIR/repair-80.md" "$branch" phase:100010 ) >/dev/null 2>&1
   done
   if [ "$(wc -l <"$agent" 2>/dev/null | tr -d ' ')" = 2 ] && [ ! -e "$(repair_worktree 80)" ]; then
     echo "ok: repair: a second round after a completed round reaches the agent launch"
@@ -245,7 +262,7 @@ SH
   esac
   chmod 700 "$glide"
   git -C "$REPO" push -q origin "HEAD:refs/heads/$branch" || return 1
-  pending="{\"awaiting_review\":[{\"phase\":\"100011\",\"branch\":\"$branch\",\"pull_request\":\"$pr\"}]}"
+  pending="{\"awaiting_review\":[{\"phase\":\"100010\",\"branch\":\"$branch\",\"pull_request\":\"$pr\"}]}"
   for tick in 1 2 3; do
     PENDING_PUBLISHED=0
     repair_tick "$pending"
@@ -257,7 +274,7 @@ SH
           echo "base-sync: configuration error: bad task dir" >"$RUN_DIR/repair-$n.base"
         }
         CMD_GLIDE="$glide"; PIDFILE="$RUN_DIR/repair-pid"
-        run_repair_session "$n" "$RUN_DIR/repair-$n.md" "$branch" ) >/dev/null 2>&1
+        run_repair_session "$n" "$RUN_DIR/repair-$n.md" "$branch" phase:100010 ) >/dev/null 2>&1
     fi
   done
   repair_tick "$pending"

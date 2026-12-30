@@ -90,7 +90,7 @@ LEAVING_TICK = r"""
 set -euo pipefail
 source "$1/lib-driver-notify.sh"
 source "$1/lib-driver-repair.sh"
-CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere
+CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere; ARGUS="$1/.."
 LOG="$RUN_DIR/driver.log"
 exec 3>"$RUN_DIR/cron.lock" 8>"$RUN_DIR/checkout.lock"
 driver_flock 3; driver_flock 8

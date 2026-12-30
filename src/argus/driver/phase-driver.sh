@@ -85,6 +85,9 @@ require_bash_4_4 "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" || exit 1
 
 set -euo pipefail
 
+# No git of this run waits at a credential prompt that nobody can answer.
+export GIT_TERMINAL_PROMPT=0
+
 # Parse the mode flags before reading the configuration file. The four layout
 # flags are one-run overrides of the file; --config names the file.
 CLI_DRIVER=""; CLI_REPO=""; CLI_PHASES=""; CLI_GLOB=(); CLI_CONFIG=""
@@ -322,8 +325,8 @@ case "${1:-}" in
     run_session "$2" "$3"
     ;;
   --repair-session)
-    [ "$#" -eq 4 ] || { echo "usage: phase-driver.sh --repair-session <id> <task-file> <branch>" >&2; exit 2; }
-    run_repair_session "$2" "$3" "$4"
+    [ "$#" -eq 5 ] || { echo "usage: phase-driver.sh --repair-session <id> <task-file> <branch> <item>" >&2; exit 2; }
+    run_repair_session "$2" "$3" "$4" "$5"
     ;;
   --resume)
     shift
