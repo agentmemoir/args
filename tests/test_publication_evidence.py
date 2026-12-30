@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-import argus.gitsync.review as review
-from argus import conventions
-from argus.gitsync.git import ConfigError
-from argus.gitsync.group_publication import _write_publication_receipt
-from argus.gitsync.publish import mark_phase_published
+import args.gitsync.review as review
+from args import conventions
+from args.gitsync.git import ConfigError
+from args.gitsync.group_publication import _write_publication_receipt
+from args.gitsync.publish import mark_phase_published
 
 
 def _github_says(state: str) -> Callable[..., tuple[str, str]]:
@@ -94,7 +94,7 @@ def _reservation() -> dict[str, object]:
 def _stub_writer(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, head: str | None
 ) -> None:
-    module = "argus.gitsync.group_publication"
+    module = "args.gitsync.group_publication"
 
     def runstate(*_args: object, **_kwargs: object) -> Path:
         return tmp_path

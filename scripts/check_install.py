@@ -10,13 +10,13 @@ installed package's path:
 * a fresh venv, created with `uv venv`, installs the wheel with `uv pip`;
 * every module the wheel ships is imported;
 * the shell driver sits beside the installed package;
-* the installed `argus` console script passes the example readiness report
+* the installed `args` console script passes the example readiness report
   (`--check`), with the example's stand-in `glide` first on PATH.
 
 The example's run-state folder (`examples/runs`) is created when missing; it is
 git-ignored.
 
-    python3 scripts/check_install.py dist/argus-0.1.0-py3-none-any.whl
+    python3 scripts/check_install.py dist/args-0.1.0-py3-none-any.whl
 """
 
 from __future__ import annotations
@@ -45,15 +45,15 @@ IMPORT_CHECK = """\
 import importlib
 from pathlib import Path
 
-import argus
+import args
 
-root = Path(argus.__file__).resolve().parent
+root = Path(args.__file__).resolve().parent
 names = []
 for path in sorted(root.rglob("*.py")):
     rel = path.relative_to(root).with_suffix("")
     if rel.name == "__init__" or "__pycache__" in rel.parts:
         continue
-    names.append(".".join(("argus", *rel.parts)))
+    names.append(".".join(("args", *rel.parts)))
 for name in names:
     importlib.import_module(name)
 driver = root / "driver" / "phase-driver.sh"
@@ -77,7 +77,7 @@ def main(argv: list[str]) -> int:
         print("uv is not on PATH; this check installs with uv", file=sys.stderr)
         return 2
 
-    from argus.exec_tempdir import make_exec_dir
+    from args.exec_tempdir import make_exec_dir
 
     # The clean venv's console script has to be executable, and a host whose
     # default temporary directory is `noexec` refuses it, so use the bundled
@@ -116,12 +116,12 @@ def main(argv: list[str]) -> int:
         env["PATH"] = os.pathsep.join(
             [str(venv / "bin"), str(EXAMPLES / "check-bin"), env.get("PATH", "")]
         )
-        console = venv / "bin" / "argus"
+        console = venv / "bin" / "args"
         result = run(
             [
                 str(console),
                 "--config",
-                str(EXAMPLES / "argus-config.jsonc"),
+                str(EXAMPLES / "args-config.jsonc"),
                 "--check",
             ],
             env=env,

@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.client import IssueClient
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.issues.client import IssueClient
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import fake_gh, fixture_update, issue, settings
 
 NUMBER = 100001

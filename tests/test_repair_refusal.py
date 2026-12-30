@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync import repair_refusal
-from argus.gitsync.repair_round import load_record
+from args.gitsync import repair_refusal
+from args.gitsync.repair_round import load_record
 
 
 def test_a_refusal_is_taken_back_once_when_the_unlink_fails(

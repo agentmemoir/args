@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from argus.board.core import ReservationConflict
-from argus.gitsync import git as gitmod
+from args.board.core import ReservationConflict
+from args.gitsync import git as gitmod
 
 ROOT = Path(__file__).resolve().parents[1]
-DRIVER_DIR = ROOT / "src/argus/driver"
+DRIVER_DIR = ROOT / "src/args/driver"
 MACHINE = "machine-sentinel-7f3a"
 CANARY = "credential-sentinel-9c21"
 
@@ -39,7 +39,7 @@ def test_fence_refusal_does_not_echo_the_board_reply(tmp_path: Path) -> None:
     )
     script = (
         "set -u\n"
-        f"PYTHON={sys.executable!r}; RUN_DIR={str(tmp_path)!r}; ARGUS_CONFIG_ARGS=()\n"
+        f"PYTHON={sys.executable!r}; RUN_DIR={str(tmp_path)!r}; ARGS_CONFIG_ARGS=()\n"
         f". {str(DRIVER_DIR / 'lib-driver-fence.sh')!r}\n"
         "resume_fence_reserve 100020 || true\n"
         'printf "%s" "$RESUME_REFUSAL"\n'
@@ -62,7 +62,7 @@ def test_tmux_launch_quotes_session_name(tmp_path: Path) -> None:
 set -u
 SESSION={session!r}; number=100020; rel=phase; SELF={str(DRIVER_DIR / "phase-driver.sh")!r}
 REPO={str(tmp_path)!r}; RUN_DIR={str(tmp_path)!r}; CURRENT={str(tmp_path / "current")!r}
-ARGUS_CONFIG_ARGS=(); reservation_id=""; reservation_generation=""; RESUME_MODE=0
+ARGS_CONFIG_ARGS=(); reservation_id=""; reservation_generation=""; RESUME_MODE=0
 work_kind=phase; _DRIVE_RC=0
 . {str(DRIVER_DIR / "lib-driver-launch.sh")!r}
 tmux_session_ensure() {{ return 0; }}

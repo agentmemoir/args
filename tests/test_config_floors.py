@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.config import cli as cfgmod
-from argus.config.errors import ConfigError
+from args.config import cli as cfgmod
+from args.config.errors import ConfigError
 from config_fixture import BASE, write
 
 

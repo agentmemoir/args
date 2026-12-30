@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""The issue pull requests Argus owns: board records, and what a merge releases."""
+"""The issue pull requests Args owns: board records, and what a merge releases."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationError
-from argus.issues.source import IssuesSource
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.board.core import CoordinationError
+from args.issues.source import IssuesSource
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import Board, argv, fake_gh, fixture_update, issue, settings
 
 LABEL = "accepted"
@@ -75,7 +75,7 @@ def board(monkeypatch: pytest.MonkeyPatch) -> Board:
     def store(*_a: object, **_k: object) -> Board:
         return shared
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     return shared
 
 
@@ -91,7 +91,7 @@ def repo(tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Path]:
 def test_a_merged_pull_request_removes_the_label_of_a_published_issue(
     repo: Path, board: Board
 ) -> None:
-    # Given a published issue with the claim label and a merged Argus pull request,
+    # Given a published issue with the claim label and a merged Args pull request,
     # when the tick runs, then the label is removed and the published record stays.
     board.records["100001"] = held(status="completed")
     fixture_update(repo, history=[history_row("merged")])
@@ -142,7 +142,7 @@ def test_an_unreadable_merge_check_changes_nothing(repo: Path, board: Board) -> 
 def test_a_merged_pull_request_is_never_selected_and_its_claim_is_released_once(
     repo: Path, board: Board
 ) -> None:
-    # Given an active claim held here and a merged Argus pull request with the issue
+    # Given an active claim held here and a merged Args pull request with the issue
     # still open, when two ticks run, then the issue is never selected and its claim
     # is released once.
     board.records["100001"] = held()
@@ -168,7 +168,7 @@ def test_an_unreadable_history_selects_nothing(repo: Path) -> None:
 def test_an_open_pull_request_is_recorded_once_on_its_issue(
     repo: Path, board: Board
 ) -> None:
-    # Given a published issue owned here and an open Argus pull request, when two
+    # Given a published issue owned here and an open Args pull request, when two
     # ticks run, then the board record names the branch and URL, written once.
     board.records["100001"] = held(status="completed")
     fixture_update(repo, pulls=[open_row()])
@@ -182,7 +182,7 @@ def test_an_open_pull_request_is_recorded_once_on_its_issue(
 
 
 def test_another_machines_record_is_not_written(repo: Path, board: Board) -> None:
-    # Given an open Argus pull request on a record owned by another machine, when the
+    # Given an open Args pull request on a record owned by another machine, when the
     # tick runs, then this machine writes nothing to that record.
     board.records["100001"] = held(machine="worker-two", status="completed")
     fixture_update(repo, pulls=[open_row()])

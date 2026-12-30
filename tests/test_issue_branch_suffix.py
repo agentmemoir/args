@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A closed Argus pull request does not block a new claim: it gets a new branch."""
+"""A closed Args pull request does not block a new claim: it gets a new branch."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.client import IssueClient
-from argus.issues.evidence import Evidence
-from argus.issues.source import IssuesSource
+from args import conventions
+from args.issues.client import IssueClient
+from args.issues.evidence import Evidence
+from args.issues.source import IssuesSource
 from issues_fixture import Board, fake_gh, fixture_update, issue, settings
 
 ELIGIBLE = [{"name": n} for n in ("bug", "area:cli", "difficulty:easy")]
@@ -53,7 +53,7 @@ def board(monkeypatch: pytest.MonkeyPatch) -> Board:
     def store(*_a: object, **_k: object) -> Board:
         return shared
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     return shared
 
 
@@ -71,7 +71,7 @@ def test_a_closed_pull_request_and_no_label_start_a_fresh_branch(
     repo: Path, board: Board
 ) -> None:
     # Given the claim label is removed, the published record is held here, and the
-    # Argus pull request closed without merge, when the issue is selected, then the
+    # Args pull request closed without merge, when the issue is selected, then the
     # published record is retired and the new claim uses issue/<n>-<slug>-2.
     board.records["100001"] = held()
     fixture_update(repo, history=[history_row("closed", BASE)])
@@ -115,7 +115,7 @@ def test_an_open_pull_request_on_a_suffixed_branch_holds_the_issue(
     repo: Path,
 ) -> None:
     # Given an open pull request on the suffixed branch, when the issue is checked,
-    # then it is held as an open Argus pull request.
+    # then it is held as an open Args pull request.
     fixture_update(
         repo,
         pulls=[

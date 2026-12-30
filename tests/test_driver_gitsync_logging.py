@@ -17,14 +17,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src" / "argus" / "driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src" / "args" / "driver"
 
 PRELUDE = """\
 set -euo pipefail
 export DRY_RUN=0 REPO="$ROOT" RUN_DIR="$ROOT/runs" LOG="$ROOT/driver.log"
-ARGUS="$ROOT/argus"
+ARGS="$ROOT/args"
 REAL_PYTHON="$TEST_PYTHON"
-ARGUS_CONFIG_ARGS=(--config c.jsonc)
+ARGS_CONFIG_ARGS=(--config c.jsonc)
 GITSYNC_KIND_ARGS=()
 mkdir -p "$RUN_DIR"
 . "$DRIVER/lib-driver-log.sh"

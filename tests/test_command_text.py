@@ -10,7 +10,7 @@ from pathlib import Path
 
 from config_fixture import BASE, PHASES_LOCAL, self_test_env, write
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-driver.sh"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver/phase-driver.sh"
 # Controls of each kind, with the eight-bit introducer raw and encoded.
 CONTROLS = b"\x1b]0;t\x07\x1b[2J\x1bPq\x1b\\\xc2\x9b31m\x9b31m\r\x08\x7f"
 # The same kinds as text, for a value inside a JSON document.

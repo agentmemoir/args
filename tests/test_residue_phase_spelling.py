@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A residue names its phase by number, not by the spelling the writer used.
 
-The tick writes the six-digit key (`000100`) into `failed.json`, and `argus
+The tick writes the six-digit key (`000100`) into `failed.json`, and `args
 abandon` writes the number as the operator typed it. Both readers compare the
 phase number, so a failed or abandoned phase is parked whichever way it was
 written.
@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.phases import runstate
-from argus.phases.evidence import needs_decision
+from args import conventions
+from args.phases import runstate
+from args.phases.evidence import needs_decision
 
 
 @pytest.fixture

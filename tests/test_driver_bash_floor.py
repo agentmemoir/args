@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-LIB = ROOT / "src/argus/driver/lib-driver-bash.sh"
-DRIVER = ROOT / "src/argus/driver/phase-driver.sh"
+LIB = ROOT / "src/args/driver/lib-driver-bash.sh"
+DRIVER = ROOT / "src/args/driver/phase-driver.sh"
 
 
 def _require(major: str, minor: str) -> subprocess.CompletedProcess[str]:

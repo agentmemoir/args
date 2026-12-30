@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 SCRIPT = """\
 set -euo pipefail
@@ -46,7 +46,7 @@ def run(
         "BACKUP": backup,
         "TEXT": text,
         "PYTHON": python,
-        "ARGUS": str(DRIVER.parent),
+        "ARGS": str(DRIVER.parent),
         "PATH": os.environ["PATH"],
     }
     subprocess.run(["bash", "-c", SCRIPT], env=env, check=False)

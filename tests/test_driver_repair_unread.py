@@ -27,7 +27,7 @@ def test_new_files_git_is_set_to_hide_are_saved(tmp_path: Path) -> None:
 git -C "$REPO" config status.showUntrackedFiles no
 echo work >"$wt/new.txt"
 repair_worktree_remove "$wt"
-ref="$(git -C "$REPO" for-each-ref --format='%(refname)' refs/argus/repair-backup)"
+ref="$(git -C "$REPO" for-each-ref --format='%(refname)' refs/args/repair-backup)"
 git -C "$REPO" show "$ref:new.txt" || echo lost
 """,
     )
@@ -60,7 +60,7 @@ chmod 700 "$wt/work" 2>/dev/null || true
 [ -f "$wt/work/new.txt" ] && echo kept || echo lost
 """,
     )
-    assert "NOTIFY Repair 7: Argus could not read" in out
+    assert "NOTIFY Repair 7: Args could not read" in out
     assert out.split()[-2:] == ["refused", "kept"]
 
 

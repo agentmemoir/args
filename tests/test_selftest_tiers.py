@@ -19,15 +19,15 @@ SYNTHETIC_GROUP = ("launch", "flow", "release")
 
 
 def _code_files() -> list[str]:
-    """Every file a driver self-test case can run: argus source, driver shell, the entry."""
+    """Every file a driver self-test case can run: args source, driver shell, the entry."""
     found = [
         p.relative_to(tiers.ROOT).as_posix()
-        for p in (tiers.ROOT / "src/argus").rglob("*.py")
+        for p in (tiers.ROOT / "src/args").rglob("*.py")
     ]
     found += [
         p.relative_to(tiers.ROOT).as_posix() for p in tiers.DRIVER_DIR.glob("*.sh")
     ]
-    found.append("bin/argus")
+    found.append("bin/args")
     return sorted(found)
 
 
@@ -77,28 +77,26 @@ def test_a_malformed_map_line_is_refused():
 
 
 def test_a_sample_driver_change_runs_only_its_cases():
-    plan = tiers.plan_driver(
-        ["src/argus/driver/lib-driver-group.sh"], MAP, CASES, REACH
-    )
+    plan = tiers.plan_driver(["src/args/driver/lib-driver-group.sh"], MAP, CASES, REACH)
     assert not plan.full
     assert set(plan.names) == GROUP_CASES | {"launch"}
 
 
 def test_a_python_module_only_the_import_closure_reaches_is_placed():
-    plan = tiers.plan_driver(["src/argus/board/records.py"], MAP, CASES, REACH)
+    plan = tiers.plan_driver(["src/args/board/records.py"], MAP, CASES, REACH)
     assert not plan.full
     assert plan.names
 
 
 def test_a_declared_unplaced_file_runs_the_full_driver_set():
-    plan = tiers.plan_driver(["src/argus/estimate.py"], MAP, CASES, REACH)
+    plan = tiers.plan_driver(["src/args/estimate.py"], MAP, CASES, REACH)
     assert plan.full
     assert plan.names == CASES
-    assert any("src/argus/estimate.py" in note for note in plan.notes)
+    assert any("src/args/estimate.py" in note for note in plan.notes)
 
 
 def test_a_shared_driver_file_runs_the_full_driver_set():
-    plan = tiers.plan_driver(["src/argus/driver/lib-selftest.sh"], MAP, CASES, REACH)
+    plan = tiers.plan_driver(["src/args/driver/lib-selftest.sh"], MAP, CASES, REACH)
     assert plan.full
 
 
@@ -114,13 +112,13 @@ def test_a_gate_file_change_runs_the_full_driver_set():
 
 
 def test_a_guard_fault_follows_the_file_it_patches():
-    plan = tiers.plan_guard(["src/argus/driver/lib-driver-run.sh"], FAULTS, MAP, REACH)
+    plan = tiers.plan_guard(["src/args/driver/lib-driver-run.sh"], FAULTS, MAP, REACH)
     assert not plan.full
     assert "release-writes-halt-marker" in plan.names
 
 
 def test_a_declared_unplaced_file_runs_the_full_fault_set():
-    plan = tiers.plan_guard(["src/argus/estimate.py"], FAULTS, MAP, REACH)
+    plan = tiers.plan_guard(["src/args/estimate.py"], FAULTS, MAP, REACH)
     assert plan.full
     assert len(plan.names) == len(FAULTS)
 

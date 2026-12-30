@@ -13,7 +13,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from argus.gitsync.git import git
+from args.gitsync.git import git
 from driver_publication_fixture import DRIVER, PHASE, DriverPublication
 
 # The longest the test side waits for the driver to reach a gate, and for the gate
@@ -109,7 +109,7 @@ def resume_barrier(
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("DRIVER_", "CLIO_", "ARGUS_"))
+            if not key.startswith(("DRIVER_", "CLIO_", "ARGS_"))
         }
         process = subprocess.Popen(
             [

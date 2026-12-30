@@ -62,7 +62,7 @@ def test_a_silent_remote_ends_the_tick_as_a_failed_read(
     shell(
         tmp_path,
         f"""
-CMD_GIT='{stub}'; ARGUS_REMOTE_GIT_TIMEOUT_S=1
+CMD_GIT='{stub}'; ARGS_REMOTE_GIT_TIMEOUT_S=1
 REPAIR_PIPELINE="$TEST_ROOT/repair.yaml"; : >"$REPAIR_PIPELINE"
 REPAIR_ATTEMPTS=1; REPAIR_WAIT=0; REPAIR_STOP=0; PENDING_PUBLISHED=0
 # The tick runs under `||`, as drive calls it, so a failed call does not exit.
@@ -88,9 +88,9 @@ base_sync_repair() {{ BASE_SYNC_STATE=clean BASE_SYNC_NOTE=""; }}
 glide_stub() {{ git commit -q --allow-empty -m repaired; }}
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 repair_worktree_add 7 feature/fixture
-CMD_GIT='{stub}'; ARGUS_REMOTE_GIT_TIMEOUT_S=1; CMD_GLIDE=glide_stub
+CMD_GIT='{stub}'; ARGS_REMOTE_GIT_TIMEOUT_S=1; CMD_GLIDE=glide_stub
 repair_worktree_add 8 feature/fixture || :
-ARGUS_CONFIG_FILE=fixture.json REPAIR_PIPELINE=repair.yaml
+ARGS_CONFIG_FILE=fixture.json REPAIR_PIPELINE=repair.yaml
 ( run_repair_session 7 task feature/fixture phase:100010 )
 """,
     )

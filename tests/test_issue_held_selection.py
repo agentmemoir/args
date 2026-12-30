@@ -18,13 +18,13 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.files import reservation_file
-from argus.board.reservations import CoordinationError, ReservationCooldown
-from argus.issues import claims
-from argus.issues.completed_run import NO_CHANGE_FILE
-from argus.issues.source import IssuesSource
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.board.files import reservation_file
+from args.board.reservations import CoordinationError, ReservationCooldown
+from args.issues import claims
+from args.issues.completed_run import NO_CHANGE_FILE
+from args.issues.source import IssuesSource
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import Board, fake_gh, fixture_update, issue, settings
 from no_change_fixture import NO_REASON_NOTICE, Case
 from no_change_fixture import case as case  # noqa: F401
@@ -75,7 +75,7 @@ def board(monkeypatch: pytest.MonkeyPatch) -> Board:
     def store(*_a: object, **_k: object) -> Board:
         return shared
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     return shared
 
 
@@ -172,7 +172,7 @@ def closed_pull(number: int, branch: str) -> dict[str, Any]:
 def test_a_finished_claim_whose_pull_request_closed_raises_one_closed_line(
     repo: Path, board: Board
 ) -> None:
-    # Given this machine's finished claim whose Argus pull request closed without
+    # Given this machine's finished claim whose Args pull request closed without
     # merge, with its label. When two ticks run, then each tick carries one closed line
     # for the issue with the same key, and nothing is reserved for this machine.
     hold_own_claim(repo, board, "completed")
@@ -227,7 +227,7 @@ def test_a_refused_reservation_leaves_the_frozen_snapshot_valid(
     def store(*_a: object, **_k: object) -> CoolingBoard:
         return cooling
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     task = write_task(repo, "old frozen\n")
     claims.save(repo, 100001, own_claim("expired"), task)
     cooling.records["100001"] = own_claim("expired")
@@ -248,7 +248,7 @@ def test_a_failed_snapshot_write_releases_the_new_claim(
     def fail(_path: Path, _text: str) -> None:
         raise OSError("disk full")
 
-    monkeypatch.setattr("argus.issues.source.write", fail)
+    monkeypatch.setattr("args.issues.source.write", fail)
     fixture_update(repo, rows=[issue(100001, labels=ELIGIBLE)])
     with pytest.raises(OSError, match="disk full"):
         IssuesSource(repo).select()
@@ -266,7 +266,7 @@ def test_a_disk_failure_writing_the_snapshot_releases_the_claim(
         def NamedTemporaryFile(**_kwargs: object) -> None:
             raise OSError(28, "No space left on device")
 
-    monkeypatch.setattr("argus.issues.task.tempfile", NoDisk)
+    monkeypatch.setattr("args.issues.task.tempfile", NoDisk)
     fixture_update(repo, rows=[issue(100001, labels=ELIGIBLE)])
     with pytest.raises(IssuesUnavailable):
         IssuesSource(repo).select()
@@ -281,7 +281,7 @@ def test_a_token_whose_snapshot_manifest_fails_is_removed_and_released(
     def fail(_path: Path, _text: str) -> None:
         raise IssuesUnavailable("task_write", "could not save issue snapshot")
 
-    monkeypatch.setattr("argus.issues.claims.write", fail)
+    monkeypatch.setattr("args.issues.claims.write", fail)
     fixture_update(repo, rows=[issue(100001, labels=ELIGIBLE)])
     with pytest.raises(CoordinationError):
         IssuesSource(repo).select()

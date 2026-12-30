@@ -13,22 +13,22 @@ import subprocess
 import sys
 from pathlib import Path
 
-from argus.gitsync.git import git
-from argus.gitsync.issue_modes import mode_issue_branch
+from args.gitsync.git import git
+from args.gitsync.issue_modes import mode_issue_branch
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401
 )
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 # The gitsync entry point with this test's settings, which live in-process.
 GITSYNC = """import json, os, sys
 from argparse import Namespace
-from argus import conventions
-from argus.gitsync.issue_modes import issue_mode
-from argus.gitsync.modes import result_exit_code
-from argus.gitsync.selftest_fixture import _configure_self_test
+from args import conventions
+from args.gitsync.issue_modes import issue_mode
+from args.gitsync.modes import result_exit_code
+from args.gitsync.selftest_fixture import _configure_self_test
 settings = json.loads(os.environ["TEST_SETTINGS"])
 conventions.configure({"commands.git": "git"})
 _configure_self_test(settings.pop("root"), settings.pop("private"))
@@ -49,9 +49,9 @@ python() {
     *) "$TEST_PYTHON" "$@" ;;
   esac
 }
-PYTHON=python ARGUS=/argus REPO="$TEST_ROOT" RUN_DIR="$TEST_RUN"
+PYTHON=python ARGS=/args REPO="$TEST_ROOT" RUN_DIR="$TEST_RUN"
 HALT="$RUN_DIR/halted" HALT_RECORD="$RUN_DIR/halted.json" CLAIM="$RUN_DIR/claim"
-ARGUS_CONFIG_ARGS=() work_kind=issue
+ARGS_CONFIG_ARGS=() work_kind=issue
 phase_worktree_path() { printf '%s' "$REPO"; }
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }
 ts() { printf fixture-time; }

@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.reservations import ReservationStore
-from argus.gitsync.fence import phase_fence
-from argus.gitsync.git import git
-from argus.gitsync.publish_phase import publish_phase
-from argus.gitsync.selftest_publish import _publish_fixture
+from args import conventions
+from args.board.reservations import ReservationStore
+from args.gitsync.fence import phase_fence
+from args.gitsync.git import git
+from args.gitsync.publish_phase import publish_phase
+from args.gitsync.selftest_publish import _publish_fixture
 
 PHASE = 100020
 

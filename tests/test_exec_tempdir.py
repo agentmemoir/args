@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The helper that finds a temporary directory this host will execute.
 
-Source: ``src/argus/exec_tempdir.py``. The point of the module is the three-way
+Source: ``src/args/exec_tempdir.py``. The point of the module is the three-way
 probe result, so the tests pin its two failures apart: a directory the kernel
 refuses to run a file in is not the same answer as a probe that could not be run
 at all. Reading one as the other turns a skip into a false result, which is the
@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import exec_tempdir
-from argus.exec_tempdir import can_execute, make_exec_dir, refuses_execution
+from args import exec_tempdir
+from args.exec_tempdir import can_execute, make_exec_dir, refuses_execution
 
 
 def test_make_exec_dir_returns_a_directory_this_host_runs() -> None:

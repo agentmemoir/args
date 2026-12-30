@@ -4,13 +4,13 @@ Repeatable checklist for a defensive audit of Args. Every check reads something 
 
 ## 1. Purpose
 
-Args gives work to a coding agent while nobody watches. One tick runs from cron: it reads a shared board, claims one item, starts the agent in `tmux`, and later pushes the branch, opens the pull request and repairs it. An item is a phase file or a GitHub issue. So text that a stranger wrote can reach an agent that has a shell, and what the agent did can reach a public page. The Python package is named `argus`. A Bash driver in `src/argus/driver/` starts everything.
+Args gives work to a coding agent while nobody watches. One tick runs from cron: it reads a shared board, claims one item, starts the agent in `tmux`, and later pushes the branch, opens the pull request and repairs it. An item is a phase file or a GitHub issue. So text that a stranger wrote can reach an agent that has a shell, and what the agent did can reach a public page. The Python package is named `args`. A Bash driver in `src/args/driver/` starts everything.
 
 The audit answers one question: **which protections against orders from a stranger, a secret or a machine name on a public page, two owners of one item and lost work are shown to be in place at this commit, which are not, and which did nobody check?**
 
 A person or an agent session can run this file. It needs a clone of the repository with its whole history, `git`, `awk`, `sed`, and `gh` with a login. Some settings can be read only by a repository administrator.
 
-A Test row names a file of `tests/`, such as `test_redact.py`, or one test of a file, such as `test_hooks_launch.py::test_an_accepted_checkout_launches`. `tests_in <name>` (4.3) finds it. A path that starts with a package folder or names a single module, such as `issues/trust.py` or `redact.py`, is under `src/argus/`.
+A Test row names a file of `tests/`, such as `test_redact.py`, or one test of a file, such as `test_hooks_launch.py::test_an_accepted_checkout_launches`. `tests_in <name>` (4.3) finds it. A path that starts with a package folder or names a single module, such as `issues/trust.py` or `redact.py`, is under `src/args/`.
 
 ## 2. Rules
 
@@ -20,7 +20,7 @@ A Test row names a file of `tests/`, such as `test_redact.py`, or one test of a 
 | Fixed checks | The checks are the rows of section 5. Nobody adds, drops or rewords a check during a run. A missing check goes into the report under Proposed Checks and enters this file through a pull request. |
 | Read-only | No commit, push, tag, workflow run or setting change. Builds and tests run in a separate clean worktree. |
 | Secrets | Never open, request, print or copy a token, a notification address, the configuration of a real host or a CI secret. Secrets are checked by name only. |
-| Live runs | No tick, no agent and no write to a board, an issue or a pull request. The audit never runs `argus` on a real project. |
+| Live runs | No tick, no agent and no write to a board, an issue or a pull request. The audit never runs `args` on a real project. |
 | Results | Results stay outside the repository. |
 | Disclosure | A fail that may be a vulnerability is reported in private, as `SECURITY.md` says. It appears in no issue, pull request, commit message, branch name or test before its fix is public. |
 | Stop | A question that only an attack, a live project, a second host or a running agent could answer is `not checked`. Record it and go on. |
@@ -135,13 +135,13 @@ Rows in section 5 name these searches. `s <name>` prints what a search finds at 
 ```bash
 find_at() {  # find_at <commit> <name>
   local re; local -a in
-  in=('src/argus/*.py' 'src/argus/*.sh' bin/argus ':(exclude)*selftest*')
+  in=('src/args/*.py' 'src/args/*.sh' bin/args ':(exclude)*selftest*')
   case "$2" in
     spawn)       re='subprocess\.(run|Popen|call|check_[a-z]+)\(|process_group\(|os\.(system|popen|exec[a-z]*|spawn[a-z]*)\(' ;;
     shell)       re='shell *= *True|os\.(system|popen)\(|(^|[^a-z_.-])eval +["$]|(^|[^a-z])(ba|da|z)?sh["\047]?,? +["\047]?-[a-z]*c[ "\047]' ;;
     launch)      re='%q|new-window|new-session|respawn-(pane|window)|pipe-pane|send-keys' ;;
-    arithmetic)  re='\$\(\(|(^|[^$])\(\( |\[\[ .* -(eq|ne|[lg][te]) |\[\[? -v |printf -v [a-z_]+ .%d' ; in=('src/argus/*.sh' ':(exclude)*selftest*') ;;
-    unquoted)    re='^([^"]*"[^"]*")*[^"]*[[:space:]]\$[A-Za-z_{@*]|\$\([^")]*[[:space:]]\$[A-Za-z_{@*]'; in=('src/argus/driver/*.sh' ':(exclude)*selftest*') ;;
+    arithmetic)  re='\$\(\(|(^|[^$])\(\( |\[\[ .* -(eq|ne|[lg][te]) |\[\[? -v |printf -v [a-z_]+ .%d' ; in=('src/args/*.sh' ':(exclude)*selftest*') ;;
+    unquoted)    re='^([^"]*"[^"]*")*[^"]*[[:space:]]\$[A-Za-z_{@*]|\$\([^")]*[[:space:]]\$[A-Za-z_{@*]'; in=('src/args/driver/*.sh' ':(exclude)*selftest*') ;;
     load)        re='yaml\.[a-z_]+\(|pickle|marshal|literal_eval|(^|[^a-z_.])(exec|eval|compile|__import__)\(|import_module\(' ;;
     network)     re='urllib\.request|urlopen|http\.client|requests\.|socket\.(socket|create)|(^|[^a-z-])(curl|wget|nc) ' ;;
     github)      re='gh_binary\(\)|(^|[^a-z])_gh\(|(self|client)\.call\(' ;;
@@ -226,7 +226,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | SUP-07 | Review | Is the job that reports a red `main` the only one with a write token, and does it run no code of a pull request? | Search `workflows`; `.github/workflows/full-suites.yml` |
 | SUP-08 | Test | That job closes and comments only the issue that this workflow opened. | `test_full_suites_report.py` |
 | SUP-09 | Review | Does every checkout drop its token before a later step runs? | `git grep -n -A6 'actions/checkout@' "$COMMIT" -- .github/workflows` |
-| SUP-10 | Guard | The built package holds the files of `src/argus/` and nothing else, and it runs in a clean environment. | R4 job `self-test static checks`: step `Check the installed package` succeeded |
+| SUP-10 | Guard | The built package holds the files of `src/args/` and nothing else, and it runs in a clean environment. | R4 job `self-test static checks`: step `Check the installed package` succeeded |
 | SUP-11 | Setting | PyYAML, the one library of SUP-03, has a licence that a project under Apache-2.0 can use. | `gh api repos/:owner/:repo/dependency-graph/sbom --jq '.sbom.packages[] \| select(.name == "pyyaml") \| .licenseConcluded'` prints `MIT` |
 | SUP-12 | Guard | The addresses in the package data lead to this repository. | `git show "${COMMIT}:pyproject.toml" \| sed -n '/^\[project.urls\]/,/^$/p'` prints only addresses that start with `https://github.com/agentmemoir/args` |
 
@@ -241,12 +241,12 @@ Each row is one check. The third column states what must hold; for a Review row 
 | TRU-05 | Test | A comment of an untrusted author is left out by default. A comment whose kind of author is unknown is not trusted. | `test_issues_boundary.py::test_untrusted_comments_default_to_ignore`, `test_issue_comments.py` |
 | TRU-06 | Test | Comments on a pull request go through the same trust check. Without a trust setting nothing is trusted and no text is kept. | `test_pr_signal_trust.py`, `test_pr_signals.py` |
 | TRU-07 | Test | An issue whose author differs between the search and the read is refused. | `test_issue_author_login.py` |
-| TRU-08 | Test | A pull request from a fork, from another repository or on a branch that Args did not record is never taken for its own. | `test_open_pr_reads.py::test_a_fork_or_other_branch_pull_request_is_never_reused`, `test_repair_listing.py`, `test_issue_pr_owns.py::test_a_branch_that_is_not_argus_own_does_not_hold`, `test_publication_pr_identity.py` |
+| TRU-08 | Test | A pull request from a fork, from another repository or on a branch that Args did not record is never taken for its own. | `test_open_pr_reads.py::test_a_fork_or_other_branch_pull_request_is_never_reused`, `test_repair_listing.py`, `test_issue_pr_owns.py::test_a_branch_that_is_not_args_own_does_not_hold`, `test_publication_pr_identity.py` |
 | TRU-09 | Test | A label on GitHub cannot give an item away: the board decides who holds it, and an untrusted issue gets no label. | `test_issue_claim_label.py` |
 | TRU-10 | Test | The checks of a pull request are read from the repository that the pull request is in. | `test_pr_checks_callers.py` |
 | TRU-11 | Review | Does every line of search `trust` give the closed answer when an author or a setting is missing? | Search `trust`; `issues/trust.py`, `gitsync/pr_signal_trust.py` |
-| TRU-12 | Diff | Every change since `BASE` to a trust rule has a test for a trusted and for an untrusted author. | `git diff "$BASE" "$COMMIT" -- src/argus/issues/trust.py src/argus/issues/filter.py src/argus/gitsync/pr_signal_trust.py src/argus/config/issue_validation.py src/argus/config/schema.py` |
-| TRU-13 | Guard | Args chooses an issue by its state, author, labels and date, or by the order of the configured search. It reads no title, text or comment for that. | `git grep -nE '"(title\|body\|comments?)"' "$COMMIT" -- src/argus/issues/filter.py src/argus/issues/order.py` prints nothing |
+| TRU-12 | Diff | Every change since `BASE` to a trust rule has a test for a trusted and for an untrusted author. | `git diff "$BASE" "$COMMIT" -- src/args/issues/trust.py src/args/issues/filter.py src/args/gitsync/pr_signal_trust.py src/args/config/issue_validation.py src/args/config/schema.py` |
+| TRU-13 | Guard | Args chooses an issue by its state, author, labels and date, or by the order of the configured search. It reads no title, text or comment for that. | `git grep -nE '"(title\|body\|comments?)"' "$COMMIT" -- src/args/issues/filter.py src/args/issues/order.py` prints nothing |
 
 ### 5.6 TXT: Outside Text as Data
 
@@ -259,7 +259,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | TXT-05 | Test | Text of a failed check is marked as data in a repair task, cannot end its block, and stays on one line in a notice. | `test_repair_round.py::test_task_names_failing_checks_and_marks_ci_text_as_data`, `test_repair_round.py::test_log_backticks_cannot_close_the_task_fence`, `test_pending_limit.py::test_a_check_name_is_data_kept_on_one_line` |
 | TXT-06 | Test | The terminal shows text of files and issues as plain text. | `test_command_text.py`, `test_idle_pane_text.py`, `test_tmux_title.py` |
 | TXT-07 | Review | Does all text of an issue, a comment, a pull request, an alert or a CI log pass a function of search `as-data` before an agent reads it? One `file:line` for each kind of text. | Search `as-data`; `issues/task.py`, `gitsync/repair_round.py`, `gitsync/pr_signal_fetch.py` |
-| TXT-08 | Diff | Every new kind of outside text since `BASE` has a test with hostile text. | `grown github`, `grown as-data`; `git diff "$BASE" "$COMMIT" -- src/argus/issues/task.py src/argus/gitsync/repair_round.py src/argus/gitsync/pr_signal_fetch.py` |
+| TXT-08 | Diff | Every new kind of outside text since `BASE` has a test with hostile text. | `grown github`, `grown as-data`; `git diff "$BASE" "$COMMIT" -- src/args/issues/task.py src/args/gitsync/repair_round.py src/args/gitsync/pr_signal_fetch.py` |
 
 ### 5.7 EXE: Commands and Arguments
 
@@ -281,10 +281,10 @@ Each row is one check. The third column states what must hold; for a Review row 
 | EXE-14 | Test | Args refuses a Bash, Python or Git that is too old, with one line that names it. | `test_driver_bash_floor.py`, `test_entry_python_floor.py`, `test_check_git_version.py`, `test_gitsync_git_version.py` |
 | EXE-15 | Review | Does every program that a tick starts come from the package, the `PATH` of the operator or the `commands.*` settings, and never from an issue, a branch or a run file? | Search `spawn`; `config/schema.py`, `prerun_hook.py` |
 | EXE-16 | Review | Does every line of search `env` read a value that the driver set or the name of a folder, or set a value for a child process? Does `git` never wait for a password? | Search `env` |
-| EXE-17 | Review | Is every `-F` field of a `gh api` call a number or a fixed word, and does every text go with `-f`, which reads no file? | `git grep -nE '"-[fF]"' "$COMMIT" -- src/argus ':(exclude)*selftest*'` |
-| EXE-18 | Diff | Every new setting since `BASE` that names a command or a path has a check and a test for a wrong value. | `git diff "$BASE" "$COMMIT" -- src/argus/config config.sample.jsonc` |
-| EXE-19 | Guard | A value of the shell reaches inline Python as an argument or as input, never as text of the program. | `git grep -nE '(PYTHON\|python3).* -c +["$]\|[^<]<<-? *"?PY' "$COMMIT" -- 'src/argus/*.sh'` prints nothing |
-| EXE-20 | Review | On every line of search `unquoted`, is the value without quotes a number, a setting of the operator or the text of a message, so that the shell never splits outside text into several arguments? | Search `unquoted`; `src/argus/driver/` |
+| EXE-17 | Review | Is every `-F` field of a `gh api` call a number or a fixed word, and does every text go with `-f`, which reads no file? | `git grep -nE '"-[fF]"' "$COMMIT" -- src/args ':(exclude)*selftest*'` |
+| EXE-18 | Diff | Every new setting since `BASE` that names a command or a path has a check and a test for a wrong value. | `git diff "$BASE" "$COMMIT" -- src/args/config config.sample.jsonc` |
+| EXE-19 | Guard | A value of the shell reaches inline Python as an argument or as input, never as text of the program. | `git grep -nE '(PYTHON\|python3).* -c +["$]\|[^<]<<-? *"?PY' "$COMMIT" -- 'src/args/*.sh'` prints nothing |
+| EXE-20 | Review | On every line of search `unquoted`, is the value without quotes a number, a setting of the operator or the text of a message, so that the shell never splits outside text into several arguments? | Search `unquoted`; `src/args/driver/` |
 
 ### 5.8 PTH: Paths, Links and Files
 
@@ -300,7 +300,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | PTH-08 | Test | A relative path in the configuration means the same folder from every place that Args starts in. | `test_config.py::test_relative_path_resolves_against_config_dir`, fault `config-paths-anchored-on-cwd` |
 | PTH-09 | Review | Does every line of search `write` write through the whole-file writer, or into a file that only this process knows? | Search `write`; `atomic_file.py`, `driver/lib-driver-run-file.sh` |
 | PTH-10 | Review | Is every path that comes from the board, a run file or a setting checked for a link and for its parent folder before it is used? | Search `link`; `gitsync/issue_paths.py` |
-| PTH-11 | Diff | Every new write since `BASE` has a test for a link at its target. | `grown write`; `git diff "$BASE" "$COMMIT" -- src/argus/atomic_file.py src/argus/driver/lib-driver-run-file.sh src/argus/gitsync/issue_paths.py` |
+| PTH-11 | Diff | Every new write since `BASE` has a test for a link at its target. | `grown write`; `git diff "$BASE" "$COMMIT" -- src/args/atomic_file.py src/args/driver/lib-driver-run-file.sh src/args/gitsync/issue_paths.py` |
 
 ### 5.9 PUB: What Reaches a Public Page
 
@@ -316,11 +316,11 @@ Each row is one check. The third column states what must hold; for a Review row 
 | PUB-08 | Test | A private board and its public project are never the same repository, also when the push address differs from the fetch address. | `test_phases_boundary.py`, `test_publish_separation.py`, self-test check `sync: shared remote URL refuses both checkouts`, self-test check `sync: public pushurl boundary refuses both checkouts` |
 | PUB-09 | Test | A commit takes only files of its own item, and never the private folder. | `test_tidy_checkout_scope.py`, `test_checkpoint_empty_stage.py`, `test_issue_publication.py::test_issue_checkpoint_excludes_private_data_without_an_ignore_rule`, `test_issue_open_pr.py::test_issue_checkpoint_keeps_the_private_folder_out_of_the_commit`, self-test check `publish: a staged change outside the phase still blocks` |
 | PUB-10 | Test | A pull request leaves the draft state only when it has checks and all of them passed, and not while its run or a repair round still works. | `test_issue_ready_sweep.py`, `test_group_ready_tick.py`, `test_ready_sweep_open_list.py` |
-| PUB-11 | Guard | No code merges, approves or reopens anything on GitHub. | `git grep -nE '"(merge\|review\|reopen\|approve)"' "$COMMIT" -- src/argus/issues 'src/argus/gitsync/gh_*.py' 'src/argus/gitsync/pr_*.py' ':(exclude)*selftest*'` prints nothing |
+| PUB-11 | Guard | No code merges, approves or reopens anything on GitHub. | `git grep -nE '"(merge\|review\|reopen\|approve)"' "$COMMIT" -- src/args/issues 'src/args/gitsync/gh_*.py' 'src/args/gitsync/pr_*.py' ':(exclude)*selftest*'` prints nothing |
 | PUB-12 | Review | Does every line of search `gh-write` write only to the repository and the item that Args recorded, and does every text in it go through the scan first? | Search `gh-write`, search `redact` |
 | PUB-13 | Review | Does every line of search `machine` only compare a name or find a folder, and never print it? | Search `machine` |
 | PUB-14 | Review | Does Args open a network connection only through `git`, `gh` and the heartbeat of the configuration? | Search `network` |
-| PUB-15 | Diff | Every new text since `BASE` that leaves the machine has a test with a token in it. | `grown gh-write`; `git diff "$BASE" "$COMMIT" -- src/argus/redact.py src/argus/gitsync/gh_write.py src/argus/gitsync/pr_signal_reply.py src/argus/issues/client.py src/argus/issues/no_change.py` |
+| PUB-15 | Diff | Every new text since `BASE` that leaves the machine has a test with a token in it. | `grown gh-write`; `git diff "$BASE" "$COMMIT" -- src/args/redact.py src/args/gitsync/gh_write.py src/args/gitsync/pr_signal_reply.py src/args/issues/client.py src/args/issues/no_change.py` |
 
 ### 5.10 OWN: One Owner for Each Item
 
@@ -340,7 +340,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | OWN-12 | Test | A run counts as published only with proof from GitHub. | `test_publication_evidence.py`, `test_publication_pr_identity.py` |
 | OWN-13 | Review | Does every unknown answer in `gitsync/fence.py` and `driver/lib-driver-fence.sh` end in a refusal? | These two files |
 | OWN-14 | Review | Does every write that `docs/paths-and-ownership.md` lists prove the claim first, and does the list miss none? | `docs/paths-and-ownership.md`, search `push`, search `gh-write` |
-| OWN-15 | Diff | Every change since `BASE` to a claim, a lock or a fence has a test with two owners. | `git diff "$BASE" "$COMMIT" -- src/argus/board src/argus/gitsync/fence.py src/argus/driver/lib-driver-fence.sh docs/paths-and-ownership.md` |
+| OWN-15 | Diff | Every change since `BASE` to a claim, a lock or a fence has a test with two owners. | `git diff "$BASE" "$COMMIT" -- src/args/board src/args/gitsync/fence.py src/args/driver/lib-driver-fence.sh docs/paths-and-ownership.md` |
 
 ### 5.11 DEL: Deleted, Reset and Overwritten Work
 
@@ -376,7 +376,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | RES-09 | Test | A failure is never reported as a success. | `test_git_cannot_run.py`, `test_push_result.py`, `test_run_state_honesty.py`, `test_clean_sweep_skips.py`, `test_publish_receipt_failure_reason.py`, `test_issue_publish_refuses_unsettled.py`, fault `publisher-lookup-answers-nothing-found` |
 | RES-10 | Review | Does every line of search `swallow` handle the error so that nothing after it reads the failure as "nothing to do"? | Search `swallow` |
 | RES-11 | Review | Does every read of search `github` have a limit for its size and its time? | Search `github`, search `limit` |
-| RES-12 | Diff | Every limit that was raised or removed since `BASE` is explained by its pull request. | `grown limit`; `git diff "$BASE" "$COMMIT" -- src/argus/config/schema.py` |
+| RES-12 | Diff | Every limit that was raised or removed since `BASE` is explained by its pull request. | `grown limit`; `git diff "$BASE" "$COMMIT" -- src/args/config/schema.py` |
 
 ### 5.13 TST: The Tests Themselves
 
@@ -390,7 +390,7 @@ Each row is one check. The third column states what must hold; for a Review row 
 | TST-06 | Test | CI runs every test file, and each one once. The quick tier runs the full driver self-test for a file that nobody placed. | `test_ci_runs_every_test_file.py`, `test_each_test_file_runs_once.py`, `test_selftest_tiers.py` |
 | TST-07 | Test | The report of the planted faults names the check that failed, and it says so when a fault could not run. | `test_guard_faults_judge.py`, `test_guard_faults_states.py` |
 | TST-08 | Test | The tests run Git with a fixed configuration, and never in the repository around them. | `test_selftest_git_isolation.py`, case `git_ceiling` |
-| TST-09 | Diff | No test file, case or fault was deleted or made weaker since `BASE` without a reason. | `git diff --diff-filter=D --name-only "$BASE" "$COMMIT" -- tests 'src/argus/*selftest*'`; `git diff "$BASE" "$COMMIT" -- tests \| grep -E '^-.*(assert\|raises\|"name":)'` |
+| TST-09 | Diff | No test file, case or fault was deleted or made weaker since `BASE` without a reason. | `git diff --diff-filter=D --name-only "$BASE" "$COMMIT" -- tests 'src/args/*selftest*'`; `git diff "$BASE" "$COMMIT" -- tests \| grep -E '^-.*(assert\|raises\|"name":)'` |
 | TST-10 | Review | Does every security note of the change log have a test that fails without its fix? | `git ls-tree --name-only "$COMMIT" changelog.d/ \| grep '\.security\.md$'` |
 
 ### 5.14 DOC: The Documents Match the Code
@@ -533,18 +533,18 @@ ids() { grep -owE '[A-Z]{3}-[0-9]{2}' | sort -u; }
 checks() { sed -n '/^## 5\./,/^## 6\./p' "$P"; }
 named() { checks | grep -oE "$1 \`[^\`]+\`" | sed 's/^[^`]*//' | tr -d '`' | sort -u; }
 
-# Every path exists: from the root, from src/argus/, from tests/ or from .github/workflows/.
+# Every path exists: from the root, from src/args/, from tests/ or from .github/workflows/.
 grep -oE '(^|[ `"])((\.github|bin|board|changelog\.d|config|docs|driver|examples|gitsync|issues|scripts|src|tests)/[A-Za-z0-9_.*/-]*|[A-Za-z0-9_.-]+\.(py|sh|md|yml|toml|jsonc?|lock))' "$P" | sed -E 's/^[ `"]//; s/[.]$//' | sort -u |
-  while IFS= read -r p; do [ -n "$(git ls-files -- "$p" "src/argus/$p" "tests/$p" ".github/workflows/$p" | head -1)" ] || echo "no such path: $p"; done
+  while IFS= read -r p; do [ -n "$(git ls-files -- "$p" "src/args/$p" "tests/$p" ".github/workflows/$p" | head -1)" ] || echo "no such path: $p"; done
 
 # Every named test file has tests, and every single test exists.
 checks | grep -oE '`test_[A-Za-z0-9_]+\.py(::[A-Za-z0-9_]+)?`' | tr -d '`' | sort -u |
   while IFS= read -r n; do tests_in "$n" | grep -qE ' [1-9][0-9]*$' || echo "no such test: $n"; done
 
 # Every case, fault and self-test check exists.
-named case | while IFS= read -r n; do git grep -qE "selftest_run_case $n\$" "${COMMIT:-HEAD}" -- src/argus/driver || echo "no such case: $n"; done
+named case | while IFS= read -r n; do git grep -qE "selftest_run_case $n\$" "${COMMIT:-HEAD}" -- src/args/driver || echo "no such case: $n"; done
 named fault | while IFS= read -r n; do git grep -qF "\"name\": \"$n\"" "${COMMIT:-HEAD}" -- tests || echo "no such fault: $n"; done
-named 'self-test check' | while IFS= read -r n; do git grep -qF "${n#*: }" "${COMMIT:-HEAD}" -- 'src/argus/*selftest*' || echo "no such self-test check: $n"; done
+named 'self-test check' | while IFS= read -r n; do git grep -qF "${n#*: }" "${COMMIT:-HEAD}" -- 'src/args/*selftest*' || echo "no such self-test check: $n"; done
 
 # Every workflow, job and step that this file names exists.
 grep -oE '`[a-z-]+\.yml`' "$P" | tr -d '`' | sort -u | while IFS= read -r w; do [ -e ".github/workflows/$w" ] || echo "no such workflow: $w"; done

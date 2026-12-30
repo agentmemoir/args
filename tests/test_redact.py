@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board.core import _safe_detail
-from argus.redact import REDACTION, redact_secrets, redact_userinfo
+from args.board.core import _safe_detail
+from args.redact import REDACTION, redact_secrets, redact_userinfo
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKENS = {
@@ -73,7 +73,7 @@ PLAIN = (
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "123e4567-e89b-12d3-a456-426614174000",
     "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
-    "src/argus/driver/lib-driver-halt-record.sh:246",
+    "src/args/driver/lib-driver-halt-record.sh:246",
     "/srv/builds/Work2/Project/Project/tests/test_issue_no_change_notice.py",
     "tests/test_redact.py::test_each_token_shape_is_replaced",
     "test_the_recorded_count_is_read_as_digits_only",
@@ -84,7 +84,7 @@ PLAIN = (
     "release-notes-for-2026-12-23-and-the-next-one-after-it",
     "tests/fixtures/phase-100490-20261223/run2/output-of-step-14.txt",
     "a%20task-abcdefghijklmnopqrstuv",
-    "ARGUS_MERGE_CHECK_MAX_ATTEMPTS_PER_TICK_V2",
+    "ARGS_MERGE_CHECK_MAX_ATTEMPTS_PER_TICK_V2",
     "https://github.com/Owner/Repo/commit/2c3046a94b5c95c1693b3d68a42b44db66644978",
     "https://github.com/Owner/Repo/blob/main/docs/A1-guide.md#the-2nd-step",
     "https://example.com/a?email=person@example.com&page=2",
@@ -196,7 +196,7 @@ def test_a_megabyte_of_one_repeated_unit_is_read_in_time(unit: str) -> None:
 
 
 def test_the_module_filters_standard_input_for_the_driver() -> None:
-    program = ROOT / "src/argus/redact.py"
+    program = ROOT / "src/args/redact.py"
     done = subprocess.run(
         [sys.executable, "-P", str(program)],
         input=f"first\n{TOKENS['bearer value']}\n",
@@ -208,7 +208,7 @@ def test_the_module_filters_standard_input_for_the_driver() -> None:
 
 
 def test_a_byte_that_is_not_utf_8_does_not_lose_the_text() -> None:
-    program = ROOT / "src/argus/redact.py"
+    program = ROOT / "src/args/redact.py"
     done = subprocess.run(
         [sys.executable, "-P", str(program)],
         input=b"issue 7 failed: caf\xc3 " + TOKENS["github"].encode(),

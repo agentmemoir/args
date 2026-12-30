@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-PHASE_TMUX = REPO / "src/argus/driver/phase-tmux.sh"
+PHASE_TMUX = REPO / "src/args/driver/phase-tmux.sh"
 SESSION = "ar-lock-fd-test"
 
 # The snippet takes the lock on one descriptor and then calls the real
@@ -40,10 +40,10 @@ TMUX_HEIGHT=24
 REPO="$WORK"
 RUN_DIR="$WORK"
 LOG="$WORK/driver.log"
-ARGUS="$WORK"
-ARGUS_DRIVER=/bin
+ARGS="$WORK"
+ARGS_DRIVER=/bin
 TMUX_IDLE_SCRIPT=cat
-ARGUS_CONFIG_ARGS=()
+ARGS_CONFIG_ARGS=()
 log() { :; }
 . "$PHASE_TMUX"
 tmux_session_ensure
@@ -76,7 +76,7 @@ def test_session_ensure_leaves_the_driver_lock_free(
     script = SNIPPET.replace("@OPEN@", open_redirect).replace("@FD@", str(fd))
     with tempfile.TemporaryDirectory(prefix="ag-tl-") as work_name:
         work = Path(work_name)
-        lock = work / "driver.lock"
+        lock = work / "args-driver.lock"
         lock.touch()
         socket = work / "tmux.sock"
         env = {key: value for key, value in os.environ.items() if key != "TMUX"}

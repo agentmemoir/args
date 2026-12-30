@@ -12,7 +12,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from argus.board.store import ReservationStore
+from args.board.store import ReservationStore
 from driver_publication_fixture import DRIVER, DriverPublication
 from driver_publication_fixture import (
     driver_publication_fixture as driver_publication_fixture,  # noqa: F401
@@ -41,7 +41,7 @@ def _resume(fixture: DriverPublication) -> subprocess.CompletedProcess[str]:
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("DRIVER_", "CLIO_", "ARGUS_"))
+        if not key.startswith(("DRIVER_", "CLIO_", "ARGS_"))
     }
     env.update(DRIVER_STUB_RC="0", DRIVER_STUB_SLEEP="0")
     return subprocess.run(

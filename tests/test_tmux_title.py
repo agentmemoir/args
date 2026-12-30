@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from argus.exec_tempdir import exec_tempdir
+from args.exec_tempdir import exec_tempdir
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 SESSION = "ar-title"
 
 

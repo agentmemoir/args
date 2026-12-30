@@ -1,7 +1,7 @@
-// Argus configuration.
+// Args configuration.
 //
-//   argus --config /path/to/argus-config.jsonc
-//   argus                      // uses ./config.json when it is there
+//   args --config /path/to/args-config.jsonc
+//   args                      // uses ./config.json when it is there
 //
 // Every relative path below is resolved against the folder that holds THIS
 // FILE - not against the working directory and not against any project folder.
@@ -24,7 +24,7 @@
   // The pipeline file that gets run. Required. Relative to this file.
   "pipeline": "pipeline.yaml",
 
-  // The phases repository: where the work-item files live, and where Argus
+  // The phases repository: where the work-item files live, and where Args
   // commits and pushes what it writes there (the index, mainly). Required for
   // the phase source. It is a peer of the board, so it needs its own checkout,
   // branch and remote. Its Git destination must differ from the public
@@ -38,7 +38,7 @@
     // The folder inside that checkout holding the work-item files. Required.
     "directory": "plans",
 
-    // Where Argus commits and pushes the phases. Required. Every machine that
+    // Where Args commits and pushes the phases. Required. Every machine that
     // writes phases names the same branch and remote, because two branches are
     // two phase sets.
     "branch": "main",
@@ -170,13 +170,13 @@
 
     // Names the backup ref that mirrors the board branch, so a deleted board
     // branch can be restored. Optional; defaults to the board branch's name
-    // plus "--argus-backup".
-    "backup-branch": "claims--argus-backup"
+    // plus "--args-backup".
+    "backup-branch": "claims--args-backup"
   },
 
   // Where run state is committed and confirmed, when that checkout is not the
   // one the run directory sits in. Optional as a whole: omit this object and
-  // Argus derives the checkout from "driver.runs" and resolves the remote on
+  // Args derives the checkout from "driver.runs" and resolves the remote on
   // it. With the object, all three keys are required.
   // "runstate": {
   //   "repo": ".",

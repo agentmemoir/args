@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.git import _git
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.state import _empty_state
-from argus.board.store import ReservationStore
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.git import _git
+from args.board.selftest_fixture import _git_test_repo
+from args.board.state import _empty_state
+from args.board.store import ReservationStore
 
 BRANCH = "fixture-board"
 STATE = "coordination/phases.json"

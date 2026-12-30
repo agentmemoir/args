@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Argus reads glide's result.json and treats repair_pending as a no-launch tick.
+"""Args reads glide's result.json and treats repair_pending as a no-launch tick.
 
 Glide returns EXIT_OK on a repair tick and writes no run.json; the state, step,
 and reason live in result.json. This runs the real session path with that result
@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 
 def run_session(tmp_path: Path, result: dict[str, object] | None) -> str:
@@ -38,12 +38,12 @@ for name in lib-driver-log lib-driver-run lib-driver-halt-record lib-driver-laun
   . "$TEST_DRIVER/$name.sh"
 done
 PYTHON="$TEST_PYTHON"
-ARGUS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"
+ARGS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT/run"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"
 CLAIM="$RUN_DIR/claim"; CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
 DRY_RUN=0; work_kind=phase
-ARGUS_CONFIG_ARGS=()
+ARGS_CONFIG_ARGS=()
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }
 ts() { printf fixture-time; }
 notify_phase() { printf 'notify=%s\\n' "${3:-$2}" >>"$RUN_DIR/events"; }

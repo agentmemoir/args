@@ -4,7 +4,7 @@
 
 A claim that ended with a closed pull request, with a completed run and no pull
 request, or with an expired claim and no pull request keeps its issue held while
-the claim label stays. Argus raises one Needs You line for it. Once a person
+the claim label stays. Args raises one Needs You line for it. Once a person
 removes the label, the next tick retires this machine's finished record, sets the
 earlier run folder aside, and claims the issue again.
 """
@@ -19,14 +19,14 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.source import IssuesSource
+from args import conventions
+from args.issues.source import IssuesSource
 from issues_fixture import Board, fake_gh, fixture_update, issue, settings
 
 ELIGIBLE = [{"name": n} for n in ("bug", "area:cli", "difficulty:easy")]
 LABELLED = [*ELIGIBLE, {"name": "accepted"}]
 BASE = "issue/100001-fix-the-input"
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 
 def record(status: str) -> dict[str, Any]:
@@ -62,7 +62,7 @@ def board(monkeypatch: pytest.MonkeyPatch) -> Board:
     def store(*_a: object, **_k: object) -> Board:
         return shared
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     return shared
 
 
@@ -97,7 +97,7 @@ def tick(repo: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
 def test_a_closed_pull_request_and_no_label_start_a_clean_run_on_a_new_branch(
     repo: Path, board: Board
 ) -> None:
-    # Given a completed run whose Argus pull request closed without merge, and no
+    # Given a completed run whose Args pull request closed without merge, and no
     # claim label, when a tick runs, then the record is retired, the earlier run
     # folder is set aside, and the new claim on -2 finds no completed run.
     board.records["100001"] = record("completed")
@@ -161,7 +161,7 @@ def test_an_expired_claim_with_no_pull_request_asks_for_the_label_then_retries(
 
 @pytest.mark.usefixtures("board")
 def test_a_label_a_person_added_raises_no_notice(repo: Path) -> None:
-    # Given no board record, a claim label is a person's hold, and Argus says nothing.
+    # Given no board record, a claim label is a person's hold, and Args says nothing.
     fixture_update(repo, rows=[issue(labels=LABELLED)])
     _, notices = tick(repo)
     assert notices == []
@@ -197,7 +197,7 @@ report_issue_notices "$TEST_SELECTION"
 def test_two_closed_pull_requests_raise_one_line_once_over_two_ticks(
     repo: Path, board: Board
 ) -> None:
-    # Given two Argus pull requests that closed without merge and the claim label,
+    # Given two Args pull requests that closed without merge and the claim label,
     # when the driver reports two ticks, then one line names both and is sent once.
     board.records["100001"] = record("completed")
     fixture_update(

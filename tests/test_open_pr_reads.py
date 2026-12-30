@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync.mode_open_pr import mode_open_pr
+from args.gitsync.mode_open_pr import mode_open_pr
 from gh_mode_support import (
     BRANCH,
     CREATED,
@@ -141,8 +141,8 @@ def test_a_fork_or_other_branch_pull_request_is_never_reused(
     # gh pr list --head matches the branch name only. A fork's pull request with
     # the same branch name, or a row for another head, is outsider text: open-pr
     # must not report it as this branch's pull request.
-    fork = "https://github.com/example/argus/pull/12"
-    other = "https://github.com/example/argus/pull/13"
+    fork = "https://github.com/example/args/pull/12"
+    other = "https://github.com/example/args/pull/13"
     workspace.answer(
         list=[
             {

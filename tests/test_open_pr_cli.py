@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import main
-from argus.gitsync.git import ConfigError, git
-from argus.gitsync.mode_open_pr import mode_open_pr
+from args import conventions
+from args.gitsync import main
+from args.gitsync.git import ConfigError, git
+from args.gitsync.mode_open_pr import mode_open_pr
 from gh_mode_support import (
     BRANCH,
     CREATED,

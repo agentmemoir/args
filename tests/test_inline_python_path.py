@@ -17,7 +17,7 @@ CALL = re.compile(r"""(?:\$\{?(?:CMD_)?PYTHON[^\s"]*"?|\bpython3?)\s+(-\S*)""")
 
 def _inline_calls() -> list[tuple[str, str]]:
     calls: list[tuple[str, str]] = []
-    for path in sorted((ROOT / "src/argus").rglob("*.sh")):
+    for path in sorted((ROOT / "src/args").rglob("*.sh")):
         text = path.read_text(encoding="utf-8").replace("\\\n", " ")
         for line in text.splitlines():
             if line.lstrip().startswith("#"):

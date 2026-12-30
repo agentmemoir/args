@@ -15,7 +15,7 @@ tmux_set_title() { :; }
 PYTHON=base_stub
 CMD_GLIDE=glide_stub
 CMD_GIT=git
-ARGUS_CONFIG_FILE=fixture.json
+ARGS_CONFIG_FILE=fixture.json
 REPAIR_PIPELINE=repair.yaml
 glide_stub() { log "GLIDE $*"; }
 base_stub() {

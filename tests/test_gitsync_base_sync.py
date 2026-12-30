@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import base_sync as bs
-from argus.gitsync import base_sync_cli
+from args import conventions
+from args.gitsync import base_sync as bs
+from args.gitsync import base_sync_cli
 from config_fixture import write as write_config
 from config_issue_fixture import issue_document
 
@@ -36,8 +36,8 @@ def _git(cwd: Path, *args: str) -> str:
 
 def _identity(repo: Path) -> None:
     # A CI host has no global git identity, and base-sync's merge commit needs one.
-    _git(repo, "config", "user.name", "argus-test")
-    _git(repo, "config", "user.email", "argus-test@example.com")
+    _git(repo, "config", "user.name", "args-test")
+    _git(repo, "config", "user.email", "args-test@example.com")
 
 
 def _commit(repo: Path, name: str, text: str) -> None:
@@ -175,7 +175,7 @@ def test_config_check_ignores_the_checkout_flag(tmp_path: Path) -> None:
     config = write_config(tmp_path / "root", json.dumps(issue_document()))
     checkout = tmp_path / "checkout"
     checkout.mkdir()
-    script = Path(__file__).resolve().parents[1] / "src/argus/gitsync/base_sync_cli.py"
+    script = Path(__file__).resolve().parents[1] / "src/args/gitsync/base_sync_cli.py"
     done = subprocess.run(
         [
             sys.executable,

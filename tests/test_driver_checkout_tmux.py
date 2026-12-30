@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from argus.exec_tempdir import exec_tempdir
+from args.exec_tempdir import exec_tempdir
 from driver_checkout_support import LIB, make_checkout
 
 SESSION = "ar-checkout-lock"
@@ -69,7 +69,7 @@ def _phase_script(work: Path, repo: Path, config: Path, out: Path) -> Path:
         "set -u\n"
         f"REPO={shlex.quote(str(repo))}\n"
         f"PYTHON={shlex.quote(sys.executable)}\n"
-        f"ARGUS_CONFIG_FILE={shlex.quote(str(config))}\n"
+        f"ARGS_CONFIG_FILE={shlex.quote(str(config))}\n"
         f". {shlex.quote(str(LIB))}\n"
         "driver_checkout_take || exit 3\n"
         f"echo taken >{shlex.quote(str(out))}\n"
@@ -91,7 +91,7 @@ def test_a_phase_window_releases_the_checkout_lock_for_the_tmux_server(
     tmux: str, tmp_path: Path
 ) -> None:
     repo = make_checkout(tmp_path / "repo")
-    lock = repo / ".git" / "argus-driver-checkout.lock"
+    lock = repo / ".git" / "args-driver-checkout.lock"
     lock.touch()
     scratch = exec_tempdir(purpose="a tmux server socket")
     work = Path(scratch.name)
@@ -135,7 +135,7 @@ def test_control_a_server_started_with_the_lock_held_keeps_it(
     tmux: str, tmp_path: Path
 ) -> None:
     repo = make_checkout(tmp_path / "repo")
-    lock = repo / ".git" / "argus-driver-checkout.lock"
+    lock = repo / ".git" / "args-driver-checkout.lock"
     lock.touch()
     scratch = exec_tempdir(purpose="a tmux server socket")
     work = Path(scratch.name)

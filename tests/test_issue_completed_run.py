@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.completed_run import owned, pull_request_verdict
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.issues.completed_run import owned, pull_request_verdict
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import fake_gh, fixture_update, issue, settings
 
 TASK = "issue-100001-fix-the-input.md"
@@ -26,17 +26,17 @@ def repo(tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Path]:
 
 
 @pytest.mark.usefixtures("repo")
-def test_no_argus_pull_request_gives_none() -> None:
+def test_no_args_pull_request_gives_none() -> None:
     # Given no pull request on the issue branch, when the verdict is read, then it
     # is none, so the driver may raise Needs You.
     assert pull_request_verdict(100001, TASK) == "none"
 
 
 @pytest.mark.parametrize("state", ["OPEN", "CLOSED", "MERGED"])
-def test_an_argus_pull_request_in_any_state_gives_pull_request(
+def test_an_args_pull_request_in_any_state_gives_pull_request(
     repo: Path, state: str
 ) -> None:
-    # Given an Argus pull request in any state, when the verdict is read, then it
+    # Given an Args pull request in any state, when the verdict is read, then it
     # is pull_request, so the issue stays owned by that pull request.
     row: dict[str, Any] = {
         "number": 70,
@@ -80,7 +80,7 @@ def test_an_unreadable_branch_list_raises(repo: Path) -> None:
 def test_the_resume_gate_owns_only_an_open_or_merged_pull_request(
     repo: Path, state: str, owns: bool
 ) -> None:
-    # Given an Argus pull request, when the resume gate asks, then an open one owns
+    # Given an Args pull request, when the resume gate asks, then an open one owns
     # the issue and a closed one does not, as in selection.
     pull: dict[str, Any] = {
         "number": 72,

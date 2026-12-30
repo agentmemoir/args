@@ -7,13 +7,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY = ROOT / "bin/argus"
+ENTRY = ROOT / "bin/args"
 
 
 def _run_as(
     version: tuple[int, int, int], args: list[str]
 ) -> subprocess.CompletedProcess[str]:
-    # bin/argus reads sys.version_info when it runs. The test sets it in a child
+    # bin/args reads sys.version_info when it runs. The test sets it in a child
     # process only, so the interpreter running the suite is never changed.
     script = (
         "import runpy, sys\n"
@@ -36,10 +36,10 @@ def test_python_3_9_is_refused_before_the_driver_starts() -> None:
     assert "needs Python 3.11 or newer" in done.stderr
     assert "3.9.6" in done.stderr
     assert "Traceback" not in done.stderr
-    assert "usage: argus" not in done.stdout
+    assert "usage: args" not in done.stdout
 
 
 def test_python_3_11_starts_the_driver() -> None:
     done = _run_as((3, 11, 0), ["--help"])
     assert done.returncode == 0
-    assert "usage: argus" in done.stdout
+    assert "usage: args" in done.stdout

@@ -21,12 +21,12 @@ from pathlib import Path
 
 import pytest
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 PRELUDE = r"""
 source "$1/lib-driver-checkout.sh"
 source "$1/lib-driver-drive.sh"
-RUN_DIR="$2"; LOCK="$RUN_DIR/driver.lock"; PYTHON="$3"; REPO="$2"
+RUN_DIR="$2"; LOCK="$RUN_DIR/args-driver.lock"; PYTHON="$3"; REPO="$2"
 log() { printf '%s\n' "$*"; }
 command() {
   if [ "$1" = -v ] && [ "$2" = flock ]; then return 1; fi
@@ -44,7 +44,7 @@ exec 4<>go 5<>answer 6<>release
 dead="$(sh -c 'echo $$')"
 for round in $(seq 1 100); do
   # What a tick killed outright leaves behind.
-  : >driver.lock
+  : >args-driver.lock
   printf '%s\n' "$dead" >driver.lock.pid
   for n in 1 2 3 4 5 6 7 8; do
     (
@@ -67,7 +67,7 @@ done
 
 HELD_TICK = r"""
 set -euo pipefail
-DRIVER=phase; ARGUS_CONFIG_FILE=; CONFIG_PRECEDENCE=; DRY_RUN=0
+DRIVER=phase; ARGS_CONFIG_FILE=; CONFIG_PRECEDENCE=; DRY_RUN=0
 log_changed() { :; }
 phases_dir() { :; }
 heartbeat() { echo heartbeat; }
@@ -90,7 +90,7 @@ LEAVING_TICK = r"""
 set -euo pipefail
 source "$1/lib-driver-notify.sh"
 source "$1/lib-driver-repair.sh"
-CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere; ARGUS="$1/.."
+CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere; ARGS="$1/.."
 LOG="$RUN_DIR/driver.log"
 exec 3>"$RUN_DIR/cron.lock" 8>"$RUN_DIR/checkout.lock"
 driver_flock 3; driver_flock 8
@@ -174,7 +174,7 @@ if ( driver_lock_take >/dev/null 2>&1 ); then echo "a second driver took the loc
 
 SAY = 'log_print() { printf "%s\\n" "$*"; }\nnotify() { :; }\n'
 LINKED = (
-    "argus: lock file driver.lock in the run-state folder is a symbolic link; "
+    "args: lock file args-driver.lock in the run-state folder is a symbolic link; "
     "remove it and run again\n"
 )
 
@@ -182,7 +182,7 @@ LINKED = (
 def test_a_wait_that_wins_a_file_the_name_has_left_takes_the_named_file(
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "driver.lock").write_text("first\n", encoding="utf-8")
+    (tmp_path / "args-driver.lock").write_text("first\n", encoding="utf-8")
     done = _run(SWAP_MID_WAIT, tmp_path)
 
     assert done.returncode == 0, (done.stdout, done.stderr)
@@ -192,14 +192,14 @@ def test_a_wait_that_wins_a_file_the_name_has_left_takes_the_named_file(
 def test_a_take_that_wins_a_file_the_name_has_left_does_not_go_on(
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "driver.lock").write_text("first\n", encoding="utf-8")
+    (tmp_path / "args-driver.lock").write_text("first\n", encoding="utf-8")
     done = _run(SWAP_FLOCK + "driver_lock_take || echo refused\n", tmp_path)
 
     assert done.stdout.splitlines() == [
         "the driver lock file changed while it was locked; skip",
         "refused",
     ], (done.stdout, done.stderr)
-    assert (tmp_path / "driver.lock").read_text(encoding="utf-8") == "second\n"
+    assert (tmp_path / "args-driver.lock").read_text(encoding="utf-8") == "second\n"
 
 
 @pytest.mark.parametrize("dangling", [False, True])
@@ -210,7 +210,7 @@ def test_a_link_at_the_lock_name_is_refused_and_nothing_is_made_at_its_target(
     outside = tmp_path / "outside.txt"
     if not dangling:
         outside.write_text("ORIGINAL\n", encoding="utf-8")
-    lock = tmp_path / "driver.lock"
+    lock = tmp_path / "args-driver.lock"
     lock.symlink_to(outside)
 
     done = _run(SAY + call, tmp_path)
@@ -226,7 +226,7 @@ def test_a_link_at_the_lock_name_is_refused_and_nothing_is_made_at_its_target(
 def test_a_live_lock_is_not_replaced_when_its_name_becomes_a_link(
     tmp_path: Path,
 ) -> None:
-    lock = tmp_path / "driver.lock"
+    lock = tmp_path / "args-driver.lock"
     with lock.open("w") as holder:
         fcntl.flock(holder, fcntl.LOCK_EX)
         lock.replace(tmp_path / "moved.lock")
@@ -243,7 +243,7 @@ def test_a_module_in_the_checkout_cannot_stand_in_for_the_lock(tmp_path: Path) -
     (tmp_path / "fcntl.py").write_text(
         "LOCK_EX = LOCK_NB = 0\ndef flock(*_):\n    pass\n", encoding="utf-8"
     )
-    with (tmp_path / "driver.lock").open("w") as handle:
+    with (tmp_path / "args-driver.lock").open("w") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         done = _run('cd "$REPO"\ndriver_lock_take\n', tmp_path)
 
@@ -253,7 +253,7 @@ def test_a_module_in_the_checkout_cannot_stand_in_for_the_lock(tmp_path: Path) -
 def test_a_tick_that_finds_the_lock_held_says_so_and_fails(tmp_path: Path) -> None:
     # A live holder, recorded both ways a driver has recorded one.
     (tmp_path / "driver.lock.pid").write_text(f"{os.getpid()}\n", encoding="utf-8")
-    with (tmp_path / "driver.lock").open("w") as handle:
+    with (tmp_path / "args-driver.lock").open("w") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         done = _run(HELD_TICK, tmp_path)
 
@@ -323,7 +323,7 @@ def test_clear_halt_changes_nothing_while_another_process_holds_the_lock(
 ) -> None:
     halted = tmp_path / "halted"
     halted.write_text("stopped\n", encoding="utf-8")
-    with (tmp_path / "driver.lock").open("w") as handle:
+    with (tmp_path / "args-driver.lock").open("w") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         refused = _run(CLEAR_HALT, tmp_path)
 

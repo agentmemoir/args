@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE_LIB = ROOT / "src/argus/driver/lib-selftest-fixture.sh"
+FIXTURE_LIB = ROOT / "src/args/driver/lib-selftest-fixture.sh"
 
 SCRIPT = r"""
 set -euo pipefail
@@ -30,9 +30,9 @@ selftest_fixture_root "$2" "$3"
 def test_fixture_copy_skips_bytecode_it_cannot_read(tmp_path: Path) -> None:
     # A copy of the driver code with a bytecode file the copy cannot read, the state
     # a concurrent job leaves behind when its write races the copy.
-    live = tmp_path / "live-argus"
+    live = tmp_path / "live-args"
     shutil.copytree(
-        ROOT / "src/argus", live, ignore=shutil.ignore_patterns("__pycache__")
+        ROOT / "src/args", live, ignore=shutil.ignore_patterns("__pycache__")
     )
     cache = live / "board" / "__pycache__"
     cache.mkdir()
@@ -43,11 +43,11 @@ def test_fixture_copy_skips_bytecode_it_cannot_read(tmp_path: Path) -> None:
     root = tmp_path / "root"
     env = {
         **os.environ,
-        "ARGUS": str(live),
+        "ARGS": str(live),
         "BOARD_DIR": "board-data",
         "PYTHON": sys.executable,
-        "PHASE_MACHINE_ID": "argus-selftest",
-        "PHASE_COORDINATION_BRANCH": "argus-coordination",
+        "PHASE_MACHINE_ID": "args-selftest",
+        "PHASE_COORDINATION_BRANCH": "args-coordination",
     }
     done = subprocess.run(
         ["bash", "-c", SCRIPT, "bash", str(FIXTURE_LIB), str(root), str(base)],
@@ -60,7 +60,7 @@ def test_fixture_copy_skips_bytecode_it_cannot_read(tmp_path: Path) -> None:
         check=False,
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    copied = root / "board-data" / "argus"
+    copied = root / "board-data" / "args"
     assert (copied / "board" / "reservations.py").is_file()
     # The fixture's own reservation step imports from the copy and writes bytecode
     # there, so the test checks the file it was given, not the whole folder.
@@ -103,9 +103,9 @@ def test_fixture_copy_survives_a_cache_folder_added_during_the_copy(
     # GNU tar fails an archive when a folder gains an entry before tar
     # finishes reading it (a changed-folder error). A parallel job's cache folder
     # does that to the folder it sits in, so the copy must not read a folder at all.
-    live = tmp_path / "live-argus"
+    live = tmp_path / "live-args"
     shutil.copytree(
-        ROOT / "src/argus", live, ignore=shutil.ignore_patterns("__pycache__")
+        ROOT / "src/args", live, ignore=shutil.ignore_patterns("__pycache__")
     )
     shim = exec_dir / "tar-shim"
     shim.mkdir()
@@ -120,11 +120,11 @@ def test_fixture_copy_survives_a_cache_folder_added_during_the_copy(
         "SHIM_PYTHON": sys.executable,
         "SHIM_SCRIPT": str(shim / "shim.py"),
         "CACHE_IN": str(live),
-        "ARGUS": str(live),
+        "ARGS": str(live),
         "BOARD_DIR": "board-data",
         "PYTHON": sys.executable,
-        "PHASE_MACHINE_ID": "argus-selftest",
-        "PHASE_COORDINATION_BRANCH": "argus-coordination",
+        "PHASE_MACHINE_ID": "args-selftest",
+        "PHASE_COORDINATION_BRANCH": "args-coordination",
     }
     done = subprocess.run(
         [
@@ -145,4 +145,4 @@ def test_fixture_copy_survives_a_cache_folder_added_during_the_copy(
         check=False,
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert (root / "board-data" / "argus" / "board" / "reservations.py").is_file()
+    assert (root / "board-data" / "args" / "board" / "reservations.py").is_file()

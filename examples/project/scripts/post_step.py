@@ -19,13 +19,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-GITSYNC = [sys.executable, "-m", "argus.gitsync.main", "--kind", "issue"]
-BASE_SYNC = [sys.executable, "-m", "argus.gitsync.base_sync_cli"]
+GITSYNC = [sys.executable, "-m", "args.gitsync.main", "--kind", "issue"]
+BASE_SYNC = [sys.executable, "-m", "args.gitsync.base_sync_cli"]
 
 
 def config_args() -> list[str]:
     """The configuration file the driver loaded, so every mode reads the same one."""
-    config = os.environ.get("ARGUS_CONFIG_FILE", "")
+    config = os.environ.get("ARGS_CONFIG_FILE", "")
     return ["--config", config] if config else []
 
 
@@ -66,8 +66,8 @@ NO_CHANGE_FILE = "no-change.txt"
 
 
 def git_binary() -> str:
-    """The git command the driver's configuration names, passed as ARGUS_GIT."""
-    return os.environ.get("ARGUS_GIT", "git")
+    """The git command the driver's configuration names, passed as ARGS_GIT."""
+    return os.environ.get("ARGS_GIT", "git")
 
 
 def git_out(*args: str) -> tuple[int, str]:
@@ -85,7 +85,7 @@ def git_out(*args: str) -> tuple[int, str]:
 
 
 def default_remote() -> str | None:
-    """The remote this checkout fetches from by default, chosen as argus chooses it.
+    """The remote this checkout fetches from by default, chosen as args chooses it.
 
     The checked-out branch's upstream remote comes first, then origin, then the
     only remote. Several remotes with none of those give no answer.

@@ -23,7 +23,7 @@ import pytest
 
 from config_fixture import BASE, write
 
-SCRIPT = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-tmux-idle.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "src/args/driver/phase-tmux-idle.sh"
 # A failure bound, not a speed claim: the watcher redraws every second.
 DEADLINE = 15.0
 

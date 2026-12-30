@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-import argus.gitsync.review as review
-from argus import conventions
-from argus.gitsync.gh import gh_pull_request_state
-from argus.gitsync.review import phase_work_on_integration
+import args.gitsync.review as review
+from args import conventions
+from args.gitsync.gh import gh_pull_request_state
+from args.gitsync.review import phase_work_on_integration
 
 HEAD = "a" * 40
 MERGE = "c" * 40

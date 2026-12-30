@@ -9,10 +9,10 @@ sweep now skips that folder, names it and the reason, and lands the others.
 
 from pathlib import Path
 
-from argus.board.files import reservation_file
-from argus.gitsync.git import git
-from argus.gitsync.issue_runstate import mode_issue_clean
-from argus.gitsync.modes import result_exit_code
+from args.board.files import reservation_file
+from args.gitsync.git import git
+from args.gitsync.issue_runstate import mode_issue_clean
+from args.gitsync.modes import result_exit_code
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

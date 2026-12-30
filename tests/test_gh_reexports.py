@@ -9,7 +9,7 @@ names were importable but unpublished, so a caller reading ``__all__`` as the
 contract saw a short list and nothing failed. This test closes that hole.
 """
 
-import argus.gitsync.gh as gh
+import args.gitsync.gh as gh
 
 
 def test_every_published_name_resolves() -> None:

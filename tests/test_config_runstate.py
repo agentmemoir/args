@@ -12,7 +12,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from argus.config import cli as cfgmod
+from args.config import cli as cfgmod
 from config_fixture import BASE, check, write
 
 

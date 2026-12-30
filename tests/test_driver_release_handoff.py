@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board.reservations import ReservationStore
-from argus.gitsync.git import git
+from args.board.reservations import ReservationStore
+from args.gitsync.git import git
 from driver_publication_fixture import DriverPublication
 from driver_publication_fixture import (
     driver_publication_fixture as driver_publication_fixture,  # noqa: F401

@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Issue tidy checks a checkout's cleanliness and never reads GitHub for closure."""
 
-from argus.gitsync.git import current_branch
-from argus.gitsync.issue_modes import mode_issue_branch
-from argus.gitsync.issue_tidy import mode_issue_tidy
-from argus.gitsync.publish_issue import publish_issue
+from args.gitsync.git import current_branch
+from args.gitsync.issue_modes import mode_issue_branch
+from args.gitsync.issue_tidy import mode_issue_tidy
+from args.gitsync.publish_issue import publish_issue
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

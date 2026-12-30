@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.reservations import ReservationStore
-from argus.gitsync.git import git
-from argus.gitsync.selftest_fixture import _configure_self_test, _init_remote
-from argus.issues.claims import save
+from args import conventions
+from args.board.reservations import ReservationStore
+from args.gitsync.git import git
+from args.gitsync.selftest_fixture import _configure_self_test, _init_remote
+from args.issues.claims import save
 from issues_fixture import fake_gh, fixture_update, issue
 
 

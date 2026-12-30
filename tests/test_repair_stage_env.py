@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-REPAIR_LIB = ROOT / "src/argus/driver/lib-driver-repair.sh"
+REPAIR_LIB = ROOT / "src/args/driver/lib-driver-repair.sh"
 
 # The repair library is sourced, its git, base-sync, and worktree steps are stubs,
 # and the glide command is a shell function, so the test runs no temporary program.
@@ -41,7 +41,7 @@ REPO="$STAGE_ROOT/repo"
 WF="${WF_AT:-}"
 RUN_DIR="$STAGE_ROOT/run"
 REPAIR_PIPELINE="$STAGE_ROOT/repair.yaml"
-ARGUS_CONFIG_FILE=config.json
+ARGS_CONFIG_FILE=config.json
 PIDFILE="$STAGE_ROOT/pid"
 mkdir -p "$STAGE_ROOT/wt" "$RUN_DIR" "$REPO"
 run_repair_session 7 "fix the checks" feature/x phase:100010

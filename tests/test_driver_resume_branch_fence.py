@@ -14,7 +14,7 @@ import pytest
 
 from driver_maintenance_support import make_checkout, shell
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 RESUME_BRANCH = """
 group_take_declared() { return 0; }

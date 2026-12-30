@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board import selftest_hygiene
-from argus.board.core import SELF_TEST_BRANCH, WORKTREE_PREFIX
-from argus.board.selftest_fixture import _git_test_repo as real_git_test_repo
+from args import conventions
+from args.board import selftest_hygiene
+from args.board.core import SELF_TEST_BRANCH, WORKTREE_PREFIX
+from args.board.selftest_fixture import _git_test_repo as real_git_test_repo
 
 NO_LEFTOVER = "a failed board commit leaves no checkout"
 

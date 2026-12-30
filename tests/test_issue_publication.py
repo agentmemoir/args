@@ -8,14 +8,14 @@ from typing import Any, cast
 
 import pytest
 
-from argus import conventions
-from argus.board.files import reservation_file
-from argus.board.reservations import ReservationFenced
-from argus.gitsync.git import ConfigError, current_branch, git
-from argus.gitsync.issue_modes import mode_issue_branch, mode_issue_checkpoint
-from argus.gitsync.issue_paths import issue_branch, issue_scope
-from argus.gitsync.issue_runstate import mode_issue_clean
-from argus.gitsync.publish_issue import publish_issue
+from args import conventions
+from args.board.files import reservation_file
+from args.board.reservations import ReservationFenced
+from args.gitsync.git import ConfigError, current_branch, git
+from args.gitsync.issue_modes import mode_issue_branch, mode_issue_checkpoint
+from args.gitsync.issue_paths import issue_branch, issue_scope
+from args.gitsync.issue_runstate import mode_issue_clean
+from args.gitsync.publish_issue import publish_issue
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

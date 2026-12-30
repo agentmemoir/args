@@ -4,10 +4,10 @@
 
 import pytest
 
-from argus import conventions
-from argus.board.cli import main
-from argus.board.files import load_reservation_file, reservation_file
-from argus.issues.claims import snapshot
+from args import conventions
+from args.board.cli import main
+from args.board.files import load_reservation_file, reservation_file
+from args.issues.claims import snapshot
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

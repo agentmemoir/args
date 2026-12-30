@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DRIVER = ROOT / "src/argus/driver"
-MACHINE = "argus-test-machine-7f3a"
+DRIVER = ROOT / "src/args/driver"
+MACHINE = "args-test-machine-7f3a"
 
 # The real logger and the real selection flow run; only the selector's answer is
 # stubbed, so no board is read.
@@ -55,8 +55,8 @@ def _run_tick(tmp_path: Path, stub: str, coordination: str) -> str:
             "RECOVER_OWN_CLAIM": "1",
             "DRIVER_STUB_COORDINATION": coordination,
             "PYTHON": sys.executable,
-            "ARGUS": str(ROOT / "bin/argus"),
-            "ARGUS_CONFIG_ARGS": "",
+            "ARGS": str(ROOT / "bin/args"),
+            "ARGS_CONFIG_ARGS": "",
             "BOARD_KIND_ARGS": "",
             "work_kind": "phase",
             "PATH": f"{Path(__file__).with_name('quiet-bin')}:/usr/bin:/bin",

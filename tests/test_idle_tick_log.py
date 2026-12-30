@@ -7,15 +7,15 @@ import subprocess
 import time
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 # The libraries under test, sourced into a shell that has stubbed the few
 # functions that would reach git, GitHub or the board.
 PRELUDE = """\
 set -euo pipefail
 export PYTHON=python3 REPO=/repo RUN_DIR="$FAKE/state" LOG="$FAKE/log" DRY_RUN=0
-export ARGUS="$FAKE/argus" WORK_SOURCE=phases work_kind=phase
-ARGUS_CONFIG_ARGS=(--config c.jsonc)
+export ARGS="$FAKE/args" WORK_SOURCE=phases work_kind=phase
+ARGS_CONFIG_ARGS=(--config c.jsonc)
 mkdir -p "$RUN_DIR"
 source "$DRIVER/lib-driver-log.sh"
 source "$DRIVER/lib-driver-select.sh"
@@ -42,7 +42,7 @@ def run(tmp_path: Path, script: str, **env: str) -> None:
 
 def fake_sync(tmp_path: Path) -> None:
     """A checkout sync that succeeds, so the tick reaches the end of the selection."""
-    main = tmp_path / "argus" / "gitsync" / "main.py"
+    main = tmp_path / "args" / "gitsync" / "main.py"
     main.parent.mkdir(parents=True)
     main.write_text('import sys\nprint(\'{"ok": true, "repos": []}\')\nsys.exit(0)\n')
 
@@ -125,7 +125,7 @@ board() { printf '%s' "$1" >"$FAKE/board-rc"; claim_renew; }
 
 
 def test_a_renewal_after_a_failure_is_logged_again(tmp_path: Path) -> None:
-    board = tmp_path / "argus" / "board" / "reservations.py"
+    board = tmp_path / "args" / "board" / "reservations.py"
     board.parent.mkdir(parents=True)
     board.write_text(FAKE_BOARD)
     run(tmp_path, RENEW + "board 0; board 0; board 1; board 0; board 0")

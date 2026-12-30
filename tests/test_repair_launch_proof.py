@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from argus.gitsync.repair_refusal import proven_refusal, snapshot
+from args.gitsync.repair_refusal import proven_refusal, snapshot
 
 FAILED = json.dumps(
     {

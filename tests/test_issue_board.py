@@ -9,24 +9,24 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board import worktree
-from argus.board.core import (
+from args import conventions
+from args.board import worktree
+from args.board.core import (
     CoordinationError,
     CoordinationUnavailable,
     ReservationConflict,
     ReservationFenced,
     _issue_key,
 )
-from argus.board.files import (
+from args.board.files import (
     load_reservation_file,
     reservation_file,
     save_reservation_file,
 )
-from argus.board.git import _git
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.state import _validate_state, state_rel
-from argus.board.store import ReservationStore
+from args.board.git import _git
+from args.board.selftest_fixture import _git_test_repo
+from args.board.state import _validate_state, state_rel
+from args.board.store import ReservationStore
 
 
 @pytest.fixture

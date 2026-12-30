@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.client import IssueClient
-from argus.issues.filter import eligible
-from argus.issues.source import IssuesSource
-from argus.issues.trust import Trust
+from args import conventions
+from args.issues.client import IssueClient
+from args.issues.filter import eligible
+from args.issues.source import IssuesSource
+from args.issues.trust import Trust
 from issues_fixture import (
     GROUPS,
     SENTINEL,
@@ -40,7 +40,7 @@ def configured(
     def store(*_a: object, **_k: object) -> Board:
         return board
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     yield tmp_path, values, board
     conventions.configure(previous)
 

@@ -12,7 +12,7 @@ from driver_maintenance_support import git, shell
 SETUP = """
 log_print() { log "$*"; }
 notify() { log "NOTIFY $*"; }
-LOCK="$RUN_DIR/driver.lock"; LOG="$RUN_DIR/driver.log"
+LOCK="$RUN_DIR/args-driver.lock"; LOG="$RUN_DIR/driver.log"
 """
 
 
@@ -27,19 +27,19 @@ def _notices(tmp_path: Path) -> list[str]:
 def _notice(shown: str) -> str:
     return (
         f"NOTIFY Needs You. Lock file {shown} is a symbolic link, "
-        "so Argus starts no work. Action: remove the link."
+        "so Args starts no work. Action: remove the link."
     )
 
 
 def test_a_linked_driver_lock_raises_one_notice_until_it_returns(
     tmp_path: Path,
 ) -> None:
-    lock = tmp_path / "driver.lock"
+    lock = tmp_path / "args-driver.lock"
     lock.symlink_to(tmp_path / "outside.txt")
     take = "( driver_lock_take ) || :\n"
 
     shell(tmp_path, SETUP + take + take)
-    notice = _notice("driver.lock in the run-state folder")
+    notice = _notice("args-driver.lock in the run-state folder")
     assert _notices(tmp_path) == [notice]
 
     lock.unlink()
@@ -51,7 +51,7 @@ def test_a_linked_driver_lock_raises_one_notice_until_it_returns(
 
 
 def test_a_notice_that_could_not_be_sent_is_tried_again(tmp_path: Path) -> None:
-    (tmp_path / "driver.lock").symlink_to(tmp_path / "outside.txt")
+    (tmp_path / "args-driver.lock").symlink_to(tmp_path / "outside.txt")
     failed = 'notify() { log "NOTIFY $*"; NOTIFY_DEAD=1; }\n'
     take = "( driver_lock_take ) || :\n"
 
@@ -66,8 +66,8 @@ def test_a_notice_that_could_not_be_sent_is_tried_again(tmp_path: Path) -> None:
     [
         ("cron.lock", "cron.lock in the run-state folder"),
         (
-            ".git/argus-driver-checkout.lock",
-            "argus-driver-checkout.lock in the git directory",
+            ".git/args-driver-checkout.lock",
+            "args-driver-checkout.lock in the git directory",
         ),
     ],
 )
@@ -103,5 +103,5 @@ def test_a_tick_with_a_non_regular_cron_lock_claims_nothing_and_raises_the_notic
     assert "SELECT" not in events, events
     assert _notices(tmp_path) == [
         "NOTIFY Needs You. Lock file cron.lock in the run-state folder is not a "
-        "regular file, so Argus starts no work. Action: remove it."
+        "regular file, so Args starts no work. Action: remove it."
     ]

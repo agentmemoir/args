@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.source import IssuesSource
-from argus.select.next_phase import main
+from args import conventions
+from args.issues.source import IssuesSource
+from args.select.next_phase import main
 from issues_fixture import Board, argv, fake_gh, fixture_update, issue, settings
 
 Configured = tuple[Path, dict[str, Any], Board]
@@ -29,7 +29,7 @@ def configured(
     def store(*_a: object, **_k: object) -> Board:
         return board
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     yield tmp_path, values, board
     conventions.configure(previous)
 

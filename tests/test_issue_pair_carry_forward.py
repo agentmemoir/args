@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from argus.board import files
-from argus.board.files import save_reservation_file
-from argus.gitsync.git import ConfigError
-from argus.gitsync.issue_paths import load_issue_reservation
+from args.board import files
+from args.board.files import save_reservation_file
+from args.gitsync.git import ConfigError
+from args.gitsync.issue_paths import load_issue_reservation
 
 
 def archive(runs: Path, epoch: int, reservation_id: str) -> Path:

@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import git as gitsync_git
-from argus.gitsync import repair_cli
+from args.gitsync import git as gitsync_git
+from args.gitsync import repair_cli
 
 RED: list[dict[str, Any]] = [{"name": "lint", "bucket": "fail", "link": "https://ci/1"}]
 PR = "https://github.com/o/r/pull/7"

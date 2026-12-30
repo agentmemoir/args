@@ -78,10 +78,10 @@ jobs:
       - name: Temporary-storage rule and the whole suite
         run: |
           uv run pytest -q -n auto --dist loadfile tests/
-          uv run python -m argus.board.reservations self-test
-          uv run python -m argus.select.group --self-test
-          uv run python -m argus.gitsync.main --self-test
-          uv run python -m argus.issues.selftest
+          uv run python -m args.board.reservations self-test
+          uv run python -m args.select.group --self-test
+          uv run python -m args.gitsync.main --self-test
+          uv run python -m args.issues.selftest
 
   # The quick tier, split into shards. The plan job reads the change and deals the
   # selected cases and faults into shards. A change the map cannot place selects the

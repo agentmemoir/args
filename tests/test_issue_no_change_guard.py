@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.issues.no_change import close_no_change, closing_comment, publishable
+from args import conventions
+from args.issues.no_change import close_no_change, closing_comment, publishable
 from no_change_fixture import DONE, REASON, Case
 from no_change_fixture import case as case  # noqa: F401
 
@@ -33,7 +33,7 @@ def _close(case: Case, reason: str) -> str:
 
 def test_a_reason_that_passes_the_host_check_is_marked_as_a_claim(case: Case) -> None:
     _host_check(case)
-    assert f"Argus did not check it: `{REASON}`" in _close(case, REASON)
+    assert f"Args did not check it: `{REASON}`" in _close(case, REASON)
 
 
 def test_a_reason_the_host_check_refuses_is_not_posted(case: Case) -> None:
@@ -49,7 +49,7 @@ def test_hostile_text_stays_one_inert_code_span(case: Case) -> None:
     _host_check(case)
     hostile = "$(touch canary) `touch canary` @someone <!-- x --> [a](https://x.test)"
     span = hostile.replace("`", "'")
-    assert f"Argus did not check it: `{span}`\n" in _close(case, hostile)
+    assert f"Args did not check it: `{span}`\n" in _close(case, hostile)
 
 
 def test_hostile_text_stays_inert_through_the_shell(case: Case) -> None:
@@ -119,5 +119,5 @@ def test_a_config_file_reply_check_puts_the_reason_on_the_real_path(case: Case) 
     case.tick()
     row = case.closes()[0]
     comment = row[row.index("--comment") + 1]
-    assert f"Argus did not check it: `{REASON}`" in comment
+    assert f"Args did not check it: `{REASON}`" in comment
     assert case.notes() == []

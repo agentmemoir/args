@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board.core import GROUP_COOLDOWN_S, GROUP_HEARTBEAT_WINDOW_S
-from argus.board.store import ReservationStore
+from args.board.core import GROUP_COOLDOWN_S, GROUP_HEARTBEAT_WINDOW_S
+from args.board.store import ReservationStore
 from driver_control_fixture import blocked_run, control_tmux, resume_barrier
 from driver_publication_fixture import (
     PHASE,

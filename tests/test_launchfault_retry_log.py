@@ -9,7 +9,7 @@ clock time and says that the retry runs on the next tick at or after it.
 import subprocess
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 NOW = 1_800_000_000
 
 HALT = """set -euo pipefail

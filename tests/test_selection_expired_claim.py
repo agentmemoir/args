@@ -5,8 +5,8 @@
 from pathlib import Path
 from typing import Any
 
-from argus.board.core import ReservationCooldown
-from argus.phases.server import select_server_phase
+from args.board.core import ReservationCooldown
+from args.phases.server import select_server_phase
 from test_selection_blocked import FakeStore, phase_file
 from test_selection_blocked import repo as repo  # noqa: F401
 

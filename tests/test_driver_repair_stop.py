@@ -50,7 +50,7 @@ def test_a_failed_head_read_names_the_head_and_ends_the_tick(tmp_path: Path) -> 
 
 def test_a_cleared_notice_is_logged_and_new_work_still_selects(tmp_path: Path) -> None:
     cleared = (
-        "Argus cleared the pending-check notice for "
+        "Args cleared the pending-check notice for "
         "https://example.test/pull/1: no check is pending."
     )
     events = _events(

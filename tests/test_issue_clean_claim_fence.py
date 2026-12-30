@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run-state cleanup proves the issue claim before it commits or pushes."""
 
-from argus.board.files import reservation_file
-from argus.gitsync.git import git
-from argus.gitsync.issue_runstate import mode_issue_clean
+from args.board.files import reservation_file
+from args.gitsync.git import git
+from args.gitsync.issue_runstate import mode_issue_clean
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

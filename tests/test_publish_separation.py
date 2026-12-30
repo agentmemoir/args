@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-import argus.gitsync.group_review as group_review
-import argus.gitsync.modes as modes
-from argus import conventions
-from argus.board.reservations import ReservationStore, save_reservation_file
-from argus.gitsync.git import git, integration_branch
-from argus.gitsync.modes import mode_published
-from argus.gitsync.publish_phase import publish_phase
-from argus.gitsync.selftest_publish import _publish_fixture
+import args.gitsync.group_review as group_review
+import args.gitsync.modes as modes
+from args import conventions
+from args.board.reservations import ReservationStore, save_reservation_file
+from args.gitsync.git import git, integration_branch
+from args.gitsync.modes import mode_published
+from args.gitsync.publish_phase import publish_phase
+from args.gitsync.selftest_publish import _publish_fixture
 
 
 @pytest.fixture(autouse=True)

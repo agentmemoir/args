@@ -9,9 +9,9 @@ current branch, which is the integration branch in the reproduction below.
 import subprocess
 from pathlib import Path
 
-from argus import conventions
-from argus.gitsync.branch import ensure_phase_branch
-from argus.gitsync.git import current_branch
+from args import conventions
+from args.gitsync.branch import ensure_phase_branch
+from args.gitsync.git import current_branch
 
 
 def _git(cwd: Path, *args: str) -> str:

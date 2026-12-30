@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import gh_write
+from args.gitsync import gh_write
 from gh_mode_support import BRANCH, STUB_OPEN_PR, Workspace, build_workspace
 
 

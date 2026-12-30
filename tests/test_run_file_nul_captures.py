@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 # Every driver library is sourced for real. Only what would reach tmux, the
 # board or the notifier is stubbed. git itself is never stubbed. The xtrace
@@ -21,8 +21,8 @@ RUN_DIR="$ROOT/run"; LOG="$RUN_DIR/driver.log"; mkdir -p "$RUN_DIR"
 CURRENT="$RUN_DIR/current"; HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"
 PIDFILE="$RUN_DIR/pid"; CLAIM="$RUN_DIR/claim"; GROUPFILE="$RUN_DIR/group"
 RELEASE="$RUN_DIR/release-pending"; STALL="$RUN_DIR/stalled"
-REPO="$ROOT/repo"; ARGUS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase; DRY_RUN=0
-ARGUS_CONFIG_ARGS=(); BOARD_KIND_ARGS=(); GITSYNC_KIND_ARGS=()
+REPO="$ROOT/repo"; ARGS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase; DRY_RUN=0
+ARGS_CONFIG_ARGS=(); BOARD_KIND_ARGS=(); GITSYNC_KIND_ARGS=()
 ts() { printf fixture-time; }
 notify() { printf '%s\n' "$1" >> "$ROOT/notified"; }
 driver_lock_wait() { return 0; }
@@ -155,9 +155,9 @@ release
     ),
     "repair_tick": (
         r"""
-mkdir -p "$ROOT/argus/gitsync"
-printf 'import json\nprint(json.dumps({"action": "unreadable", "message": "the record is unreadable"}))\n' > "$ROOT/argus/gitsync/repair_cli.py"
-ARGUS="$ROOT/argus"
+mkdir -p "$ROOT/args/gitsync"
+printf 'import json\nprint(json.dumps({"action": "unreadable", "message": "the record is unreadable"}))\n' > "$ROOT/args/gitsync/repair_cli.py"
+ARGS="$ROOT/args"
 REPAIR_PIPELINE="$RUN_DIR/pipeline.json"; printf '{}\n' > "$REPAIR_PIPELINE"
 REPAIR_HOLD_LAUNCH=1
 repair_remote_head() { printf 'abc123'; }
@@ -212,7 +212,7 @@ repair_issue_reads
 ISSUE_PR_VERDICT_CMD=verdict_none
 verdict_none() { printf none; }
 run_dir_of() { :; }
-printf 'Needs You. Issue #7 finished its run with no pull request. Argus starts no new run for it. Action: remove the claim label to retry.\x00' > "$RUN_DIR/log-last-notice-completed-7"
+printf 'Needs You. Issue #7 finished its run with no pull request. Args starts no new run for it. Action: remove the claim label to retry.\x00' > "$RUN_DIR/log-last-notice-completed-7"
 issue_completed_hold 7 x.md
 """,
         ("/run/log-last-notice-completed-7",),

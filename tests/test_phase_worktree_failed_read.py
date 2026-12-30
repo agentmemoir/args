@@ -18,7 +18,7 @@ def _worktree_cli(
         config,
         sys.executable,
         "-P",
-        str(ROOT / "src/argus/phase_worktree.py"),
+        str(ROOT / "src/args/phase_worktree.py"),
         action,
         "--config",
         str(config),
@@ -74,4 +74,4 @@ def test_an_issue_run_with_run_state_in_the_checkout_gets_no_worktree(
     done = _worktree_cli(config, "open", "--kind", "issue", "--phase", "7")
     assert done.stdout.strip() == str(root.resolve()), done.stdout + done.stderr
     assert "no worktree is used" in done.stderr
-    assert not (root / ".argus-worktrees").exists()
+    assert not (root / ".args-worktrees").exists()

@@ -14,19 +14,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-from argus.exec_tempdir import exec_tempdir
+from args.exec_tempdir import exec_tempdir
 from entrypoint_exercise import exercise
-from entrypoint_fixture import ARGUS, print_slowest
+from entrypoint_fixture import ARGS, print_slowest
 
 
 def main():
     try:
-        with exec_tempdir(purpose="the installed Argus command") as scratch:
+        with exec_tempdir(purpose="the installed Args command") as scratch:
             base = Path(scratch)
             # Nothing beside this copy is a project tool or a vendored engine.
             package = base / "tools/source-checkout"
             shutil.copytree(
-                ARGUS,
+                ARGS,
                 package,
                 ignore=shutil.ignore_patterns(
                     "__pycache__", ".git", ".venv", "dist", "target"

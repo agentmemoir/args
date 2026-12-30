@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import pr_signal_reply
-from argus.gitsync.pr_signal_reply import reply_to_comment
-from argus.gitsync.pr_signal_store import SNAPSHOT_FILE, WRITES_FILE
-from argus.redact import REDACTION
+from args.gitsync import pr_signal_reply
+from args.gitsync.pr_signal_reply import reply_to_comment
+from args.gitsync.pr_signal_store import SNAPSHOT_FILE, WRITES_FILE
+from args.redact import REDACTION
 from reply_fixture import REF, comment, fresh, no_read, record, snapshot, spy_gh
 
 

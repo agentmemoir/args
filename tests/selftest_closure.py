@@ -1,9 +1,9 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Which argus source files a driver self-test case can reach, read from the code.
+"""Which args source files a driver self-test case can reach, read from the code.
 
-A case reaches the Python modules its shell files start (``$ARGUS/<path>.py`` and
-``python -m argus.<name>``), and every module those import, transitively. The
+A case reaches the Python modules its shell files start (``$ARGS/<path>.py`` and
+``python -m args.<name>``), and every module those import, transitively. The
 result places a changed Python file under the cases that reach it, so the quick
 tier runs only those cases. The import scan reads ``import`` and ``from ... import``
 statements, including ones inside functions, so a lazy import is still counted.
@@ -18,8 +18,8 @@ import re
 from functools import cache
 from pathlib import Path
 
-SHELL_PY = re.compile(r"\$ARGUS/([A-Za-z0-9_/]+)\.py\b|argus/([A-Za-z0-9_/]+)\.py\b")
-SHELL_MOD = re.compile(r"-m\s+argus\.([A-Za-z0-9_.]+)")
+SHELL_PY = re.compile(r"\$ARGS/([A-Za-z0-9_/]+)\.py\b|args/([A-Za-z0-9_/]+)\.py\b")
+SHELL_MOD = re.compile(r"-m\s+args\.([A-Za-z0-9_.]+)")
 
 
 def _module_file(root: Path, name: str) -> Path | None:
@@ -62,13 +62,13 @@ def _imports(path: Path, name: str) -> frozenset[str]:
 
 
 def reachable(root: Path, entries: set[str]) -> set[str]:
-    """Repository paths of every argus source file the entry modules reach."""
+    """Repository paths of every args source file the entry modules reach."""
     seen: set[str] = set()
     files: set[str] = set()
     pending = list(entries)
     while pending:
         name = pending.pop()
-        if name in seen or not name.startswith("argus"):
+        if name in seen or not name.startswith("args"):
             continue
         seen.add(name)
         path = _module_file(root, name)
@@ -81,7 +81,7 @@ def reachable(root: Path, entries: set[str]) -> set[str]:
 
 
 def shell_entries(root: Path, shell_paths: list[str]) -> set[str]:
-    """The argus modules that the given shell files start, by their file references."""
+    """The args modules that the given shell files start, by their file references."""
     names: set[str] = set()
     for rel in shell_paths:
         path = root / rel
@@ -90,20 +90,20 @@ def shell_entries(root: Path, shell_paths: list[str]) -> set[str]:
         text = path.read_text(encoding="utf-8")
         for match in SHELL_PY.finditer(text):
             dotted = (match.group(1) or match.group(2)).replace("/", ".")
-            names.add(f"argus.{dotted}")
+            names.add(f"args.{dotted}")
         for match in SHELL_MOD.finditer(text):
-            names.add(f"argus.{match.group(1)}")
+            names.add(f"args.{match.group(1)}")
     return {n for n in names if _module_file(root, n) is not None}
 
 
 def case_reach(root: Path, case_files: dict[str, list[str]]) -> dict[str, set[str]]:
-    """For each case, the argus source files it reaches. ``case_files`` maps a case to
+    """For each case, the args source files it reaches. ``case_files`` maps a case to
     the repository paths its map lines name; the shell ones start Python entries."""
     reach: dict[str, set[str]] = {}
     for case, paths in case_files.items():
         entries = shell_entries(root, paths)
         for path in paths:
-            if path.endswith(".py") and path.startswith("src/argus/"):
+            if path.endswith(".py") and path.startswith("src/args/"):
                 dotted = path[len("src/") : -3].replace("/", ".")
                 entries.add(dotted)
         reach[case] = reachable(root, entries)

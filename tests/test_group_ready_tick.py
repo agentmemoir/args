@@ -23,11 +23,11 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.exec_tempdir import exec_tempdir
-from argus.gitsync.main import main
-from argus.gitsync.modes import mode_ready
-from argus.gitsync.selftest_publish import _publish_fixture
+from args import conventions
+from args.exec_tempdir import exec_tempdir
+from args.gitsync.main import main
+from args.gitsync.modes import mode_ready
+from args.gitsync.selftest_publish import _publish_fixture
 from gh_mode_support import keep_settings
 
 PHASE = 100501
@@ -270,7 +270,7 @@ def test_the_cli_runs_the_sweep_through_the_real_argument_parser(
     """``--mode ready`` must be reachable as a command, not only as a function."""
     pub, _run_dir, state = _group_fixture(tmp_path, monkeypatch)
     _github(state, **_checks(GREEN, 0))
-    monkeypatch.setattr(sys, "argv", ["argus", "--root", str(pub), "--mode", "ready"])
+    monkeypatch.setattr(sys, "argv", ["args", "--root", str(pub), "--mode", "ready"])
     # This case is about the parser and the dispatch, not the config loader: the
     # fixture configured this process in memory and there is no file to read.
     monkeypatch.setattr(conventions, "configure_from_args", keep_settings)

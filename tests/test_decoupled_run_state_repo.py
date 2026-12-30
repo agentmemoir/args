@@ -16,15 +16,15 @@ from typing import Any, cast
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.files import PUBLICATION_NAME
-from argus.board.reservations import ReservationStore, save_reservation_file
-from argus.conventions import board_repo
-from argus.gitsync.git import git
-from argus.gitsync.publish_phase import publish_phase
-from argus.gitsync.runstate import runstate_repo
-from argus.gitsync.selftest_fixture import _configure_self_test, _init_remote
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.files import PUBLICATION_NAME
+from args.board.reservations import ReservationStore, save_reservation_file
+from args.conventions import board_repo
+from args.gitsync.git import git
+from args.gitsync.publish_phase import publish_phase
+from args.gitsync.runstate import runstate_repo
+from args.gitsync.selftest_fixture import _configure_self_test, _init_remote
 
 PHASE = 100760
 THIRD_PHASE = 100762

@@ -16,11 +16,11 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board import branch, fetch_lock, filecommit, seed, worktree
-from argus.board.git import _git
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.store import ReservationStore
+from args import conventions
+from args.board import branch, fetch_lock, filecommit, seed, worktree
+from args.board.git import _git
+from args.board.selftest_fixture import _git_test_repo
+from args.board.store import ReservationStore
 
 BOARD = "lease-board"
 

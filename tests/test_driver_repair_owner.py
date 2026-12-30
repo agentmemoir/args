@@ -118,7 +118,7 @@ def test_only_the_publishing_machine_pushes_the_round(
     if moved == "before the round":
         _other_machine(fixture)
 
-    env = {k: v for k, v in os.environ.items() if not k.startswith("ARGUS_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ARGS_")}
     subprocess.run(
         ["bash", "-c", launch],
         cwd=fixture.root,

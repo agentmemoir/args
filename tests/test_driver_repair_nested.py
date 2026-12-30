@@ -178,7 +178,7 @@ base_sync_repair() { BASE_SYNC_STATE=clean BASE_SYNC_NOTE=""; }
 terminal_state_of_file() { :; }
 fake_glide() { basename "$PWD"; }
 CMD_GLIDE=fake_glide REPAIR_PIPELINE=pipeline PIDFILE="$TEST_ROOT/pid"
-ARGUS_CONFIG_FILE=config.json
+ARGS_CONFIG_FILE=config.json
 (run_repair_session 7 task feature/fixture phase:100010)
 [ -e "$wt/new" ] && [ ! -e "$wt.2" ] && echo removed
 """,
@@ -233,7 +233,7 @@ def test_an_unpushed_commit_of_a_kept_worktree_gets_one_ref(
 repair_worktree_prune
 repair_worktree_prune
 git -C "$REPO" worktree prune --expire=now
-git -C "$REPO" for-each-ref --format='%(refname) %(subject)' refs/argus/repair-backup
+git -C "$REPO" for-each-ref --format='%(refname) %(subject)' refs/args/repair-backup
 """,
     )
     ref, subject = out.splitlines()[-1].split()
@@ -247,7 +247,7 @@ def test_a_kept_worktree_with_a_pushed_head_gets_no_ref(tmp_path: Path) -> None:
         """
 git init -q "$wt/new"
 repair_worktree_prune
-git -C "$REPO" for-each-ref refs/argus/repair-backup
+git -C "$REPO" for-each-ref refs/args/repair-backup
 """,
     )
     assert out.count("NOTIFY") == 1 and "repair-backup" not in out

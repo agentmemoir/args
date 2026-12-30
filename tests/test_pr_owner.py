@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import pr_signal_reply
-from argus.gitsync.pr_owner import write_refusal
-from argus.gitsync.pr_signal_reply import mode_signal_reply
+from args.gitsync import pr_signal_reply
+from args.gitsync.pr_owner import write_refusal
+from args.gitsync.pr_signal_reply import mode_signal_reply
 from driver_fence_fixture import PHASE, RecordedBoard, make_repo, record, run_path
 from reply_fixture import spy_gh
 
@@ -42,7 +42,7 @@ def _receipt(
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     repo = make_repo(tmp_path, monkeypatch)
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", RecordedBoard)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", RecordedBoard)
     monkeypatch.setattr(RecordedBoard, "records", {})
     return repo
 

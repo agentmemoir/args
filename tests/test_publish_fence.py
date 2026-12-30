@@ -13,8 +13,8 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync.mode_open_pr import mode_open_pr
-from argus.gitsync.modes import mode_published
+from args.gitsync.mode_open_pr import mode_open_pr
+from args.gitsync.modes import mode_published
 from driver_fence_fixture import (
     PHASE,
     RecordedBoard,
@@ -31,7 +31,7 @@ PR_URL = "https://example.invalid/pull/1"
 
 def _board_says(monkeypatch: pytest.MonkeyPatch, records: Any) -> None:
     """Point the fence at fixture records; ``None`` is a board that cannot answer."""
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", RecordedBoard)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", RecordedBoard)
     monkeypatch.setattr(RecordedBoard, "records", records)
 
 
@@ -53,7 +53,7 @@ def marks(monkeypatch: pytest.MonkeyPatch) -> list[object]:
         calls.append(phase)
         return {"ok": True, "action": "marked-published"}
 
-    monkeypatch.setattr("argus.gitsync.modes.mark_phase_published", mark)
+    monkeypatch.setattr("args.gitsync.modes.mark_phase_published", mark)
     return calls
 
 
@@ -76,13 +76,13 @@ def creates(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
         return None
 
     monkeypatch.setattr(
-        "argus.gitsync.mode_open_pr.gh_pull_requests_for_branch", no_pull_requests
+        "args.gitsync.mode_open_pr.gh_pull_requests_for_branch", no_pull_requests
     )
     monkeypatch.setattr(
-        "argus.gitsync.mode_open_pr.gh_create_draft_pull_request", create
+        "args.gitsync.mode_open_pr.gh_create_draft_pull_request", create
     )
-    monkeypatch.setattr("argus.gitsync.mode_open_pr.fork_refusal", no_fork)
-    monkeypatch.setattr("argus.gitsync.mode_open_pr.unpushed_refusal", no_unpushed)
+    monkeypatch.setattr("args.gitsync.mode_open_pr.fork_refusal", no_fork)
+    monkeypatch.setattr("args.gitsync.mode_open_pr.unpushed_refusal", no_unpushed)
     return calls
 
 

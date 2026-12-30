@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.reservations import ReservationStore
+from args import conventions
+from args.board.reservations import ReservationStore
 from driver_maintenance_support import shell
 from driver_publication_fixture import DriverPublication
 from driver_publication_fixture import (
@@ -41,7 +41,7 @@ def test_refused_tick_returns_only_its_selected_claim(
     output = shell(
         harness,
         f"REPO={shlex.quote(str(fixture.root))}\n"
-        f"ARGUS_CONFIG_ARGS=(--config {shlex.quote(str(fixture.config))})\n"
+        f"ARGS_CONFIG_ARGS=(--config {shlex.quote(str(fixture.config))})\n"
         f"work_kind={kind}; BOARD_KIND_ARGS=({'--issues' if kind == 'issue' else ''})\n"
         "PHASE_MACHINE_ID=server-01\n"
         'CLAIM="$RUN_DIR/missing/claim"\n'

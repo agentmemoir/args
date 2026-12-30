@@ -53,7 +53,7 @@ def test_check_reports_the_heartbeat_without_its_url(
     )
     config.write_text(json.dumps(document), encoding="utf-8")
     done = subprocess.run(
-        [str(ROOT / "bin/argus"), "--config", str(config), "--check"],
+        [str(ROOT / "bin/args"), "--config", str(config), "--check"],
         cwd=root,
         env={**self_test_env(tmp_path), "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,

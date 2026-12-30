@@ -15,15 +15,15 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.reservations import ReservationStore
-from argus.gitsync.selftest_fixture import _init_remote
-from argus.issues.claims import save
-from argus.issues.no_change import ATTEMPTS_FILE
+from args import conventions
+from args.board.reservations import ReservationStore
+from args.gitsync.selftest_fixture import _init_remote
+from args.issues.claims import save
+from args.issues.no_change import ATTEMPTS_FILE
 from config_fixture import BASE
 from issues_fixture import GROUPS, argv, fake_gh, fixture_update, issue
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 LIBS = (
     "lib-driver-log.sh",
     "lib-driver-select.sh",
@@ -45,20 +45,20 @@ HELD = [{"name": n} for n in ("bug", "area:cli", "difficulty:easy", "accepted")]
 FREE = [{"name": n} for n in ("bug", "area:cli", "difficulty:easy")]
 REASON = "The flag already exists in crates/cli/src/main.rs."
 OLD_NOTICE = (
-    f"Needs You. Issue #{DONE} ends with no pull request and no code change. Argus "
+    f"Needs You. Issue #{DONE} ends with no pull request and no code change. Args "
     "checked zero commits, a clean tree, and no pull request. The reason is the "
-    f"agent's claim, and Argus did not check it: {REASON}. Argus starts no new run for "
+    f"agent's claim, and Args did not check it: {REASON}. Args starts no new run for "
     "it. Action: close the issue. The next tick then releases the claim. Check: the "
     "claim label is gone. If the reason is wrong, remove the claim label to retry."
 )
 NO_REASON_NOTICE = (
-    f"Needs You. Issue #{DONE} finished its run with no pull request. Argus starts no "
+    f"Needs You. Issue #{DONE} finished its run with no pull request. Args starts no "
     "new run for it. Action: remove the claim label to retry."
 )
 SETUP = """
-PYTHON="$TEST_PYTHON"; ARGUS="$TEST_DRIVER/.."; REPO="$TEST_REPO"; CMD_GIT=git
+PYTHON="$TEST_PYTHON"; ARGS="$TEST_DRIVER/.."; REPO="$TEST_REPO"; CMD_GIT=git
 RUN_DIR="$TEST_STATE"; LOG="$TEST_STATE/driver.log"
-ARGUS_CONFIG_ARGS=(--config "$TEST_CONFIG"); BOARD_KIND_ARGS=(); GITSYNC_KIND_ARGS=()
+ARGS_CONFIG_ARGS=(--config "$TEST_CONFIG"); BOARD_KIND_ARGS=(); GITSYNC_KIND_ARGS=()
 WORK_SOURCE=issues; WORK_SOURCE_FLAGS=(--source issues)
 DRY_RUN=0; PHASE_MACHINE_ID=worker-one; RECOVER_OWN_CLAIM=0; SESSION=fixture
 _DRIVE_RC=""; out=""; rc=0; selection_rc=0; number=""

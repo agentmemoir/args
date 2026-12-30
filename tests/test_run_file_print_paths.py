@@ -11,7 +11,7 @@ from pathlib import Path
 
 from config_fixture import BASE, PHASES_LOCAL, self_test_env, write
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-driver.sh"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver/phase-driver.sh"
 # Controls of each kind, with the eight-bit introducer raw and encoded.
 CONTROLS = b"\x1b]0;t\x07\x1b[2J\x1bPq\x1b\\\xc2\x9b31m\x9b31m\r\x08\x7f"
 # The same kinds as text, for a value inside a JSON document.
@@ -147,7 +147,7 @@ def test_resume_refusal_is_plain_text(tmp_path: Path) -> None:
         'resume_cmd ""\n',
         tmp_path,
     )
-    assert "argus: resume refused: no phase file for 9 " in text
+    assert "args: resume refused: no phase file for 9 " in text
 
 
 def test_resume_reads_a_claim_with_a_nul_byte_without_a_bash_warning(
@@ -220,7 +220,7 @@ def test_resume_issue_without_a_task_file_is_plain_text(tmp_path: Path) -> None:
         '_drive_resume "" || true\n',
         tmp_path,
     )
-    assert "argus resume: issue 9 " in text
+    assert "args resume: issue 9 " in text
 
 
 def test_resume_stage_line_is_plain_text(tmp_path: Path) -> None:

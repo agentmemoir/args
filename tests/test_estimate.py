@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions, estimate
+from args import conventions, estimate
 
 HARNESS = "cmd:model-a"
 

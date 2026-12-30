@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.config.errors import ConfigError
-from argus.config.phases_validation import validate_phases
+from args.config.errors import ConfigError
+from args.config.phases_validation import validate_phases
 
 
 def _values(repo: Path) -> dict[str, object]:

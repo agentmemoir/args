@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 LIBS = (
     "lib-driver-log.sh",
     "lib-driver-select.sh",
@@ -27,14 +27,14 @@ LIBS = (
     "lib-driver-job.sh",
 )
 OLD_TEXT = (
-    "Needs You. Issue #23 finished its run with no pull request. Argus starts no new "
+    "Needs You. Issue #23 finished its run with no pull request. Args starts no new "
     "run for it. Action: remove the claim label to retry."
 )
 TASK = "tasks/issue-000023-fix-the-input.md"
 SETUP = """
-PYTHON="$TEST_PYTHON"; ARGUS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"
+PYTHON="$TEST_PYTHON"; ARGS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT"; LOG="$TEST_ROOT/driver.log"
-ARGUS_CONFIG_ARGS=(--config fixture.json); BOARD_KIND_ARGS=()
+ARGS_CONFIG_ARGS=(--config fixture.json); BOARD_KIND_ARGS=()
 DRY_RUN=0; WORK_SOURCE=issues; PHASE_MACHINE_ID=fixture-machine
 RECOVER_OWN_CLAIM=0; DRIVER_STUB_COORDINATION=fixture; SESSION=fixture
 _DRIVE_RC=""; out=""; rc=0; selection_rc=0; number=""

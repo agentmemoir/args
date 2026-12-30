@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import stage_tmpdir
-from argus.exec_tempdir import exec_tempdir
+from args import stage_tmpdir
+from args.exec_tempdir import exec_tempdir
 
 HELPER = Path(stage_tmpdir.__file__).resolve()
 

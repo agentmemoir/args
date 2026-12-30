@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import sync
+from args import conventions
+from args.gitsync import sync
 
-IDENTITY = ["-c", "user.name=argus", "-c", "user.email=argus@example.invalid"]
+IDENTITY = ["-c", "user.name=args", "-c", "user.email=args@example.invalid"]
 
 
 @pytest.fixture(autouse=True)

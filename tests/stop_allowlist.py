@@ -12,9 +12,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 2#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 2 ;;#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 2 ;;#2
-    driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|driver_lock_take || { printf 'argus abandon: another driver instance holds the lock; try again\n' >&2; exit 1; }#1
+    driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|driver_lock_take || { printf 'args abandon: another driver instance holds the lock; try again\n' >&2; exit 1; }#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 1#1
-    driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|driver_orphan_check || { printf 'argus abandon: a phase run is alive with no window (orphaned); not abandoning\n' >&2; exit 1; }#1
+    driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|driver_orphan_check || { printf 'args abandon: a phase run is alive with no window (orphaned); not abandoning\n' >&2; exit 1; }#1
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 1#2
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 1#3
     driver/lib-driver-abandon.sh	exit_nonzero	fn:abandon_cmd|exit 1#4
@@ -39,8 +39,8 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#6
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|return 1#7
     driver/lib-driver-config.sh	return_nonzero	fn:work_preflight|glide_fits_layout || return 1#1
-    driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|*) printf 'argus: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
-    driver/lib-driver-config.sh	exit_nonzero	fn:argus_init|exit 3#1
+    driver/lib-driver-config.sh	exit_nonzero	fn:args_init|*) printf 'args: unknown driver %s; known drivers: phase, issues\n' "$DRIVER" >&2; exit 2 ;;#1
+    driver/lib-driver-config.sh	exit_nonzero	fn:args_init|exit 3#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_flock 9 || { log "another driver instance holds the lock; skip"; return 1; }#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_linked|[ -L "$1" ] || { [ ! -e "$sent" ] || rm -f "$sent"; return 1; }#1
     driver/lib-driver-drive.sh	exit_nonzero	fn:driver_lock_take|! driver_lock_is_link || exit 1#1
@@ -50,7 +50,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_orphan_check|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|driver_lock_take || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_lock_linked "$RUN_DIR/cron.lock" "cron.lock in the run-state folder" || return 1#1
-    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_lock_linked "$(driver_checkout_lock)" "argus-driver-checkout.lock in the git directory" || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_lock_linked "$(driver_checkout_lock)" "args-driver-checkout.lock in the git directory" || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|reconcile_pending_reviews || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:_drive|2) return 1 ;;#1
@@ -78,7 +78,7 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-fence.sh	return_nonzero	fn:board_assert_owner|fail) return 1 ;;#1
     driver/lib-driver-group.sh	return_nonzero	fn:group_take_declared|return 1#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|! driver_lock_is_link || return 1#1
-    driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|driver_lock_wait || { printf 'argus: another driver instance holds the lock; try again\n' >&2; return 1; }#1
+    driver/lib-driver-halt-record.sh	return_nonzero	fn:clear_halt_cmd|driver_lock_wait || { printf 'args: another driver instance holds the lock; try again\n' >&2; return 1; }#1
     driver/lib-driver-halt-record.sh	return_nonzero	fn:halt_record_read|)" || return 1#1
     driver/lib-driver-halt-record.sh	resume_refuse	fn:resume_refuse|resume_refuse() { # <phase> <reason>#1
     driver/lib-driver-halt-record.sh	halt_marker	fn:resume_refuse|run_file_write "$HALT" printf 'resume refused: %s\n' "$reason"#1
@@ -122,9 +122,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-resume.sh	return_nonzero	fn:issue_resume_gate|return 1#1
     driver/lib-driver-resume.sh	return_nonzero	fn:_drive_resume|issue_resume_gate "$number" || return 1#1
     driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|exit 2 ;;#1
-    driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|driver_lock_take || { printf 'argus: another driver instance holds the lock; try again\n' >&2; exit 1; }#1
+    driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|driver_lock_take || { printf 'args: another driver instance holds the lock; try again\n' >&2; exit 1; }#1
     driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|exit 1#1
-    driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|driver_orphan_check || { printf 'argus: a phase run is alive with no window (orphaned); the line is halted\n' >&2; exit 1; }#1
+    driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|driver_orphan_check || { printf 'args: a phase run is alive with no window (orphaned); the line is halted\n' >&2; exit 1; }#1
     driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|exit 1#2
     driver/lib-driver-resume.sh	exit_nonzero	fn:resume_cmd|exit 1#3
     driver/lib-driver-run.sh	return_nonzero	fn:record_claim|return 1#1
@@ -166,11 +166,11 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|phase_worktree_open "$1" || return 1#1
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|return 1#1
     driver/lib-driver-worktree.sh	return_nonzero	fn:phase_worktree_session|return 1#2
-    driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -ge 2 ] && [ -n "$2" ] || { printf 'argus: %s needs a value\n' "$1" >&2; exit 2; }#1
+    driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -ge 2 ] && [ -n "$2" ] || { printf 'args: %s needs a value\n' "$1" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|exit 3#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 3 ] || { echo "usage: phase-driver.sh --session <N> <phase-file>" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|session_claim_ensure "$2" "$3" || exit 1#1
-    driver/phase-driver.sh	exit_nonzero	fn:<top>|glide_fits_layout || { printf 'argus: %s\n' "$PREFLIGHT_REASON" >&2; exit 1; }#1
+    driver/phase-driver.sh	exit_nonzero	fn:<top>|glide_fits_layout || { printf 'args: %s\n' "$PREFLIGHT_REASON" >&2; exit 1; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -le 1 ] || { echo "usage: phase-driver.sh --resume [NUMBER]" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -ge 2 ] || { echo "usage: phase-driver.sh abandon <NUMBER> [--reason TEXT]" >&2; exit 2; }#1
     driver/phase-driver.sh	exit_nonzero	fn:<top>|exit 2#1
@@ -194,9 +194,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-fence.sh	return_nonzero	fn:record_phase_reservation|return 1#1
     driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_holds|return 1#1
     driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|return 1#1
-    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|[ -z "$unread" ] || { repair_keep "$wt" "$key" "Argus could not read the state of the worktree"; return 1; }#1
-    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|[ -n "$tip" ] || { repair_keep "$wt" "$key" "Argus could not save the edits in the worktree"; return 1; }#1
-    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove||| { repair_keep "$wt" "$key" "Argus could not save the work in the worktree"; return 1; }#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|[ -z "$unread" ] || { repair_keep "$wt" "$key" "Args could not read the state of the worktree"; return 1; }#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove|[ -n "$tip" ] || { repair_keep "$wt" "$key" "Args could not save the edits in the worktree"; return 1; }#1
+    driver/lib-driver-repair-keep.sh	return_nonzero	fn:repair_worktree_remove||| { repair_keep "$wt" "$key" "Args could not save the work in the worktree"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_add||| { log "repair $key: could not fetch $branch; the next tick retries"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_add||| { log "repair $key: could not add a worktree for $branch; the next tick retries"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_worktree_add|return 1#1
@@ -233,4 +233,18 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_open|return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_fd_is_regular 8 || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_lock_open || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_legacy_checkout_retire "$lock" || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_legacy_driver_take || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_legacy_checkout_bad || return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_retire|[ "$(readlink "$1")" = "$2" ] || return 3#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_retire|[ ! -e "$1" ] || [ -f "$1" ] || return 4#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_retire|{ exec 7<>"$1"; } 2>/dev/null && driver_fd_is_regular 7 || exit 4#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_retire|driver_flock 7 && driver_lock_fd_holds_the_name 7 "$1" || exit 1#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_retire|exit 1#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_driver_take|3) exit 1 ;;#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_blocker|[ "$(readlink "$old")" != "${1##*/}" ] || return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_blocker|return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_blocker|return 1#2
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_bad|lock="$(driver_checkout_lock)" || return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_bad|return 1#1
 """

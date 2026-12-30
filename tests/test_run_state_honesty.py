@@ -17,20 +17,20 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import git as gitmod
-from argus.gitsync import runstate
-from argus.gitsync.git import summarize
+from args import conventions
+from args.gitsync import git as gitmod
+from args.gitsync import runstate
+from args.gitsync.git import summarize
 
-DRIVER = Path(__file__).resolve().parents[1] / "src" / "argus" / "driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src" / "args" / "driver"
 WARNING = "commit of run state failed (git exit 128); the next tick retries"
 
 PRELUDE = """\
 set -euo pipefail
 export DRY_RUN=0 REPO="$ROOT" RUN_DIR="$ROOT/runs" LOG="$ROOT/driver.log"
-ARGUS="$ROOT/argus"
+ARGS="$ROOT/args"
 REAL_PYTHON="$TEST_PYTHON"
-ARGUS_CONFIG_ARGS=(--config c.jsonc)
+ARGS_CONFIG_ARGS=(--config c.jsonc)
 GITSYNC_KIND_ARGS=()
 mkdir -p "$RUN_DIR"
 . "$DRIVER/lib-driver-log.sh"

@@ -4,10 +4,10 @@
 
 import pytest
 
-from argus import conventions
-from argus.issues.claims import snapshot
-from argus.issues.rerender import rerender_task
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.issues.claims import snapshot
+from args.issues.rerender import rerender_task
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import GROUPS
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (

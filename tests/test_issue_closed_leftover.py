@@ -15,13 +15,13 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.client import IssueClient
-from argus.issues.source import IssuesSource
+from args import conventions
+from args.issues.client import IssueClient
+from args.issues.source import IssuesSource
 from issues_fixture import Board, fake_gh, fixture_update, issue, settings
 
 MACHINE = "closed-machine"
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 HARD = [{"name": n} for n in ("bug", "area:store", "difficulty:hard")]
 LINE = "issue 100002 is closed; leftover run released"
 
@@ -33,8 +33,8 @@ def configured(
     binary = fake_gh(tmp_path, [issue()], add_cleanup=request.addfinalizer)
     previous = conventions.override(settings(tmp_path, binary))
     board = Board()
-    monkeypatch.setattr("argus.issues.source.ReservationStore", board_store(board))
-    monkeypatch.setattr("argus.issues.leftover.ReservationStore", board_store(board))
+    monkeypatch.setattr("args.issues.source.ReservationStore", board_store(board))
+    monkeypatch.setattr("args.issues.leftover.ReservationStore", board_store(board))
     yield tmp_path, board
     conventions.configure(previous)
 
@@ -104,7 +104,7 @@ def test_release_if_closed_releases_only_a_closed_issue(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from argus.issues.leftover import release_if_closed
+    from args.issues.leftover import release_if_closed
 
     repo, board = configured
     row = issue(100002, labels=HARD, state="OPEN")
@@ -144,7 +144,7 @@ PRELUDE = """
 for name in lib-driver-log lib-driver-run lib-driver-halt-record lib-driver-resume; do
   . "$TEST_DRIVER/$name.sh"
 done
-PYTHON="$TEST_PYTHON"; ARGUS="$TEST_ROOT"; REPO="$TEST_ROOT"; ARGUS_CONFIG_ARGS=()
+PYTHON="$TEST_PYTHON"; ARGS="$TEST_ROOT"; REPO="$TEST_ROOT"; ARGS_CONFIG_ARGS=()
 RUN_DIR="$TEST_ROOT/run"; mkdir -p "$RUN_DIR"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"; : >"$HALT_RECORD"
 work_kind=issue; PHASE_FILE_INPUT=issue_file

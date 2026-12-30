@@ -3,7 +3,7 @@
 """The NOT RUN report names each scratch candidate and what the host did with it.
 
 Source: ``tests/guard_faults.py``. ``candidate_states`` reads the candidates that
-``argus.exec_tempdir`` lists and reports the three states a probe can give.
+``args.exec_tempdir`` lists and reports the three states a probe can give.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ def test_candidate_states_names_a_missing_candidate_as_unprobed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A missing candidate cannot be probed, so it is unprobed, not refused."""
-    missing = "/nonexistent-argus-candidate/for-a-test"
+    missing = "/nonexistent-args-candidate/for-a-test"
     monkeypatch.setattr(guard_faults, "candidate_bases", lambda: [missing])
     assert guard_faults.candidate_states() == [f"{missing}: unprobed"]
 

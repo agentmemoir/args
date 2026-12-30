@@ -14,11 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.git import git
+from args import conventions
+from args.gitsync.git import git
 
 BRANCH = "feature/cache-warm"
-URL = "https://github.com/example/argus/pull/11"
+URL = "https://github.com/example/args/pull/11"
 # What the read after a create reports for the new pull request.
 CREATED = {"number": 11, "state": "OPEN", "isDraft": True, "url": URL}
 # What the stub answers for `gh repo view`: the base-branch read. A checkout in
@@ -198,6 +198,6 @@ def open_pull_request(number: int = 11) -> list[dict[str, object]]:
             "number": number,
             "state": "OPEN",
             "isDraft": True,
-            "url": f"https://github.com/example/argus/pull/{number}",
+            "url": f"https://github.com/example/args/pull/{number}",
         }
     ]

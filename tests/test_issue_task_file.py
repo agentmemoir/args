@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
+from args import conventions
 from config_issue_fixture import issue_document
 from driver_maintenance_support import shell
 

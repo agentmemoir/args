@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.git import current_branch
-from argus.gitsync.tidy import return_to_integration
+from args import conventions
+from args.gitsync.git import current_branch
+from args.gitsync.tidy import return_to_integration
 
 
 def _git(cwd: Path, *args: str) -> str:

@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from argus.gitsync.git import git
+from args.gitsync.git import git
 from driver_publication_fixture import PHASE, DriverPublication
 from driver_publication_fixture import (
     driver_publication_fixture as driver_publication_fixture,  # noqa: F401

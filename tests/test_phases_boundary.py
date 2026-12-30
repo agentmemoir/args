@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.git import assert_public_separate
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.git import assert_public_separate
 
 
 def _repo(path: Path, remote: Path) -> Path:

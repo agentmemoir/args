@@ -11,12 +11,12 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.reservations import ReservationStore
-from argus.gitsync import main
-from argus.gitsync.git import git
-from argus.gitsync.issue_modes import mode_issue_branch
-from argus.gitsync.run_branch import off_run_branch
+from args import conventions
+from args.board.reservations import ReservationStore
+from args.gitsync import main
+from args.gitsync.git import git
+from args.gitsync.issue_modes import mode_issue_branch
+from args.gitsync.run_branch import off_run_branch
 from driver_publication_fixture import PHASE, DriverPublication
 from driver_publication_fixture import (
     driver_publication_fixture as driver_publication_fixture,  # noqa: F401
@@ -30,7 +30,7 @@ from test_issue_tick import (
     tmux_dir,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from test_issue_tick import git as plain_git
-from test_phase_worktree import NAME, PIPELINE, argus, project, run
+from test_phase_worktree import NAME, PIPELINE, args, project, run
 from test_phase_worktree import PHASE as SHARED
 from test_session_claim import add_phase
 
@@ -87,7 +87,7 @@ def test_publish_refuses_the_operators_branch(
     done = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "src/argus/gitsync/main.py"),
+            str(ROOT / "src/args/gitsync/main.py"),
             "--config",
             str(fixture.config),
             "--mode",
@@ -159,7 +159,7 @@ def test_cleanup_in_the_checkout_commits_only_on_the_runs_branch(
 
     def clean() -> str:
         done = run(
-            config, sys.executable, str(ROOT / "src/argus/gitsync/main.py"),
+            config, sys.executable, str(ROOT / "src/args/gitsync/main.py"),
             "--config", str(config), "--mode", "clean", "--phase", str(SHARED),
         )  # fmt: skip
         assert done.returncode == 0, done.stdout + done.stderr
@@ -180,7 +180,7 @@ def test_a_hand_started_session_refuses_an_old_glide_before_any_claim(
     tmux_dir: Path,  # noqa: F811
 ) -> None:
     root, config = project(tmp_path, exec_dir, glide="echo '--repo DIR'\n")
-    done = argus(
+    done = args(
         config, "--session", str(SHARED), f"data/plans/{NAME}.md",
         TMUX_TMPDIR=str(tmux_dir),
     )  # fmt: skip
@@ -193,7 +193,7 @@ PREFLIGHT = """
 source "$1/driver/lib-driver-worktree.sh"
 source "$1/driver/lib-driver-config.sh"
 lockfree() { "$@"; }
-ARGUS="$1" PYTHON="$2" ARGUS_CONFIG_ARGS=(--config "$3") REPO="$4"
+ARGS="$1" PYTHON="$2" ARGS_CONFIG_ARGS=(--config "$3") REPO="$4"
 PIPELINE="$4/data/flow.yaml" CMD_GLIDE="$5" CMD_TMUX=true PHASES_DIRECTORY=""
 work_preflight && echo ready || echo "$PREFLIGHT_REASON"
 """
@@ -209,7 +209,7 @@ def test_only_a_layout_with_a_worktree_needs_run_root(
     root, config = project(tmp_path, exec_dir, glide="echo '--repo DIR'\n")
     (root / "data/flow.yaml").write_text(PIPELINE.replace("data/runs/", runs))
     done = run(
-        config, "bash", "-c", PREFLIGHT, "bash", str(ROOT / "src/argus"),
+        config, "bash", "-c", PREFLIGHT, "bash", str(ROOT / "src/args"),
         sys.executable, str(config), str(root), str(exec_dir / "glide"),
     )  # fmt: skip
     assert answer in done.stdout, done.stdout + done.stderr

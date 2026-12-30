@@ -10,9 +10,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from argus.board.core import _iso, _Mutation
-from argus.board.store import ReservationStore
-from argus.board.worktree import _transaction
+from args.board.core import _iso, _Mutation
+from args.board.store import ReservationStore
+from args.board.worktree import _transaction
 from driver_publication_fixture import DRIVER, DriverPublication
 from driver_publication_fixture import (
     driver_publication_fixture as driver_publication_fixture,  # noqa: F401
@@ -44,7 +44,7 @@ def session(
     base = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("DRIVER_", "CLIO_", "ARGUS_"))
+        if not key.startswith(("DRIVER_", "CLIO_", "ARGS_"))
     }
     base.update(DRIVER_STUB_RC="0", DRIVER_STUB_SLEEP="0", **env)
     return subprocess.run(
@@ -147,13 +147,13 @@ def test_session_refuses_a_stale_parent_fence(
 
 def test_session_refuses_an_empty_machine_id(tmp_path: Path) -> None:
     """The gate refuses before it reads the board, with no machine id at all."""
-    driver = Path(__file__).resolve().parents[1] / "src/argus/driver"
+    driver = Path(__file__).resolve().parents[1] / "src/args/driver"
     script = f"""
 set -euo pipefail
 . "{driver}/lib-driver-session-claim.sh"
 PHASE_MACHINE_ID=""
-ARGUS="$TEST_ROOT"; REPO="$TEST_ROOT"
-ARGUS_CONFIG_ARGS=(); BOARD_KIND_ARGS=()
+ARGS="$TEST_ROOT"; REPO="$TEST_ROOT"
+ARGS_CONFIG_ARGS=(); BOARD_KIND_ARGS=()
 PYTHON="{sys.executable}"
 CLAIM="$TEST_ROOT/claim"
 record_claim() {{ printf 'recorded\\n' >"$CLAIM"; }}

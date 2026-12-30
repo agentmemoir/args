@@ -14,7 +14,7 @@ import pytest
 
 from driver_maintenance_support import shell as drive_shell
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 SETUP = """
 set -euo pipefail
@@ -22,11 +22,11 @@ for name in lib-driver-log lib-driver-run lib-driver-halt-record lib-driver-laun
   . "$TEST_DRIVER/$name.sh"
 done
 PYTHON="$TEST_PYTHON"
-ARGUS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"; WF="$TEST_ROOT"
+ARGS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"; WF="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT/run"; mkdir -p "$RUN_DIR"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"
 CLAIM="$RUN_DIR/claim"; CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
-DRY_RUN=0; work_kind=issue; ARGUS_CONFIG_ARGS=(); PHASE_MACHINE_ID=m1
+DRY_RUN=0; work_kind=issue; ARGS_CONFIG_ARGS=(); PHASE_MACHINE_ID=m1
 CLIO_RESERVATION_ID=r1; CLIO_RESERVATION_GENERATION=4
 [ -f "$CLAIM" ] || printf '23\tr1\t4\n' >"$CLAIM"
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }

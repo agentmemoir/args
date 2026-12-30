@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.branch import ensure_phase_branch
-from argus.gitsync.git import resolve_upstream
+from args import conventions
+from args.gitsync.branch import ensure_phase_branch
+from args.gitsync.git import resolve_upstream
 
 
 def _git(cwd: Path, *args: str) -> str:

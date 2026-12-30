@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-import argus.gitsync.gh_history as gh_history
+import args.gitsync.gh_history as gh_history
 
 
 def test_stage_history_reader_requires_every_timeline_page(

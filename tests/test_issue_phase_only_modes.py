@@ -6,8 +6,8 @@ from argparse import Namespace
 
 import pytest
 
-from argus.gitsync.git import ConfigError
-from argus.gitsync.issue_modes import issue_mode
+from args.gitsync.git import ConfigError
+from args.gitsync.issue_modes import issue_mode
 
 
 @pytest.mark.parametrize("mode", ["signals", "signal-reply"])

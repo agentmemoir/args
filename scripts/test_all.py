@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Run every Argus suite at once on this machine, and print what each one took.
+"""Run every Args suite at once on this machine, and print what each one took.
 
 `make test-all` starts the suites together. Each is its own process with its own
 log, and each builds its own fixtures under a temporary root, so the suites share
@@ -42,10 +42,10 @@ SUITES: tuple[Suite, ...] = (
     ),
     Suite("driver-cases", (PY, "scripts/driver_cases.py")),
     Suite("entrypoint", (PY, "tests/test_entrypoint.py")),
-    Suite("group", (PY, "-m", "argus.select.group", "--self-test")),
-    Suite("gitsync", (PY, "-m", "argus.gitsync.main", "--self-test")),
-    Suite("issues", (PY, "-m", "argus.issues.selftest")),
-    Suite("reservations", (PY, "-m", "argus.board.reservations", "self-test")),
+    Suite("group", (PY, "-m", "args.select.group", "--self-test")),
+    Suite("gitsync", (PY, "-m", "args.gitsync.main", "--self-test")),
+    Suite("issues", (PY, "-m", "args.issues.selftest")),
+    Suite("reservations", (PY, "-m", "args.board.reservations", "self-test")),
     Suite("guard-faults", (PY, "tests/guard_faults.py")),
 )
 
@@ -90,7 +90,7 @@ def run_suite(suite: Suite, log_dir: Path) -> Result:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run every Argus suite at once, and print each one's wall time."
+        description="Run every Args suite at once, and print each one's wall time."
     )
     parser.add_argument("--list", action="store_true", help="print the suites and exit")
     parser.add_argument(
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{suite.name}: {' '.join(suite.argv[1:])}")
         return 0
 
-    log_dir = Path(tempfile.mkdtemp(prefix="argus-test-all-"))
+    log_dir = Path(tempfile.mkdtemp(prefix="args-test-all-"))
     print(f"test-all: {len(suites)} suite(s) at once; logs in {log_dir}")
     started = time.monotonic()
     results: list[Result] = []

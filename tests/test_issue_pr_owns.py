@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""An open Argus pull request owns its issue; a ready one is never repaired."""
+"""An open Args pull request owns its issue; a ready one is never repaired."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import repair_cli
-from argus.issues.source import IssuesSource
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.gitsync import repair_cli
+from args.issues.source import IssuesSource
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import Board, fake_gh, fixture_update, issue, settings
 
 CLAIMED = [{"name": n} for n in ("bug", "area:cli", "difficulty:easy", "accepted")]
@@ -46,7 +46,7 @@ def repo(
     def store(*_a: object, **_k: object) -> Board:
         return board
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     yield tmp_path
     conventions.configure(previous)
 
@@ -58,7 +58,7 @@ def test_an_issue_with_no_pull_request_is_eligible(repo: Path) -> None:
 
 
 @pytest.mark.parametrize("draft", [True, False])
-def test_an_open_argus_pull_request_holds_its_issue(repo: Path, draft: bool) -> None:
+def test_an_open_args_pull_request_holds_its_issue(repo: Path, draft: bool) -> None:
     fixture_update(repo, pulls=[pull("issue/100001-fix-input", draft=draft)])
     result = IssuesSource(repo).select(reserve=False)
     assert result["state"] == "NO_PHASE"
@@ -75,7 +75,7 @@ def test_an_open_argus_pull_request_holds_its_issue(repo: Path, draft: bool) -> 
         {"head": {"ref": "issue/100001-x", "repo": None}},
     ],
 )
-def test_a_branch_that_is_not_argus_own_does_not_hold(
+def test_a_branch_that_is_not_args_own_does_not_hold(
     repo: Path, row: dict[str, Any]
 ) -> None:
     fixture_update(repo, pulls=[row])
@@ -94,7 +94,7 @@ def test_an_unread_pull_request_list_selects_nothing(
 
     def unread() -> dict[int, dict[str, Any]]:
         fixture_update(repo, **mode)
-        return source.client.argus_pull_requests()
+        return source.client.args_pull_requests()
 
     source.evidence.owned = unread
     with pytest.raises(IssuesUnavailable):
@@ -102,7 +102,7 @@ def test_an_unread_pull_request_list_selects_nothing(
 
 
 def test_a_pull_request_on_a_later_page_still_holds(repo: Path) -> None:
-    # Given more open pull requests than one page, when the Argus one is on the
+    # Given more open pull requests than one page, when the Args one is on the
     # second page, then its issue is still held.
     first = [pull(f"feature/{n}") for n in range(100)]
     second = [pull("issue/100001-fix-input")]
@@ -133,8 +133,8 @@ def test_a_ready_pull_request_is_never_listed_for_repair(
     assert repair_cli.issue_pull_requests(tmp_path) == []
 
 
-def test_a_closed_unmerged_argus_pull_request_raises_one_notice(repo: Path) -> None:
-    # Given a claimed issue whose Argus pull request closed without merge, when the
+def test_a_closed_unmerged_args_pull_request_raises_one_notice(repo: Path) -> None:
+    # Given a claimed issue whose Args pull request closed without merge, when the
     # tick runs, then one Needs You line names the pull request, and the issue stays held.
     url = "https://github.com/example/project/pull/88"
     closed = {
@@ -163,8 +163,8 @@ def test_an_unread_pull_request_list_for_a_claimed_issue_selects_nothing(
         IssuesSource(repo).select()
 
 
-def test_a_red_ready_argus_pull_request_raises_one_notice(repo: Path) -> None:
-    # Given a ready Argus pull request with a failing check, when the tick runs, then
+def test_a_red_ready_args_pull_request_raises_one_notice(repo: Path) -> None:
+    # Given a ready Args pull request with a failing check, when the tick runs, then
     # one Needs You line names the pull request and the check, and no issue run starts.
     url = "https://github.com/example/project/pull/77"
     checks = {
@@ -185,10 +185,10 @@ def test_a_red_ready_argus_pull_request_raises_one_notice(repo: Path) -> None:
     assert url in notice["text"] and "unit tests" in notice["text"]
 
 
-def test_an_unread_check_of_a_ready_argus_pull_request_selects_nothing(
+def test_an_unread_check_of_a_ready_args_pull_request_selects_nothing(
     repo: Path,
 ) -> None:
-    # Given a ready Argus pull request, when its checks cannot be read, then
+    # Given a ready Args pull request, when its checks cannot be read, then
     # selection raises and no issue is chosen.
     pulls = [pull("issue/100001-fix-input", draft=False, number=77)]
     fixture_update(repo, pulls=pulls, checks_error=True)
@@ -196,10 +196,10 @@ def test_an_unread_check_of_a_ready_argus_pull_request_selects_nothing(
         IssuesSource(repo).select()
 
 
-def test_an_own_claim_with_an_open_argus_pull_request_is_not_resumed(
+def test_an_own_claim_with_an_open_args_pull_request_is_not_resumed(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Given a claim held by this machine and an open ready Argus pull request, when
+    # Given a claim held by this machine and an open ready Args pull request, when
     # selection runs, then the issue is not resumed.
     record = {
         "issue": "100001",
@@ -214,7 +214,7 @@ def test_an_own_claim_with_an_open_argus_pull_request_is_not_resumed(
     def store(*_a: object, **_k: object) -> Board:
         return board
 
-    monkeypatch.setattr("argus.issues.source.ReservationStore", store)
+    monkeypatch.setattr("args.issues.source.ReservationStore", store)
     fixture_update(repo, pulls=[pull("issue/100001-fix-input", draft=False, number=77)])
     result = IssuesSource(repo).select()
     assert result["state"] == "NO_PHASE"

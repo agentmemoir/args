@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.cli import main
-from argus.board.git import _git
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.store import ReservationStore
+from args import conventions
+from args.board.cli import main
+from args.board.git import _git
+from args.board.selftest_fixture import _git_test_repo
+from args.board.store import ReservationStore
 
 
 def _no_config_file(*_args: object, **_kwargs: object) -> None:

@@ -6,7 +6,7 @@ A host may mount its temporary storage ``noexec``. A test that makes its own
 temporary directory with ``tempfile.mkdtemp`` and writes an executable into it,
 or marks a ``tmp_path`` file executable and runs it, then fails on a permission
 error that has nothing to do with the code, or, worse, passes because a real
-command answered instead of the stub. ``argus.exec_tempdir`` finds a directory
+command answered instead of the stub. ``args.exec_tempdir`` finds a directory
 the host really runs; this scan keeps a new test from bypassing it. It runs as
 ``make noexecscan``.
 """

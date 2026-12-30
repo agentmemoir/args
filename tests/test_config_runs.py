@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from argus.config import cli as cfgmod
+from args.config import cli as cfgmod
 from config_fixture import BASE, check, expect_error, write
 
 BOARD = {"repo": "board", "file": "claims.json", "branch": "main", "remote": "origin"}

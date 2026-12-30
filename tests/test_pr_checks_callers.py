@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import mode_peek_ci, repair_cli
+from args import conventions
+from args.gitsync import mode_peek_ci, repair_cli
 
 URL = "https://ghe.example.com/example-org/example-repo/pull/7"
 

@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync.git import ConfigError
-from argus.gitsync.mode_open_pr import mode_open_pr
+from args.gitsync.git import ConfigError
+from args.gitsync.mode_open_pr import mode_open_pr
 from gh_mode_support import (
     BRANCH,
     CREATED,

@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board import branch, fetch_lock
-from argus.board.core import CoordinationUnavailable
+from args.board import branch, fetch_lock
+from args.board.core import CoordinationUnavailable
 
 REF = "refs/remotes/origin/fixture-claims"
 
@@ -123,7 +123,7 @@ def test_a_link_at_the_lock_name_is_refused_and_nothing_is_made_at_its_target(
     with pytest.raises(CoordinationUnavailable) as refused:
         branch._fetch_branch_ref(private, "origin", "fixture-claims")
     assert str(refused.value) == (
-        "lock file argus-board-fetch.lock in the board's git directory is a "
+        "lock file args-board-fetch.lock in the board's git directory is a "
         "symbolic link; remove it and run again"
     )
     assert git.fetch_calls == 0
@@ -147,7 +147,7 @@ def test_a_lock_won_on_a_file_the_name_has_left_makes_no_fetch(
     def lock_and_lose_the_name(descriptor: int, operation: int) -> None:
         real_flock(descriptor, operation)
         if operation != fcntl.LOCK_UN:
-            lock_path.unlink()
+            lock_path.unlink(missing_ok=True)
 
     monkeypatch.setattr(fcntl, "flock", lock_and_lose_the_name)
     with pytest.raises(CoordinationUnavailable, match="changed while it was locked"):

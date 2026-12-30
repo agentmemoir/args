@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.git import _url_sets  # pyright: ignore[reportPrivateUsage]
-from argus.gitsync.git import ConfigError, configured_remote_urls, remote_urls
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.git import _url_sets  # pyright: ignore[reportPrivateUsage]
+from args.gitsync.git import ConfigError, configured_remote_urls, remote_urls
 
 GLOBAL_CONFIG = """
 [remote "shared"]

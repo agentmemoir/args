@@ -1,0 +1,21 @@
+# Copyright 2026 Agent Memoir (https://agentmemoir.com/)
+# SPDX-License-Identifier: Apache-2.0
+"""The reservation store, composed from its role-specific parts."""
+
+from args.board.store_claim import _ClaimOps
+from args.board.store_group import _GroupOps
+from args.board.store_issue import _IssueOps
+from args.board.store_lifecycle import _LifecycleOps
+from args.board.store_publication import _PublicationOps
+from args.board.store_takeover import _TakeoverOps
+
+
+class ReservationStore(
+    _ClaimOps,
+    _GroupOps,
+    _IssueOps,
+    _LifecycleOps,
+    _TakeoverOps,
+    _PublicationOps,
+):
+    """Read and mutate the shared reservation state for one repository."""

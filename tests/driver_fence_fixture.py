@@ -10,9 +10,9 @@ from typing import Any, ClassVar
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable, ReservationFenced, _phase_key
-from argus.board.store import ReservationStore
+from args import conventions
+from args.board.core import CoordinationUnavailable, ReservationFenced, _phase_key
+from args.board.store import ReservationStore
 
 PHASE = 100020
 
@@ -112,7 +112,7 @@ class RecordedBoard(ReservationStore):
 
 def make_claim(root: Path, monkeypatch: pytest.MonkeyPatch, phase: int = PHASE) -> None:
     """The run state a live reservation leaves behind, and a board that owns it."""
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", Board)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", Board)
     run = run_path(root, phase)
     run.mkdir(parents=True, exist_ok=True)
     (run / "run.json").write_text('{"state": "running"}\n')
@@ -139,7 +139,7 @@ def foreign_claim(
     data["reservation_id"] = "rsv-foreign"
     data["machine_id"] = "server-02"
     path.write_text(json.dumps(data))
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", RecordedBoard)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", RecordedBoard)
     monkeypatch.setattr(
         RecordedBoard,
         "records",

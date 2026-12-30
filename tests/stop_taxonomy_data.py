@@ -9,9 +9,10 @@ ALLOWLIST_ROWS = r"""
     board/fetch_lock.py	raise_coordination	raise CoordinationUnavailable("the board checkout has no git directory to lock")
     board/fetch_lock.py	raise_coordination	raise CoordinationUnavailable(str(exc)) from None
     board/fetch_lock.py	raise_coordination	raise CoordinationUnavailable(
+    board/backup.py	raise_coordination	raise CoordinationUnavailable(
+    board/backup.py	raise_coordination	raise CoordinationUnavailable(
+    board/backup.py	raise_coordination	raise CoordinationUnavailable(
     board/branch.py	raise_coordination	raise CoordinationUnavailable("reservation board repository is not configured")
-    board/branch.py	raise_coordination	raise CoordinationUnavailable(
-    board/branch.py	raise_coordination	raise CoordinationUnavailable(
     board/branch.py	raise_coordination	raise CoordinationUnavailable(
     board/branch.py	raise_coordination	raise CoordinationUnavailable(
     board/branch.py	raise_coordination	raise CoordinationUnavailable(

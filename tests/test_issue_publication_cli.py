@@ -7,8 +7,8 @@ import sys
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import main
+from args import conventions
+from args.gitsync import main
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

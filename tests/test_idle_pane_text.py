@@ -12,7 +12,7 @@ from pathlib import Path
 
 from config_fixture import BASE, write
 
-SCRIPT = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-tmux-idle.sh"
+SCRIPT = Path(__file__).resolve().parents[1] / "src/args/driver/phase-tmux-idle.sh"
 # A failure bound, not a speed claim.
 DEADLINE = 15.0
 # The sequences the script writes itself: clear, bold, reset, the two banners.

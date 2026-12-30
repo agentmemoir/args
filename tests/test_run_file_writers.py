@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from argus.atomic_file import LockRefused, append_inside
-from argus.board.remedy import RECORD_NAME, record_escalation
-from argus.gitsync.pr_signal_store import EVENTS_FILE, append_log
-from argus.gitsync.repair_refusal import save_snapshot
+from args.atomic_file import LockRefused, append_inside
+from args.board.remedy import RECORD_NAME, record_escalation
+from args.gitsync.pr_signal_store import EVENTS_FILE, append_log
+from args.gitsync.repair_refusal import save_snapshot
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 SETUP = """set -euo pipefail
 for name in log checkout drive fence run select control halt-record; do
@@ -26,10 +26,10 @@ done
 . "$DRIVER/phase-tmux.sh"
 ts() { printf fixture-time; }
 notify() { :; }
-DRY_RUN=0; REPO="$ROOT"; ARGUS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase
-RUN_DIR="$ROOT/run"; LOG="$RUN_DIR/driver.log"; LOCK="$RUN_DIR/driver.lock"
+DRY_RUN=0; REPO="$ROOT"; ARGS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase
+RUN_DIR="$ROOT/run"; LOG="$RUN_DIR/driver.log"; LOCK="$RUN_DIR/args-driver.lock"
 CLAIM="$RUN_DIR/claim"; HALT="$RUN_DIR/halted"; WORK_SOURCE_FLAGS=()
-ARGUS_CONFIG_ARGS=(); BOARD_KIND_ARGS=()
+ARGS_CONFIG_ARGS=(); BOARD_KIND_ARGS=()
 phase_run_dir() { printf '%s' "$RUN_DIR"; }
 """
 
@@ -235,9 +235,9 @@ def test_an_append_inside_refuses_a_link_at_either_name(tmp_path: Path) -> None:
 
 
 def test_a_linked_driver_lock_refuses_clear_halt_and_not_a_stop(tmp_path: Path) -> None:
-    outside, lock = _linked(tmp_path, "driver.lock")
+    outside, lock = _linked(tmp_path, "args-driver.lock")
     halt = lock.parent / "halted"
-    linked = "driver.lock in the run-state folder is a symbolic link"
+    linked = "args-driver.lock in the run-state folder is a symbolic link"
     done = _shell(tmp_path, MARKERS + "stop\n")
     assert done.returncode == 0, done.stderr
     assert linked in done.stdout

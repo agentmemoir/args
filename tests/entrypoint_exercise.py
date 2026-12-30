@@ -24,7 +24,7 @@ def exercise(package: Path, base: Path) -> None:
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("CLIO_", "PHASE_", "DRIVER_", "ARGUS_"))
+        if not key.startswith(("CLIO_", "PHASE_", "DRIVER_", "ARGS_"))
         and key not in CONFIG_ENV_NAMES
         and key not in {"WORK_SOURCE", "PYTHONPATH"}
     }
@@ -118,7 +118,7 @@ result.write_text(json.dumps({'state': 'blocked'}))
 sys.exit(2)
 """)
     fake_glide.chmod(0o755)
-    config = base / "argus-config.jsonc"
+    config = base / "args-config.jsonc"
     write_config(
         config,
         project=project,
@@ -134,7 +134,7 @@ sys.exit(2)
     migrate = run(
         [
             sys.executable,
-            str(package / "src/argus/select/next_phase.py"),
+            str(package / "src/args/select/next_phase.py"),
             "--config",
             str(config),
             "--migrate-board",
@@ -149,7 +149,7 @@ sys.exit(2)
     # The --check runs answer the bundled self-tests at once: nothing below reads
     # them, and make self-test runs them in full.
     check_env = self_test_env(base, environ=env)
-    readiness = run(["argus", "--config", str(config), "--check"], base, check_env)
+    readiness = run(["args", "--config", str(config), "--check"], base, check_env)
     require(
         readiness.returncode == 0 and "MISSING:" not in readiness.stdout,
         "config readiness failed",
@@ -182,7 +182,7 @@ sys.exit(2)
     )
     # A flag beats the file for one run, and the report says so.
     override = run(
-        ["argus", "--config", str(config), "--repo-root", str(project), "--check"],
+        ["args", "--config", str(config), "--repo-root", str(project), "--check"],
         base,
         check_env,
     )
@@ -193,7 +193,7 @@ sys.exit(2)
     )
     # With no flag, ./config.json is the file that is read.
     (base / "config.json").write_text(config.read_text())
-    default_load = run(["argus", "--check"], base, check_env)
+    default_load = run(["args", "--check"], base, check_env)
     require(
         default_load.returncode == 0,
         "the default ./config.json was not used",
@@ -206,13 +206,13 @@ sys.exit(2)
     )
     (base / "config.json").unlink()
 
-    # Relative paths use the config file's folder even when Argus runs from a
+    # Relative paths use the config file's folder even when Args runs from a
     # different working directory. This catches a loader that anchors them on
     # the caller's current folder.
     elsewhere = project / "run-from-here"
     elsewhere.mkdir()
     relative_config = run(
-        ["argus", "--config", str(config), "--dry-run"], elsewhere, env
+        ["args", "--config", str(config), "--dry-run"], elsewhere, env
     )
     require(
         relative_config.returncode == 0
@@ -225,7 +225,7 @@ sys.exit(2)
 
     # A relative flag path is relative to the caller's folder, not the file's.
     relative_flag = run(
-        ["argus", "--config", str(config), "--repo-root", ".", "--check"],
+        ["args", "--config", str(config), "--repo-root", ".", "--check"],
         project,
         check_env,
     )
@@ -242,8 +242,8 @@ sys.exit(2)
     # Both entry points select the same work. The config names a relative folder
     # the layout cannot infer.
     commands = [
-        ["bash", str(package / "src/argus/driver/phase-driver.sh")],
-        ["argus"],
+        ["bash", str(package / "src/args/driver/phase-driver.sh")],
+        ["args"],
     ]
     selections: list[list[str]] = []
     for command in commands:
@@ -316,7 +316,7 @@ sys.exit(2)
     item.rename(renamed)
     shutil.rmtree(board / "artifacts")
     result = run(
-        ["argus", "--config", str(config), "--phase-glob", "work-*.md", "--dry-run"],
+        ["args", "--config", str(config), "--phase-glob", "work-*.md", "--dry-run"],
         base,
         env,
     )
@@ -326,7 +326,7 @@ sys.exit(2)
         result.stdout + result.stderr,
     )
     unknown = run(
-        ["argus", "--config", str(config), "--driver", "unknown", "--dry-run"],
+        ["args", "--config", str(config), "--driver", "unknown", "--dry-run"],
         base,
         env,
     )
@@ -337,7 +337,7 @@ sys.exit(2)
     )
     # Removing the configured command must stop a tick.
     fake_glide.unlink()
-    result = run(["argus", "--config", str(config)], base, env)
+    result = run(["args", "--config", str(config)], base, env)
     log = runs / "state/driver.log"
     evidence = result.stdout + result.stderr + (log.read_text() if log.exists() else "")
     require(

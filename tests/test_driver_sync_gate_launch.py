@@ -9,13 +9,13 @@ from pathlib import Path
 
 import pytest
 
-DRIVER = Path(__file__).resolve().parents[1] / "src" / "argus" / "driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src" / "args" / "driver"
 
 PRELUDE = """\
 set -uo pipefail
 export DRY_RUN=0 REPO="$ROOT" RUN_DIR="$ROOT/runs" LOG="$ROOT/driver.log"
-ARGUS="$ROOT/argus"
-ARGUS_CONFIG_ARGS=(--config c.jsonc)
+ARGS="$ROOT/args"
+ARGS_CONFIG_ARGS=(--config c.jsonc)
 GITSYNC_KIND_ARGS=()
 SYNC_BRANCH_ARGS=()
 mkdir -p "$RUN_DIR"

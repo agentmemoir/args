@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationError
-from argus.issues import pr_record
+from args import conventions
+from args.board.core import CoordinationError
+from args.issues import pr_record
 from issues_fixture import settings
 
 BRANCH = "issue/100001-fix-the-input-2"

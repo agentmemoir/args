@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.config.render import shell_lines
-from argus.gitsync import pr_signal_reply
-from argus.gitsync.pr_signal_reply import reply_to_comment
+from args import conventions
+from args.config.render import shell_lines
+from args.gitsync import pr_signal_reply
+from args.gitsync.pr_signal_reply import reply_to_comment
 from config_fixture import BASE, write
 from reply_fixture import REF, comment, fresh, record, spy_gh
 
@@ -74,7 +74,7 @@ def test_refuses_when_the_host_reply_check_cannot_run(
     record(tmp_path, {"10": comment(10)})
     posts = spy_gh(monkeypatch)
     previous = conventions.override(
-        {"commands.reply-check": "definitely-missing-argus-reply-check"}
+        {"commands.reply-check": "definitely-missing-args-reply-check"}
     )
     try:
         out = reply_to_comment(

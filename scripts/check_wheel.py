@@ -3,12 +3,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check that a built wheel carries the package and only the package.
 
-`make wheel` builds the wheel and runs this. The package is the `src/argus`
-folder, and hatchling maps it to the distribution path `argus/`, so this
+`make wheel` builds the wheel and runs this. The package is the `src/args`
+folder, and hatchling maps it to the distribution path `args/`, so this
 compares the wheel against that folder: a file the package does not ship fails
 the target, and so does a package file missing from the wheel.
 
-    python3 scripts/check_wheel.py dist/argus-0.1.0-py3-none-any.whl
+    python3 scripts/check_wheel.py dist/args-0.1.0-py3-none-any.whl
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE_DIR = ROOT / "src" / "argus"
+PACKAGE_DIR = ROOT / "src" / "args"
 #: The distribution path the folder maps to, from pyproject.toml's `packages`.
-PACKAGE = "argus"
+PACKAGE = "args"
 #: Local artifacts hatchling keeps out of the wheel: caches, bytecode, dotfiles.
 SKIP_PARTS = frozenset({"__pycache__"})
 SKIP_SUFFIXES = (".pyc", ".pyo", ".pyd")

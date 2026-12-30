@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Check argus.config: JSONC, path resolution, flag precedence, and the CLI."""
+"""Check args.config: JSONC, path resolution, flag precedence, and the CLI."""
 
 import contextlib
 import copy
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import test_config_cli
-from argus.config import cli as cfgmod
+from args.config import cli as cfgmod
 from config_fixture import BASE, check, commented, expect_error, sample_in, write
 
 
@@ -58,7 +58,7 @@ def test_absolute_path_is_kept():
 
 
 def test_flag_overrides_file_and_records_source():
-    other = Path(tempfile.gettempdir()).resolve() / "argus-elsewhere"
+    other = Path(tempfile.gettempdir()).resolve() / "args-elsewhere"
     with tempfile.TemporaryDirectory() as tmp:
         path = write(tmp, json.dumps(BASE))
         config = cfgmod.load(

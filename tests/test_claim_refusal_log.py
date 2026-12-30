@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CLAIM_LIB = ROOT / "src/argus/driver/lib-driver-session-claim.sh"
+CLAIM_LIB = ROOT / "src/args/driver/lib-driver-session-claim.sh"
 
 # The board answer is a stub script, so no board is read here. The refusal path
 # logs the answer and returns 1, which is all this test checks.
@@ -17,12 +17,12 @@ SCRIPT = r"""
 source "$1"
 log() { printf 'log: %s\n' "$*"; }
 PYTHON="$PY"
-ARGUS="$STUBS"
+ARGS="$STUBS"
 REPO="$STUBS"
 PHASE_MACHINE_ID=machine-1
 CLIO_RESERVATION_ID=rsv-1
 CLIO_RESERVATION_GENERATION=1
-ARGUS_CONFIG_ARGS=(--config config.json)
+ARGS_CONFIG_ARGS=(--config config.json)
 BOARD_KIND_ARGS=()
 work_kind=phase
 session_claim_ensure 100010 phase.md

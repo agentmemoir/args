@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-ARGUS = Path(__file__).resolve().parents[1]
-DRIVER = ARGUS / "bin/argus"
+ARGS = Path(__file__).resolve().parents[1]
+DRIVER = ARGS / "bin/args"
 
 #: A git that always fails. The fixture root cannot be built, so the run stops
 #: early with a non-zero status, which is the state the keep flag is for.
@@ -45,13 +45,13 @@ def test_a_kept_fixture_survives_without_its_record(exec_dir: Path) -> None:
             os.environ,
             PATH=f"{shim}{os.pathsep}{os.environ.get('PATH', '')}",
             TMPDIR=base,
-            ARGUS_SELFTEST_BASES=base,
+            ARGS_SELFTEST_BASES=base,
             SELFTEST_CASES="launch",
             SELFTEST_KEEP_TMP="1",
         )
         result = subprocess.run(
             [sys.executable, str(DRIVER), "--self-test"],
-            cwd=ARGUS,
+            cwd=ARGS,
             env=env,
             capture_output=True,
             text=True,
