@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from argus.conventions import board_repo, phases_repo
+from argus.disk_read import surely_no_checkout
 from argus.gitsync.git import (
     FETCH_TIMEOUT_S,
     blocked,
@@ -179,19 +180,27 @@ def _shared_destination(checkouts: dict[str, Path]) -> str | None:
 
 
 def _checkouts(root: Path) -> dict[str, Path]:
-    """The public checkout and the configured peer checkouts that are repositories."""
+    """The public checkout and every configured peer checkout that may be there.
+
+    A peer is left out only when the disk shows no checkout, so one that git
+    cannot read stays in and the destination check refuses it.
+    """
     checkouts: dict[str, Path] = {"public": root}
     nested = board_repo(root)
-    if nested is not None and is_git_repo(nested):
+    if nested is not None and not surely_no_checkout(nested):
         checkouts["board"] = nested
     phases = phases_repo(root)
-    if phases is not None and phases not in checkouts.values() and is_git_repo(phases):
+    if (
+        phases is not None
+        and phases not in checkouts.values()
+        and not surely_no_checkout(phases)
+    ):
         checkouts["phases"] = phases
     runstate = runstate_repo(root)
     if (
         runstate is not None
         and runstate not in checkouts.values()
-        and is_git_repo(runstate)
+        and not surely_no_checkout(runstate)
     ):
         checkouts["runstate"] = runstate
     return checkouts

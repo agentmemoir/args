@@ -6,7 +6,8 @@ from pathlib import Path
 
 from argus import conventions
 from argus.board.filecommit import file_transaction
-from argus.board.git import _is_git_repo, assert_public_separate
+from argus.board.git import assert_public_separate
+from argus.disk_read import outside_every_checkout
 from argus.phases.evidence import (
     INDEX_HEAD_RE,
     INDEX_ROW_RE,
@@ -147,7 +148,7 @@ def _annotate_index_complete(
     # board is not named: the phases and the board may share one checkout, and
     # this write only needs the public checkout to differ.
     public = Path(conventions.setting("repo-root", repo)).resolve()
-    if _is_git_repo(public):
+    if not outside_every_checkout(public):
         assert_public_separate(public, {"phases": owner})
     file_transaction(
         owner,

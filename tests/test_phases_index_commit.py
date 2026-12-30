@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from argus import conventions
+from argus.board.core import CoordinationUnavailable
 from argus.phases.index import audit
 
 INDEX = (
@@ -100,3 +101,28 @@ def test_a_linked_index_updates_the_file_it_points_to(
 
     assert index.is_symlink()
     assert "| 100155 | A phase | Complete" in target.read_text(encoding="utf-8")
+
+
+def test_an_unreadable_public_checkout_stops_the_index_write(
+    setup: dict[str, Path],
+    tmp_path: Path,
+    exec_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    public = tmp_path / "public"
+    git(tmp_path, "init", "-q", str(public))
+    stub = exec_dir / "git"
+    stub.write_text(
+        '#!/bin/sh\ncase " $* " in\n'
+        f'*" -C {public.resolve()} "*) echo "fatal: cannot read" >&2; exit 128 ;;\n'
+        'esac\nexec git "$@"\n',
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    monkeypatch.setitem(conventions._settings, "commands.git", str(stub))  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setitem(conventions._settings, "repo-root", str(public))  # pyright: ignore[reportPrivateUsage]
+
+    with pytest.raises(CoordinationUnavailable, match="cannot read the remote URLs"):
+        audit(setup["repo"], setup["phases"], apply_index=True)
+
+    assert "Complete" not in git(setup["remote"], "show", "master:plans/index.md")
