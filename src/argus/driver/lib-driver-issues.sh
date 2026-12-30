@@ -63,7 +63,11 @@ PY
 # can move on. Prints the path, or nothing when the claim was returned.
 issue_task_for_tick() {   # <number> <reservation id> <generation>
   local number="$1" file
-  file="$(issue_task_file_of "$number")"
+  # An unread task folder is no missing file: it neither re-renders nor returns the claim.
+  if ! file="$(issue_task_file_of "$number")"; then
+    log "issue $number: the task file lookup failed; no run starts"
+    return 0
+  fi
   if [ -n "$file" ]; then
     printf '%s\n' "$file"
     return 0

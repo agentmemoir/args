@@ -329,7 +329,7 @@ def main() -> int:
             }
         else:
             out = sync_all(Path(args.root).resolve(), args.mode, branch=args.branch)
-    except (ArgusConfigError, ConfigError, ValueError) as e:
+    except (ArgusConfigError, ConfigError, ValueError, OSError) as e:
         print(
             json.dumps(
                 {

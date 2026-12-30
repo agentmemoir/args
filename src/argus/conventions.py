@@ -240,6 +240,7 @@ def resolve_issue_file(repo: str | Path, number: int) -> Path | None:
     if not base.is_absolute():
         base = Path(repo) / base
     prefix = f"issue-{int(number):06d}"
+    require_listable(base, [f"{prefix}*.md"])
     found = [
         path
         for path in base.glob(f"{prefix}*.md")

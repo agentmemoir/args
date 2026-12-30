@@ -115,6 +115,21 @@ def test_open_pr_refuses_a_branch_the_upstream_remote_does_not_have(
     assert f"upstream/{BRANCH}" in reason, reason
 
 
+def test_open_pr_checks_a_remote_that_only_the_global_config_defines(
+    clone: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = clone["work"]
+    _git(work, "remote", "remove", "upstream")
+    config = clone["root"] / "gitconfig"
+    config.write_text(
+        f'[remote "upstream"]\n\turl = {clone["origin"]}\n', encoding="utf-8"
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    _git(work, "checkout", "-q", "-b", BRANCH)
+    _commit(work, "feature.txt", "feature\n")
+    assert unpushed_refusal(work, BRANCH) is not None
+
+
 def test_a_no_change_reason_reads_the_base_from_the_upstream_remote(
     clone: dict[str, Path],
 ) -> None:

@@ -132,7 +132,8 @@ def _merge(
         repo, "merge", "--no-edit", upstream, extra_env={"GIT_MERGE_AUTOEDIT": "no"}
     )
     if rc != 0:
-        conflicts = git_read(repo, "diff", "--name-only", "--diff-filter=U")
+        # --cached reads the index only: no clean filter runs on the worktree.
+        conflicts = git_read(repo, "diff", "--cached", "--name-only", "--diff-filter=U")
         if not conflicts:
             # git refused before it began the merge, so there is no conflict
             # for the phase agent to finish. Unrelated histories is one such
@@ -179,7 +180,7 @@ def conflicts_left(repos: Sequence[Path | None]) -> list[dict[str, Any]]:
     for repo in dict.fromkeys(r for r in repos if r is not None):
         if not is_git_repo(repo):
             continue
-        unmerged = git_read(repo, "diff", "--name-only", "--diff-filter=U")
+        unmerged = git_read(repo, "diff", "--cached", "--name-only", "--diff-filter=U")
         # -q: exit 1 and no word on stderr is how git says there is no merge.
         merging, _, err = git(repo, "rev-parse", "-q", "--verify", "MERGE_HEAD")
         if merging not in (0, 1) or err:

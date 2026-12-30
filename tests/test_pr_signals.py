@@ -287,6 +287,29 @@ def test_untrusted_text_is_kept_as_data_only_when_configured() -> None:
     assert record["body"] == "Hard-coded salt."
 
 
+def test_watch_marks_untrusted_text_as_data_wherever_it_keeps_it(
+    tmp_path: Path,
+) -> None:
+    rows = {
+        "10": pr_signal_fetch.normalize_comment(_comment(10), False, True),
+        "11": pr_signal_fetch.normalize_comment(_comment(11), True, True),
+    }
+
+    def fetch(*_args: object) -> Any:
+        return {"alerts": {}, "comments": rows}, ""
+
+    out = watch_pull_request(tmp_path, REF, fetch=fetch)
+    kept = read_snapshot(tmp_path)
+    assert kept is not None
+    untrusted = kept["comments"]["10"]["body"]
+    assert untrusted.startswith("<<<UNTRUSTED-DATA-BEGIN id=review-comment-10 ")
+    assert (
+        "Hard-coded salt.\n<<<UNTRUSTED-DATA-END id=review-comment-10>>>" in untrusted
+    )
+    assert out["events"][0]["body"] == untrusted
+    assert kept["comments"]["11"]["body"] == "Hard-coded salt."
+
+
 def test_fetch_keeps_comment_text_only_for_trusted_authors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

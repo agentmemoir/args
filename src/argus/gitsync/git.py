@@ -10,7 +10,7 @@ from typing import Any
 
 from argus.board.git import canonical_remote_url, listed_remote_urls
 from argus.conventions import board_repo, setting
-from argus.disk_read import outside_every_checkout
+from argus.disk_read import outside_every_checkout, surely_no_checkout
 from argus.gitsync.summary import summarize
 from argus.redact import redact_userinfo
 from argus.worktree_record import checkout_relative
@@ -162,7 +162,10 @@ def push_moved(porcelain: str, branch: str) -> bool:
 def is_git_repo(path: str | Path | None) -> bool:
     if path is None:
         return False
-    rc, out, _ = git(path, "rev-parse", "--is-inside-work-tree")
+    rc, out, err = git(path, "rev-parse", "--is-inside-work-tree")
+    # A failed read of a checkout is no answer: False would skip its step.
+    if rc != 0 and not surely_no_checkout(Path(path)):
+        raise ReadFailed(f"git could not read {path}: {err or f'exit {rc}'}")
     return rc == 0 and out == "true"
 
 
@@ -248,7 +251,8 @@ def configured_remote_urls(repo: str | Path, *, push: bool = False) -> set[str]:
     "cannot prove separate destinations" for a branch that had merely lost its
     remote copy.
     """
-    return {canonical_remote_url(url) for _, url in _listed_urls(repo, push=push)}
+    urls = _listed_urls(repo, push=push)
+    return {canonical_remote_url(url, repo) for _, url in urls}
 
 
 def classify(repo: str | Path, upstream: str) -> tuple[str, str, int, int, str]:

@@ -62,6 +62,24 @@ def test_default_phase_cli_output_is_byte_identical(
     assert capsys.readouterr().out == default
 
 
+def test_a_disk_error_is_reported_as_the_result(
+    publication: Publication,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def unreadable(*_args: object) -> None:
+        raise PermissionError(13, "Permission denied", "runs")
+
+    monkeypatch.setattr(main, "mode_tidy", unreadable)
+    monkeypatch.setattr(conventions, "configure_from_args", _keep_settings)
+    argv = ["gitsync", "--root", str(publication.root), "--mode", "tidy"]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert main.main() == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["state"] == "CONFIG_ERROR"
+    assert "Permission denied" in result["error"]
+
+
 def test_phase_published_mode_is_not_available_for_issues(
     publication: Publication,
     monkeypatch: pytest.MonkeyPatch,

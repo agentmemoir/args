@@ -26,6 +26,7 @@ from argus.gitsync.pr_signal_store import (
 )
 from argus.gitsync.pr_signal_trust import Visibility, build_visibility
 from argus.gitsync.receipts import phase_receipt, pull_request_ref
+from argus.issues.task import span
 from argus.issues.transport import IssuesUnavailable
 
 
@@ -45,6 +46,12 @@ def watch_pull_request(
     )
     if snapshot is None:
         return {"ok": False, "state": "UNAVAILABLE", "reasons": [why], "events": []}
+    # Text of an author who is not trusted is kept only as marked data.
+    for cid, row in snapshot["comments"].items():
+        if not row["allowed"] and row["body"] is not None:
+            author = {"login": row["author"]}
+            identity = f"review-comment-{cid}"
+            row["body"] = span(identity, row["body"], author, None, None, None)[0]
     snapshot_at: Snapshot = {
         **snapshot,
         "checked_at": now(),

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A failed or partial read stops; it is never taken as clean or empty (#487)."""
 
+import os
 import subprocess
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -9,7 +10,14 @@ from pathlib import Path
 import pytest
 
 from argus import conventions
-from argus.gitsync.git import ConfigError, default_remote, dirty_paths, git_read
+from argus.gitsync.git import (
+    ConfigError,
+    ReadFailed,
+    default_remote,
+    dirty_paths,
+    git_read,
+    is_git_repo,
+)
 from argus.gitsync.merge import conflicts_left
 from argus.gitsync.runstate import commit_leftover_run_state, runstate_repo
 from argus.select.next_phase import main
@@ -65,6 +73,39 @@ def test_a_status_that_leaves_a_folder_out_is_not_a_clean_tree(
 ) -> None:
     with pytest.raises(ConfigError, match=f"could not open directory '{locked.name}/'"):
         dirty_paths(repo)
+
+
+def test_a_checkout_git_cannot_read_is_not_skipped_as_a_plain_folder(
+    tmp_path: Path, repo: Path
+) -> None:
+    broken = repo / "data"
+    broken.mkdir()
+    (broken / ".git").write_text("gitdir: /nonexistent/gitdir\n", encoding="utf-8")
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert not is_git_repo(plain)
+    assert not is_git_repo(tmp_path / "missing")
+    with pytest.raises(ReadFailed, match=str(broken)):
+        conflicts_left([broken])
+
+
+def test_a_filter_that_warns_does_not_fail_the_unmerged_read(repo: Path) -> None:
+    (repo / ".gitattributes").write_text("*.dat filter=noisy\n", encoding="utf-8")
+    (repo / "data.dat").write_text("data\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "data")
+    _git(repo, "checkout", "-q", "-b", "side")
+    (repo / "README.md").write_text("side\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-a", "-m", "side")
+    _git(repo, "checkout", "-q", "main")
+    (repo / "README.md").write_text("main\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-a", "-m", "main")
+    _git(repo, "config", "filter.noisy.clean", "echo noise >&2; cat")
+    with pytest.raises(subprocess.CalledProcessError):
+        _git(repo, "merge", "side")
+    os.utime(repo / "data.dat", (0, 0))  # git now has to read the file again
+
+    assert conflicts_left([repo])[0]["conflicted"] == ["README.md"]
 
 
 def test_a_run_folder_whose_checkout_git_cannot_read_is_not_given_to_the_board(

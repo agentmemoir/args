@@ -210,6 +210,21 @@ def test_missing_task_file_and_failed_render_releases_the_claim(
     assert released == ["255 r1 2 task-file-missing"]
 
 
+def test_an_unlistable_task_folder_neither_renders_nor_releases(
+    issue_driver: Path,
+) -> None:
+    folder = issue_driver / "runs" / "issue-tasks"
+    folder.mkdir(parents=True)
+    (folder / TASK).write_text("frozen task\n", encoding="utf-8")
+    folder.chmod(0)
+    try:
+        out = task_for_tick(issue_driver, "issue_rerender() { :; }")
+    finally:
+        folder.chmod(0o700)
+    assert "rel=[]" in out
+    assert not (issue_driver / "released").exists()
+
+
 def test_issue_lookup_takes_the_claimed_suffix_then_the_newest(
     configured: Path,
 ) -> None:
