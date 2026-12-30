@@ -11,6 +11,7 @@ STOP_ALLOWLIST_GITSYNC = r"""
     gitsync/git.py	raise_config	fn:git|raise ConfigError(f"git {args[0]} wrote output that is not UTF-8") from exc#1
     gitsync/git.py	raise_config	fn:git_read|raise ReadFailed(f"git {command} in {repo} did not read it all: {reason}")#1
     gitsync/git.py	raise_config	fn:_listed_urls|raise ReadFailed(f"{exc} in {repo}") from exc#1
+    gitsync/git.py	raise_config	fn:is_git_repo|raise ReadFailed(f"git could not read {path}: {err or f'exit {rc}'}")#1
     gitsync/git.py	raise_config	fn:git_toplevel|raise ReadFailed(f"git rev-parse --show-toplevel failed in {candidate}: {err}")#1
     gitsync/git.py	blocked_call	fn:blocked|def blocked(info: dict[str, Any], reason: str, **extra: Any) -> dict[str, Any]:#1
     gitsync/group_body.py	ok_false	fn:update_group_pull_request|"ok": False,#1

@@ -121,14 +121,15 @@ def _all_remote_urls(repo: str | Path, *, push: bool = False) -> list[str]:
 _SCP_URL = re.compile(r"^(?:[^/@]+@)?(?P<host>[^/:]+):(?P<path>.*)$")
 
 
-def canonical_remote_url(value: str | None) -> str:
+def canonical_remote_url(value: str | None, checkout: str | Path) -> str:
     """One string for each Git destination, whatever notation names it.
 
     The https, ssh and scp-style (`git@host:owner/repo`) addresses of one
     repository give the same string, as do the forms with or without a trailing
     `.git` or slash. The scheme, user and port are dropped and the rest is
-    lowercased. The comparison errs toward equality, because equality refuses
-    the publish and inequality lets it through.
+    lowercased. A relative local path is read from ``checkout``, as Git does. The
+    comparison errs toward equality, because equality refuses the publish and
+    inequality lets it through.
     """
     value = (value or "").strip()
     if not value:
@@ -141,7 +142,7 @@ def canonical_remote_url(value: str | None) -> str:
     else:
         match = _SCP_URL.match(value)
         if match is None:
-            return str(Path(value).expanduser().resolve())
+            return str((Path(checkout) / Path(value).expanduser()).resolve())
         host, path = match["host"], match["path"]
     path = path.strip("/").lower().removesuffix(".git")
     return f"{host.lower()}/{path}"
@@ -149,8 +150,9 @@ def canonical_remote_url(value: str | None) -> str:
 
 def _url_sets(repo: str | Path) -> tuple[set[str], set[str]]:
     """The canonical fetch and push destinations of every remote on ``repo``."""
-    fetch = {canonical_remote_url(url) for url in _all_remote_urls(repo)}
-    push = {canonical_remote_url(url) for url in _all_remote_urls(repo, push=True)}
+    fetch = {canonical_remote_url(url, repo) for url in _all_remote_urls(repo)}
+    pushed = _all_remote_urls(repo, push=True)
+    push = {canonical_remote_url(url, repo) for url in pushed}
     return fetch, push
 
 

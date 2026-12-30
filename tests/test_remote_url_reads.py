@@ -65,6 +65,20 @@ def test_a_remote_from_the_global_config_is_counted(repo: Path, read: Reader) ->
     assert read(repo) == (FETCH, PUSH)
 
 
+@pytest.mark.parametrize("read", [_sync_sets, _url_sets], ids=["sync", "board"])
+def test_a_relative_url_is_read_from_its_checkout(repo: Path, read: Reader) -> None:
+    nested = repo / "private"
+    subprocess.run(["git", "init", "-q", str(nested)], check=True, timeout=30)
+    for checkout, url in ((repo, "../shared.git"), (nested, "../../shared.git")):
+        subprocess.run(
+            ["git", "-C", str(checkout), "remote", "add", "origin", url],
+            check=True,
+            timeout=30,
+        )
+    assert read(repo) == read(nested)
+    assert str(repo.parent.resolve() / "shared.git") in read(repo)[0]
+
+
 def test_one_remote_from_the_global_config_has_its_url(repo: Path) -> None:
     assert remote_urls(repo, "shared") == ["https://host.example/team/fetch"]
     assert remote_urls(repo, "shared", push=True) == ["https://push.example/"]

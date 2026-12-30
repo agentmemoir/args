@@ -10,7 +10,7 @@ Each one is a refusal with a way out, and each is read before any create.
 from pathlib import Path
 
 from argus.gitsync.gh_read import gh_repository_is_fork
-from argus.gitsync.git import ConfigError, default_remote, git
+from argus.gitsync.git import ConfigError, default_remote, git, remote_urls
 from argus.gitsync.remote_tip import remote_tip
 
 
@@ -70,10 +70,8 @@ def unpushed_refusal(root: Path, branch: str) -> str | None:
     on it with its own words.
     """
     remote = default_remote(root)
-    if remote is None:
-        return None
-    rc, url, _ = git(root, "remote", "get-url", remote)
-    if rc != 0 or not url.strip():
+    # remote_urls also lists a remote that only the global config defines.
+    if remote is None or not remote_urls(root, remote):
         return None
     local = git(root, "rev-parse", f"refs/heads/{branch}")
     tip = remote_tip(root, branch)
