@@ -9,6 +9,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from config_fixture import self_test_env
 from entrypoint_fixture import (
     CONFIG_ENV_NAMES,
     checkout,
@@ -145,7 +146,10 @@ sys.exit(2)
 
     # The readiness report names the file and every value's source. Nothing here
     # is read from the environment or derived from a folder name.
-    readiness = run(["argus", "--config", str(config), "--check"], base, env)
+    # The --check runs answer the bundled self-tests at once: nothing below reads
+    # them, and make self-test runs them in full.
+    check_env = self_test_env(base, environ=env)
+    readiness = run(["argus", "--config", str(config), "--check"], base, check_env)
     require(
         readiness.returncode == 0 and "MISSING:" not in readiness.stdout,
         "config readiness failed",
@@ -180,7 +184,7 @@ sys.exit(2)
     override = run(
         ["argus", "--config", str(config), "--repo-root", str(project), "--check"],
         base,
-        env,
+        check_env,
     )
     require(
         re.search(r"^REPO: .* \(flag\)$", override.stdout, re.M),
@@ -189,7 +193,7 @@ sys.exit(2)
     )
     # With no flag, ./config.json is the file that is read.
     (base / "config.json").write_text(config.read_text())
-    default_load = run(["argus", "--check"], base, env)
+    default_load = run(["argus", "--check"], base, check_env)
     require(
         default_load.returncode == 0,
         "the default ./config.json was not used",
@@ -223,7 +227,7 @@ sys.exit(2)
     relative_flag = run(
         ["argus", "--config", str(config), "--repo-root", ".", "--check"],
         project,
-        env,
+        check_env,
     )
     require(
         re.search(
