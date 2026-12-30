@@ -8,7 +8,7 @@ folder, and hatchling maps it to the distribution path `args/`, so this
 compares the wheel against that folder: a file the package does not ship fails
 the target, and so does a package file missing from the wheel.
 
-    python3 scripts/check_wheel.py dist/args-0.1.0-py3-none-any.whl
+    python3 scripts/check_wheel.py dist/args-0.2.0-py3-none-any.whl
 """
 
 from __future__ import annotations

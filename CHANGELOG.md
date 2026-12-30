@@ -6,6 +6,21 @@ Notable changes to this project are documented here. The format follows [Keep a 
 
 Unreleased changes are in `changelog.d/`, one fragment per change. The release step folds them into this file with `scripts/changelog.py build <version>`.
 
+## [0.2.0] - 2026-12-30
+
+### Removed
+
+- The `argus` command is gone, with no alias: the command and Python package are now `args`, and `ARGUS_*` variables are `ARGS_*`. Upgrade while the line is idle, and change crontab lines and stage scripts to the new names. An `argus` line that still runs 0.1.0 now reports that a lock file is a symbolic link: remove the line, not the link. [Upgrading from 0.1.0](docs/upgrading-from-0.1.0.md) lists what is carried over and how to go back to 0.1.0.
+
+### Fixed
+
+- A relative local remote URL is read from its checkout when the public and private destinations are compared, and `open-pr` checks for unpushed commits on a remote that only the global config defines.
+- The driver self-test fixture no longer fails when a bytecode folder appears in the driver code while the fixture copies it.
+- With `issues.untrusted-comments` set to `data-only`, the pull request signals mark the text of an untrusted review comment as untrusted data.
+- An issue task folder that cannot be listed no longer counts as a missing task file, so the tick neither renders the file again nor returns the claim.
+- The read of unmerged paths uses the index only, so a clean filter that prints a warning no longer fails it.
+- A checkout that git cannot read stops the step with a message instead of being skipped as a plain folder, and a disk error in the sync helper is reported as its result.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
