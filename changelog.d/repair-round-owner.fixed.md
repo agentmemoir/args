@@ -1,1 +1,0 @@
-A repair round, its pushes and `signal-reply` now run only on the machine that published the pull request, and only while no other machine holds a live claim; an owner that cannot be read refuses. ([#505](https://github.com/agentmemoir/args/issues/505))

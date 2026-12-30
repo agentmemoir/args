@@ -1,1 +1,0 @@
-The ready sweep no longer fails with a `TypeError` on an issues-only configuration that has no phases folder and no board repository. Issue pull requests are marked ready again. ([#395](https://github.com/agentmemoir/args/issues/395))

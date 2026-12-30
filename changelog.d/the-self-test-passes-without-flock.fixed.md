@@ -1,1 +1,0 @@
-The entry point self-test passes on a host without `flock`, and the self-test case that holds the driver lock while `abandon` runs now runs there too. ([#439](https://github.com/agentmemoir/args/issues/439))

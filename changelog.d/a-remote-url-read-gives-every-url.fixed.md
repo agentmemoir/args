@@ -1,1 +1,0 @@
-A read of a checkout's remote URLs gives every URL that Git uses, wherever it is configured, and stops the command when Git fails or warns. The phase index write compares the public and phases destinations whenever the public folder is inside a Git checkout.

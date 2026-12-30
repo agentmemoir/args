@@ -1,1 +1,0 @@
-A commit that the remote refused is saved on a ref under `refs/argus/coordination-kept/`, so it stays readable after the sweep deletes its kept checkout, and the message names the ref and the repository. ([#488](https://github.com/agentmemoir/args/issues/488))

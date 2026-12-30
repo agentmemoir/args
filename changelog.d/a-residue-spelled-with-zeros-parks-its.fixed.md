@@ -1,1 +1,0 @@
-A `failed.json` or `abandoned.json` written with the six-digit phase number (`000100`) now parks its phase. The selector read it as another phase and offered the phase again. ([#394](https://github.com/agentmemoir/args/issues/394))
