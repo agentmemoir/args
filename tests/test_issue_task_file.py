@@ -3,6 +3,7 @@
 """An issue tick's stall check finds the frozen task file in the issue task folder."""
 
 import json
+import stat
 from pathlib import Path
 
 import pytest
@@ -216,11 +217,12 @@ def test_an_unlistable_task_folder_neither_renders_nor_releases(
     folder = issue_driver / "runs" / "issue-tasks"
     folder.mkdir(parents=True)
     (folder / TASK).write_text("frozen task\n", encoding="utf-8")
+    mode = stat.S_IMODE(folder.stat().st_mode)
     folder.chmod(0)
     try:
         out = task_for_tick(issue_driver, "issue_rerender() { :; }")
     finally:
-        folder.chmod(0o700)
+        folder.chmod(mode)
     assert "rel=[]" in out
     assert not (issue_driver / "released").exists()
 
