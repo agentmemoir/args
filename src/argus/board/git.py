@@ -11,6 +11,7 @@ from pathlib import Path
 
 from argus import conventions
 from argus.board.core import GIT_TIMEOUT_S, CoordinationUnavailable, _safe_detail
+from argus.disk_read import has_no_git_entry
 
 
 def git_binary() -> str:
@@ -181,23 +182,16 @@ def assert_public_separate(public: str | Path, privates: Mapping[str, Path]) -> 
 
 
 def _assert_private_boundary(root: str | Path, private: str | Path) -> None:
-    # Only a directory that is its own work-tree top level is the public
-    # repository. `git rev-parse --is-inside-work-tree` is true for a plain
-    # directory that merely sits inside an enclosing repository, so testing the
-    # public side with it read the enclosing repository's remotes, and a
-    # checkout with no matching remote refused at construction with "cannot
-    # prove separate destinations". The deliberate missing-remote case belongs
-    # at read(), not here. Accepted trade-off: a repo-root configured as a
-    # subdirectory of a repository is no longer boundary-checked; the supported
-    # layout is a checkout root, which is its own top level.
+    # Only a directory with its own `.git` entry is the public repository. A
+    # plain directory inside an enclosing repository has that repository's
+    # remotes, and the supported layout is a checkout root. The disk answers, so
+    # a checkout that git cannot read reaches the proof and is refused there.
     #
     # This is the board's own proof, and it names exactly the two checkouts the
     # board reads and writes. The phases repository is not one of them: a board
     # store must not depend on the phases configuration, so the phases checkout
     # is proved at its own write, in the phases index.
-    resolved = Path(root).resolve()
-    rc_t, top, _ = _git(root, "rev-parse", "--show-toplevel")
-    if rc_t != 0 or not top or Path(top).resolve() != resolved:
+    if has_no_git_entry(Path(root)):
         return
     assert_public_separate(Path(root), {"board": Path(private)})
 

@@ -10,7 +10,7 @@ import pytest
 
 from argus import conventions
 from argus.board.core import CoordinationUnavailable
-from argus.board.git import _url_sets
+from argus.board.git import _url_sets  # pyright: ignore[reportPrivateUsage]
 from argus.gitsync.git import ConfigError, configured_remote_urls, remote_urls
 
 GLOBAL_CONFIG = """
@@ -27,7 +27,7 @@ GLOBAL_CONFIG = """
 [url "https://host.example/"]
 \tinsteadOf = work:
 [url "https://push.example/"]
-\tpushInsteadOf = https://host.example/team/fetch
+\tpushInsteadOf = work:team/fetch
 """
 FETCH = {"host.example/team/fetch", "host.example/team/split-fetch"}
 PUSH = {
@@ -107,6 +107,5 @@ def test_a_url_with_a_line_break_refuses(
         check=True,
         timeout=30,
     )
-    # The sync reader's refusal for a line it cannot read is a ValueError.
-    with pytest.raises((refusal, ValueError)):
+    with pytest.raises(refusal):
         read(repo)

@@ -25,14 +25,28 @@ def require_listable(folder: str | Path, patterns: Sequence[str]) -> None:
             folders.clear()
 
 
+def has_no_git_entry(folder: Path) -> bool:
+    """True only when ``folder`` surely has no ``.git`` entry of its own."""
+    try:
+        (folder / ".git").lstat()
+    except FileNotFoundError:
+        return True
+    except OSError:
+        pass  # cannot tell, so it may be a checkout
+    return False
+
+
 def outside_every_checkout(folder: Path) -> bool:
     """True only when no ``.git`` entry is at or above ``folder``."""
-    for at in (folder, *folder.parents):
-        try:
-            (at / ".git").lstat()
-        except FileNotFoundError:
-            continue
-        except OSError:
-            pass  # cannot tell, so it may be a checkout
-        return False
-    return True
+    return all(has_no_git_entry(at) for at in (folder, *folder.parents))
+
+
+def surely_no_checkout(folder: Path) -> bool:
+    """True only when ``folder`` is missing or outside every checkout."""
+    try:
+        folder.stat()
+    except FileNotFoundError:
+        return True
+    except OSError:
+        pass  # cannot tell, so ask for the entry
+    return outside_every_checkout(folder)

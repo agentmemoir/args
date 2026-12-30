@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from argus.board.git import canonical_remote_url
+from argus.board.git import canonical_remote_url, listed_remote_urls
 from argus.conventions import board_repo, setting
 from argus.disk_read import outside_every_checkout
 from argus.gitsync.summary import summarize
@@ -223,15 +223,18 @@ def default_remote(repo: str | Path) -> str | None:
     return names[0] if len(names) == 1 else None
 
 
+def _listed_urls(repo: str | Path, *, push: bool) -> list[tuple[str, str]]:
+    """The (remote, URL) pairs git uses for fetch or push, or ``ReadFailed``."""
+    listing = git_read(repo, "remote", "-v")
+    try:
+        return listed_remote_urls(listing, push=push)
+    except ValueError as exc:
+        raise ReadFailed(f"{exc} in {repo}") from exc
+
+
 def remote_urls(repo: str | Path, remote: str, *, push: bool = False) -> list[str]:
-    args = ["remote", "get-url"]
-    if push:
-        args.append("--push")
-    args.extend(["--all", remote])
-    rc, out, _ = git(repo, *args)
-    if rc != 0:
-        return []
-    return [line.strip() for line in out.splitlines() if line.strip()]
+    """Every fetch (or push) URL git uses for ``remote``."""
+    return [url for name, url in _listed_urls(repo, push=push) if name == remote]
 
 
 def configured_remote_urls(repo: str | Path, *, push: bool = False) -> set[str]:
@@ -245,16 +248,7 @@ def configured_remote_urls(repo: str | Path, *, push: bool = False) -> set[str]:
     "cannot prove separate destinations" for a branch that had merely lost its
     remote copy.
     """
-    rc, out, _ = git(repo, "remote")
-    if rc != 0:
-        return set()
-    urls: set[str] = set()
-    for name in out.splitlines():
-        if name.strip():
-            urls.update(
-                canonical_remote_url(url) for url in remote_urls(repo, name, push=push)
-            )
-    return urls
+    return {canonical_remote_url(url) for _, url in _listed_urls(repo, push=push)}
 
 
 def classify(repo: str | Path, upstream: str) -> tuple[str, str, int, int, str]:
