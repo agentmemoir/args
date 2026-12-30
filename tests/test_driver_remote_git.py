@@ -22,7 +22,8 @@ from driver_maintenance_support import (
 # ``remote_git`` is not a git word, so a bounded call does not match.
 UNBOUNDED = re.compile(
     r'("\$CMD_GIT"|\$\{CMD_GIT:-git\}|(?<![\w$./{:-])git)'
-    r"( +-[Cc] +\S+| +--?[\w=.-]+)*"
+    # The three forms of an option never start alike, so matching stays linear.
+    r"( +-[Cc] +[^ ]+| +-[pP]| +--[\w=.-]+)*"
     r" +(fetch|pull|push|clone|ls-remote|remote +(update|show|prune)|submodule +update)\b"
 )
 
