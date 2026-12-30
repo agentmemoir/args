@@ -117,7 +117,7 @@ Give each driver its own clone of the repository, its own `driver.runs` and `dri
 
 ## Lock files
 
-A symbolic link at a lock file name stops the work. Args does not open or lock the file that the link names. A link at `driver.lock` or `cron.lock` in the run-state folder stops the tick. A link at `args-driver-checkout.lock` in the Git common directory stops the tick before it takes new work. Each one raises one Needs You notice that names the lock, and the action is to remove the link. `--stop` and `--release` still go on when `driver.lock` is a link.
+A symbolic link at a lock file name stops the work. Args does not open or lock the file that the link names. A link at `args-driver.lock` or `cron.lock` in the run-state folder stops the tick. A link at `args-driver-checkout.lock` in the Git common directory stops the tick before it takes new work. Each one raises one Needs You notice that names the lock, and the action is to remove the link. `--stop` and `--release` still go on when `args-driver.lock` is a link. The two lock names of 0.1.0 are links that Args makes itself, so leave them in place: see [Upgrading from 0.1.0](upgrading-from-0.1.0.md).
 
 The crontab line that `--check` prints does not give `flock` a link at `cron.lock`. If your crontab holds an older line for the configuration, replace it with the printed one.
 

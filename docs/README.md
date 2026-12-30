@@ -14,6 +14,7 @@ These pages cover all of Args. Start with the [project README](../README.md) for
 | [program-files.md](program-files.md) | The map of the files inside the program folder. |
 | [checks.md](checks.md) | The checks, and what each one proves. |
 | [issues.md](issues.md) | The GitHub issue work source. |
+| [upgrading-from-0.1.0.md](upgrading-from-0.1.0.md) | The renamed command, what carries over from 0.1.0, and how to go back. |
 | [auditing-args-defensive.md](auditing-args-defensive.md) | The checklist for a read-only security audit, and what it cannot show. |
 
 ## Worked Example
