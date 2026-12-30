@@ -36,6 +36,8 @@ SHELL_ALLOWED = {
     # the type check after the open refuses it. Nothing is written to the lock.
     'lib-driver-checkout.sh|if { exec 9<>"$LOCK"; } 2>/dev/null && driver_fd_is_regular 9; then',
     'lib-driver-checkout.sh|{ exec 8<>"$lock"; } 2>/dev/null || return 1',
+    # The v0.1.0 lock, opened the same way before it is replaced by a link.
+    'lib-driver-legacy.sh|{ exec 7<>"$1"; } 2>/dev/null && driver_fd_is_regular 7 || exit 4',
     # The worktree's own link to its run-folder top: it is made only in a worktree
     # just added, and the round refuses when Git does not ignore the link.
     'lib-driver-repair.sh|ln -s "$REPO/$top" "$wt/$top"',

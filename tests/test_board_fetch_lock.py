@@ -147,7 +147,7 @@ def test_a_lock_won_on_a_file_the_name_has_left_makes_no_fetch(
     def lock_and_lose_the_name(descriptor: int, operation: int) -> None:
         real_flock(descriptor, operation)
         if operation != fcntl.LOCK_UN:
-            lock_path.unlink()
+            lock_path.unlink(missing_ok=True)
 
     monkeypatch.setattr(fcntl, "flock", lock_and_lose_the_name)
     with pytest.raises(CoordinationUnavailable, match="changed while it was locked"):

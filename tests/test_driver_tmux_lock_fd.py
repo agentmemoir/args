@@ -76,7 +76,7 @@ def test_session_ensure_leaves_the_driver_lock_free(
     script = SNIPPET.replace("@OPEN@", open_redirect).replace("@FD@", str(fd))
     with tempfile.TemporaryDirectory(prefix="ag-tl-") as work_name:
         work = Path(work_name)
-        lock = work / "driver.lock"
+        lock = work / "args-driver.lock"
         lock.touch()
         socket = work / "tmux.sock"
         env = {key: value for key, value in os.environ.items() if key != "TMUX"}

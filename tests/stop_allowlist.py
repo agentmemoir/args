@@ -233,4 +233,18 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_lock_open|return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_fd_is_regular 8 || return 1#1
     driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_lock_open || return 1#1
+    driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_take|driver_legacy_checkout_retire "$lock" || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:driver_lock_take|driver_legacy_driver_take || return 1#1
+    driver/lib-driver-drive.sh	return_nonzero	fn:_drive|! driver_legacy_checkout_bad || return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_retire|[ "$(readlink "$1")" = "$2" ] || return 3#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_retire|[ ! -e "$1" ] || [ -f "$1" ] || return 4#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_retire|{ exec 7<>"$1"; } 2>/dev/null && driver_fd_is_regular 7 || exit 4#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_retire|driver_flock 7 && driver_lock_fd_holds_the_name 7 "$1" || exit 1#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_retire|exit 1#1
+    driver/lib-driver-legacy.sh	exit_nonzero	fn:driver_legacy_driver_take|3) exit 1 ;;#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_blocker|[ "$(readlink "$old")" != "${1##*/}" ] || return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_blocker|return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_blocker|return 1#2
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_bad|lock="$(driver_checkout_lock)" || return 1#1
+    driver/lib-driver-legacy.sh	return_nonzero	fn:driver_legacy_checkout_bad|return 1#1
 """

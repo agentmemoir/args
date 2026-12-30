@@ -12,7 +12,7 @@ from driver_maintenance_support import git, shell
 SETUP = """
 log_print() { log "$*"; }
 notify() { log "NOTIFY $*"; }
-LOCK="$RUN_DIR/driver.lock"; LOG="$RUN_DIR/driver.log"
+LOCK="$RUN_DIR/args-driver.lock"; LOG="$RUN_DIR/driver.log"
 """
 
 
@@ -34,12 +34,12 @@ def _notice(shown: str) -> str:
 def test_a_linked_driver_lock_raises_one_notice_until_it_returns(
     tmp_path: Path,
 ) -> None:
-    lock = tmp_path / "driver.lock"
+    lock = tmp_path / "args-driver.lock"
     lock.symlink_to(tmp_path / "outside.txt")
     take = "( driver_lock_take ) || :\n"
 
     shell(tmp_path, SETUP + take + take)
-    notice = _notice("driver.lock in the run-state folder")
+    notice = _notice("args-driver.lock in the run-state folder")
     assert _notices(tmp_path) == [notice]
 
     lock.unlink()
@@ -51,7 +51,7 @@ def test_a_linked_driver_lock_raises_one_notice_until_it_returns(
 
 
 def test_a_notice_that_could_not_be_sent_is_tried_again(tmp_path: Path) -> None:
-    (tmp_path / "driver.lock").symlink_to(tmp_path / "outside.txt")
+    (tmp_path / "args-driver.lock").symlink_to(tmp_path / "outside.txt")
     failed = 'notify() { log "NOTIFY $*"; NOTIFY_DEAD=1; }\n'
     take = "( driver_lock_take ) || :\n"
 
