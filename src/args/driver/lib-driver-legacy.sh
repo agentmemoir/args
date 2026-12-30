@@ -59,7 +59,7 @@ driver_legacy_driver_retire() {
   local old="${LOCK%/*}/driver.lock" shown="driver.lock in the run-state folder" rc=0
   driver_legacy_retire "$old" "${LOCK##*/}" || rc=$?
   case "$rc" in
-    0) rm -f "$RUN_DIR/log-last-notice-driver.lock" ;;
+    0) [ ! -e "$RUN_DIR/log-last-notice-driver.lock" ] || rm -f "$RUN_DIR/log-last-notice-driver.lock" ;;
     3) driver_lock_linked "$old" "$shown" || : ;;
     4) driver_lock_nonregular "$old" "$shown" || : ;;
   esac
@@ -104,13 +104,16 @@ driver_legacy_checkout_blocker() {   # <new>
 # True, after the refusal line and its notice, when that name is a link to anything
 # else or is not a regular file. The tick asks before it takes a claim.
 driver_legacy_checkout_bad() {
-  local lock old
+  local lock old sent="$RUN_DIR/log-last-notice-argus-driver-checkout.lock"
   lock="$(driver_checkout_lock)" || return 1
   old="${lock%/*}/argus-driver-checkout.lock"
   if [ ! -L "$old" ]; then
     driver_lock_nonregular "$old" "$DRIVER_LEGACY_CHECKOUT_SHOWN"
     return
   fi
-  [ "$(readlink "$old")" != "${lock##*/}" ] || { rm -f "$RUN_DIR/log-last-notice-argus-driver-checkout.lock"; return 1; }
+  if [ "$(readlink "$old")" = "${lock##*/}" ]; then
+    [ ! -e "$sent" ] || rm -f "$sent"
+    return 1
+  fi
   driver_lock_linked "$old" "$DRIVER_LEGACY_CHECKOUT_SHOWN"
 }
