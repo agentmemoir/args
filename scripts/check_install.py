@@ -16,7 +16,7 @@ installed package's path:
 The example's run-state folder (`examples/runs`) is created when missing; it is
 git-ignored.
 
-    python3 scripts/check_install.py dist/args-0.1.0-py3-none-any.whl
+    python3 scripts/check_install.py dist/args-0.2.0-py3-none-any.whl
 """
 
 from __future__ import annotations
