@@ -62,7 +62,7 @@ repair_remote() {
 # not the local tracking refs, so a clone whose fetch refspec leaves them behind does
 # not see a pushed commit as unpushed. No answer counts as not pushed, so the work is kept.
 repair_pushed() {
-  lockfree "$CMD_GIT" -C "$1" ls-remote "$(repair_remote "$1")" 2>/dev/null \
+  remote_git -C "$1" ls-remote "$(repair_remote "$1")" 2>/dev/null \
     | S="$2" awk 'index($2, "refs/heads/") == 1 && $1 == ENVIRON["S"] { found = 1 } END { exit !found }'
 }
 
@@ -75,7 +75,7 @@ repair_worktree_add() {
   local key="$1" branch="$2" wt top remote exclude note why
   wt="$(repair_worktree "$key")"
   remote="$(repair_remote "$REPO")"
-  lockfree "$CMD_GIT" -C "$REPO" fetch --quiet "$remote" \
+  remote_git -C "$REPO" fetch --quiet "$remote" \
     "+refs/heads/$branch:refs/remotes/$remote/$branch" >/dev/null 2>&1 \
     || { log "repair $key: could not fetch $branch; the next tick retries"; return 1; }
   lockfree "$CMD_GIT" -C "$REPO" worktree add --quiet --detach "$wt" "$remote/$branch" >/dev/null 2>&1 \
@@ -163,7 +163,7 @@ PY
 }
 
 repair_launch() {
-  local key="$1" task="$2" branch="$3" head="$4" launch quoted setting
+  local key="$1" task="$2" branch="$3" head="$4" item="$5" launch quoted setting
   glide_has_run_root \
     || { repair_refuse "$key" "$head" "glide has no 'run --run-root' flag; update glide"; return 1; }
   repair_worktree_add "$key" "$branch" \
@@ -173,7 +173,7 @@ repair_launch() {
     printf -v quoted ' %q' "$setting"
     launch="$launch$quoted"
   done
-  printf -v quoted ' --repair-session %q %q %q' "$key" "$task" "$branch"
+  printf -v quoted ' --repair-session %q %q %q %q' "$key" "$task" "$branch" "$item"
   launch="$launch$quoted"
   9>&- tmux_session_ensure \
     || { repair_refuse "$key" "$head" "the tmux session '$SESSION' could not be created"; repair_worktree_remove "$(repair_worktree "$key")"; return 1; }
@@ -186,7 +186,7 @@ repair_launch() {
 
 # The head commit of one branch, as the remote reports it. Empty when it cannot answer.
 repair_remote_head() {
-  lockfree "$CMD_GIT" -C "$REPO" ls-remote "$(repair_remote "$REPO")" "refs/heads/$1" 2>/dev/null \
+  remote_git -C "$REPO" ls-remote "$(repair_remote "$REPO")" "refs/heads/$1" 2>/dev/null \
     | R="refs/heads/$1" awk '$2 == ENVIRON["R"] { print $1; exit }'
 }
 
@@ -198,13 +198,23 @@ repair_stop() {
   log "repair: $1; no new work this tick, the next tick retries"
 }
 
+# Whether this machine may write to an item's pull request (gitsync/pr_owner.py).
+# $1 is phase:<number> or issue:<number>. REPAIR_REFUSED names why not, and a
+# check that cannot run refuses.
+repair_owned() {
+  REPAIR_REFUSED="$("$PYTHON" "$ARGUS/gitsync/pr_owner.py" "${ARGUS_CONFIG_ARGS[@]}" --root "$REPO" \
+    --machine-id "$PHASE_MACHINE_ID" "--${1%%:*}" "${1#*:}" </dev/null 2>/dev/null)" && return 0
+  [ -n "$REPAIR_REFUSED" ] || REPAIR_REFUSED="the owner check could not run"
+  return 1
+}
+
 # The tick's repair step. $1 is the pending-review snapshot. A launched round
 # sets PENDING_PUBLISHED, the tick's "no new work" signal, so the repair runs
 # before any new work. A failed read sets REPAIR_STOP, which ends the tick the
 # same way. While REPAIR_HOLD_LAUNCH is 1 (the phase window runs), the reads and
 # notices still run, and no round starts.
 repair_tick() {
-  local rows pr branch draft key out rc msg notice cleared what pr_head waiting
+  local rows pr branch draft item key out rc msg notice cleared what pr_head waiting
   [ -n "${REPAIR_PIPELINE:-}" ] || return 0
   [ -z "${DRIVER_STUB_COORDINATION:-}" ] || return 0
   [ ! -f "$HALT" ] || return 0
@@ -217,9 +227,10 @@ repair_tick() {
   rows="$(printf '%s' "$1" | "$PYTHON" -P -c 'import json, sys
 for row in json.load(sys.stdin).get("awaiting_review", []):
     if row.get("pull_request") and row.get("branch"):
-        print(row["pull_request"], row["branch"], "yes" if row.get("draft") else "no")')" \
+        kind = "issue" if "issue" in row else "phase"
+        print(row["pull_request"], row["branch"], "yes" if row.get("draft") else "no", f"{kind}:{row.get(kind)}")')" \
     || { repair_stop "the pull request list could not be read"; return 0; }
-  while read -r pr branch draft; do
+  while read -r pr branch draft item; do
     [ -n "$pr" ] || continue
     key="${pr%/}"; key="${key##*/}"
     pr_head="$(repair_remote_head "$branch")"
@@ -255,13 +266,14 @@ for row in json.load(sys.stdin).get("awaiting_review", []):
           log "repair $key waits: the phase window is running"
           continue
         fi
+        repair_owned "$item" || { log_changed "repair-owner-$key" "repair $key: no round starts: $REPAIR_REFUSED"; continue; }
         # The round is counted before it launches. A round that cannot be counted never
         # launches. A launch refused before any agent runs is taken back on the next tick.
         "$PYTHON" "$ARGUS/gitsync/repair_cli.py" "${ARGUS_CONFIG_ARGS[@]}" \
           --pull-request "$pr" --run-dir "$RUN_DIR" --launched --head "$pr_head" \
           --attempts "$REPAIR_ATTEMPTS" --wait "$REPAIR_WAIT" </dev/null >/dev/null \
           || { log "repair $key: the round could not be counted; no round starts"; continue; }
-        repair_launch "$key" "$(selection_value task <<<"$out")" "$branch" "$pr_head" </dev/null \
+        repair_launch "$key" "$(selection_value task <<<"$out")" "$branch" "$pr_head" "$item" </dev/null \
           || continue
         PENDING_PUBLISHED=$((PENDING_PUBLISHED + 1))
         return 0 ;;
@@ -351,7 +363,7 @@ base_sync_repair() {  # <key> <worktree> <branch>
 }
 
 run_repair_session() {
-  local key="$1" task="$2" branch="$3" wt saves start rc=0 prior_state fresh_args=() head base_line
+  local key="$1" task="$2" branch="$3" item="$4" wt saves start rc=0 prior_state fresh_args=() head base_line
   local folder before_file after
   wt="$(repair_worktree "$key")"
   # The head the launch was made on: the branch as the launch fetched it.
@@ -361,6 +373,10 @@ run_repair_session() {
   tmux_set_title "repair $key running"
   if ! cd "$wt"; then
     repair_refuse "$key" "$head" "its worktree is missing"
+  elif ! repair_owned "$item"; then
+    repair_refuse "$key" "$head" "$REPAIR_REFUSED"
+    cd "$REPO" || true
+    repair_worktree_remove "$wt" none || true
   else
     # The start of the round, before the agent launches (belief 10): the branch is
     # brought up to its base first, so the agent never starts on a stale branch.
@@ -406,7 +422,9 @@ run_repair_session() {
         else
           log "repair $key: the round pushed its commit ${after:0:7} to $branch; the next tick reads the new checks"
         fi
-      elif lockfree "$CMD_GIT" -C "$wt" push --quiet "$(repair_remote "$REPO")" "HEAD:refs/heads/$branch" >/dev/null 2>&1; then
+      elif ! repair_owned "$item"; then
+        log "repair $key: nothing pushed to $branch: $REPAIR_REFUSED"
+      elif remote_git -C "$wt" push --quiet "$(repair_remote "$REPO")" "HEAD:refs/heads/$branch" >/dev/null 2>&1; then
         log "repair $key: pushed to $branch; the next tick reads the new checks"
       else
         log "repair $key: could not push to $branch (rc=$?)"

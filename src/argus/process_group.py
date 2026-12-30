@@ -1,6 +1,9 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Run a command in a process group of its own that stops with this process."""
+"""Run a command in a process group of its own that stops with this process.
+
+Run as a script, ``<seconds> <command>...``, it also bounds the command's time.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +11,7 @@ import contextlib
 import os
 import signal
 import subprocess
+import sys
 from collections.abc import Generator
 from typing import Any
 
@@ -66,3 +70,18 @@ def process_group(
             signal.signal(number, handler)
         if held and not started:
             deliver(held[0])  # the command did not start
+
+
+def main(argv: list[str]) -> int:
+    """The command's exit status, or 124 when the time limit stops its group."""
+    limit = float(argv[0])
+    try:
+        with process_group(argv[1:]) as proc:
+            return proc.wait(timeout=limit)
+    except subprocess.TimeoutExpired:
+        print(f"no answer within {limit:g} s: stopped", file=sys.stderr)
+        return 124
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

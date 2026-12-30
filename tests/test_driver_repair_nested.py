@@ -171,7 +171,7 @@ SELF=driver
 glide_has_run_root() { return 0; }
 tmux_session_ensure() { return 0; }
 tmux_phase_window_open() { return 1; }
-repair_launch 7 task feature/fixture head || true
+repair_launch 7 task feature/fixture head phase:100010 || true
 [ -e "$wt/new" ] && [ ! -e "$wt.2" ] && echo cleared
 repair_worktree_add 7 feature/fixture
 base_sync_repair() { BASE_SYNC_STATE=clean BASE_SYNC_NOTE=""; }
@@ -179,7 +179,7 @@ terminal_state_of_file() { :; }
 fake_glide() { basename "$PWD"; }
 CMD_GLIDE=fake_glide REPAIR_PIPELINE=pipeline PIDFILE="$TEST_ROOT/pid"
 ARGUS_CONFIG_FILE=config.json
-(run_repair_session 7 task feature/fixture)
+(run_repair_session 7 task feature/fixture phase:100010)
 [ -e "$wt/new" ] && [ ! -e "$wt.2" ] && echo removed
 """,
     )

@@ -18,6 +18,7 @@ from typing import Any, cast
 from argus import conventions
 from argus.conventions import phase_run_dir
 from argus.gitsync.gh_gate import _gh
+from argus.gitsync.pr_owner import write_refusal
 from argus.gitsync.pr_signal_fetch import Fetch, Snapshot, fetch_snapshot
 from argus.gitsync.pr_signal_store import WRITES_FILE, append_log, now, read_snapshot
 from argus.gitsync.pr_signal_trust import Visibility, build_visibility
@@ -236,6 +237,8 @@ def mode_signal_reply(
     ref = pull_request_ref(receipt.get("pull_request")) if receipt else None
     if ref is None:
         return _refused("the phase has no pull request")
+    if refusal := write_refusal(root, "phase", int(phase)):
+        return _refused(refusal)
     try:
         visibility = build_visibility(root)
     except IssuesUnavailable as exc:

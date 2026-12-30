@@ -20,6 +20,8 @@ REPAIR_PIPELINE=repair.yaml
 glide_stub() { log "GLIDE $*"; }
 base_stub() {
   local a
+  # The bound on a remote git call is the real program.
+  case "${2:-}" in */process_group.py) "$TEST_PYTHON" "$@"; return ;; esac
   log "BASE_SYNC"
   for a in "$@"; do log "ARG $a"; done
   printf '%s\\n' "$BASE_OUT"
@@ -35,7 +37,7 @@ def _round(tmp_path: Path, base_rc: int, base_out: str, branch: str) -> list[str
 BASE_RC={base_rc}
 BASE_OUT={shlex.quote(base_out)}
 mkdir -p "$RUN_DIR/repair-worktree-k1"
-( run_repair_session k1 "fix the checks" {shlex.quote(branch)} ) || true
+( run_repair_session k1 "fix the checks" {shlex.quote(branch)} phase:100010 ) || true
 cat "$RUN_DIR/events"
 """
     )
@@ -84,7 +86,7 @@ BASE_RC={base_rc}
 BASE_OUT={shlex.quote(base_out)}
 mkdir -p "$RUN_DIR/repair-worktree-k1"
 printf '%s' {shlex.quote(before)} >"$RUN_DIR/repair-k1.base"
-( run_repair_session k1 "fix the checks" feature/x ) || true
+( run_repair_session k1 "fix the checks" feature/x phase:100010 ) || true
 cat "$RUN_DIR/repair-k1.base" 2>/dev/null || echo NO_NOTE
 """
     )
@@ -131,7 +133,7 @@ glide_stub() {{
   log "GLIDE $*"
   {agent}
 }}
-( run_repair_session k1 "fix the checks" feature/x ) || true
+( run_repair_session k1 "fix the checks" feature/x phase:100010 ) || true
 cat "$RUN_DIR/events"
 """
     )

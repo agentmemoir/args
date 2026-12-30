@@ -56,6 +56,8 @@ claim_renew() { :; }
 # The shell harness has no board. A test that asserts a fence refusal overrides
 # this with its own stub; every other stop in these cases is an owned one.
 board_assert_owner() { return 0; }
+# tests/test_pr_owner.py drives the real owner check.
+repair_owned() { return 0; }
 prune() { :; }
 repair_due() { return 1; }
 work_preflight() { return 0; }

@@ -1,0 +1,1 @@
+Every remote git call of the driver scripts now runs under a 180 s time limit and no git of the driver can wait at a credential prompt, so a silent remote no longer holds the queue. ([#504](https://github.com/agentmemoir/args/issues/504))

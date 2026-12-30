@@ -204,8 +204,9 @@ STOP_ALLOWLIST = r"""
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "the tmux session '$SESSION' could not be created"; repair_worktree_remove "$(repair_worktree "$key")"; return 1; }#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "the tmux window did not open"; repair_worktree_remove "$(repair_worktree "$key")"; return 1; }#1
     driver/lib-driver-repair.sh	exit_nonzero	fn:run_repair_session|trap 'rm -f "$PIDFILE"; exit 130' HUP INT TERM#1
+    driver/lib-driver-repair.sh	return_nonzero	fn:repair_owned|return 1#1
     driver/lib-driver-repair.sh	return_nonzero	fn:repair_launch||| { repair_refuse "$key" "$head" "glide has no 'run --run-root' flag; update glide"; return 1; }#1
-    driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 4 ] || { echo "usage: phase-driver.sh --repair-session <id> <task-file> <branch>" >&2; exit 2; }#1
+    driver/phase-driver.sh	exit_nonzero	fn:<top>|[ "$#" -eq 5 ] || { echo "usage: phase-driver.sh --repair-session <id> <task-file> <branch> <item>" >&2; exit 2; }#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|common="$(lockfree ${CMD_GIT:-git} -C "$REPO" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_lock|[ -n "$common" ] || return 1#1
     driver/lib-driver-checkout.sh	return_nonzero	fn:driver_checkout_held|lock="$(driver_checkout_lock)" || return 1#1

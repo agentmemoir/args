@@ -108,8 +108,9 @@ mkdir -p "$ROOT/wt"
 repair_worktree() { printf '%s' "$ROOT/wt"; }
 base_sync_repair() { BASE_SYNC_STATE=failed; }
 repair_refuse() { printf '%s' "$3" > "$ROOT/refused"; }
+repair_owned() { return 0; }
 printf 'base is behind\x00 origin\n' > "$RUN_DIR/repair-k.base"
-run_repair_session k main feature/x
+run_repair_session k main feature/x phase:100010
 """,
         ("/run/repair-k.base",),
         lambda root: (
