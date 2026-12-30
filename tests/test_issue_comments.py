@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues import comments
-from argus.issues.client import IssueClient
-from argus.issues.comments import read_comments
-from argus.issues.task import render
-from argus.issues.transport import IssuesUnavailable
-from argus.issues.trust import Trust
+from args import conventions
+from args.issues import comments
+from args.issues.client import IssueClient
+from args.issues.comments import read_comments
+from args.issues.task import render
+from args.issues.transport import IssuesUnavailable
+from args.issues.trust import Trust
 from issues_fixture import (
     GROUPS,
     argv,

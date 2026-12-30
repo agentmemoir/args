@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A folder Argus owns is made when it is missing, and the line names it."""
+"""A folder Args owns is made when it is missing, and the line names it."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from argus import owned_folder
+from args import owned_folder
 
 HELPER = Path(owned_folder.__file__).resolve()
 
@@ -19,7 +19,7 @@ def test_a_missing_folder_is_made_and_named(tmp_path: Path) -> None:
     folder = tmp_path / "runs" / "driver-state"
     line = owned_folder.ensure_owned_folder("driver state folder", folder)
     assert folder.is_dir()
-    assert line == f"argus: created driver state folder {folder}"
+    assert line == f"args: created driver state folder {folder}"
 
 
 def test_a_present_folder_adds_no_line(tmp_path: Path) -> None:
@@ -46,7 +46,7 @@ def test_the_driver_runs_it_as_a_script_and_gets_the_line(tmp_path: Path) -> Non
     )
     assert done.returncode == 0, done.stderr
     assert folder.is_dir()
-    assert done.stderr.strip() == f"argus: created run-state folder {folder}"
+    assert done.stderr.strip() == f"args: created run-state folder {folder}"
 
 
 def test_a_refused_folder_exits_nonzero_with_a_cause(tmp_path: Path) -> None:

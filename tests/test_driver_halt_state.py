@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 
 def load_helper():
@@ -39,12 +39,12 @@ for name in lib-driver-log lib-driver-run lib-driver-halt-record lib-driver-laun
   . "$TEST_DRIVER/$name.sh"
 done
 PYTHON="$TEST_PYTHON"
-ARGUS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"
+ARGS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT/run"; mkdir -p "$RUN_DIR"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"
 CLAIM="$RUN_DIR/claim"; CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
 DRY_RUN=0; work_kind=phase
-ARGUS_CONFIG_ARGS=()
+ARGS_CONFIG_ARGS=()
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }
 ts() { printf fixture-time; }
 notify_phase() { :; }

@@ -9,11 +9,11 @@ from unittest.mock import ANY
 
 import pytest
 
-from argus.board.reservations import ReservationFenced
-from argus.gitsync import issue_modes
-from argus.gitsync import mode_open_pr as open_pr_module
-from argus.gitsync.git import ConfigError, git
-from argus.gitsync.issue_modes import (
+from args.board.reservations import ReservationFenced
+from args.gitsync import issue_modes
+from args.gitsync import mode_open_pr as open_pr_module
+from args.gitsync.git import ConfigError, git
+from args.gitsync.issue_modes import (
     issue_mode,
     mode_issue_branch,
     mode_issue_checkpoint,

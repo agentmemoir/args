@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.phases.index import audit
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.phases.index import audit
 
 INDEX = (
     "# Index\n\n"

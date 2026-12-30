@@ -21,7 +21,7 @@ FAULTS = (
         {
             "name": "entrypoint-halt-changed",
             "breaks": "the installed command changes the shell driver's halt and notification",
-            "file": "bin/argus",
+            "file": "bin/args",
             "find": "args = sys.argv[1:]",
             "replace": "args = sys.argv[1:]\nos.environ['DRIVER_STUB_RC'] = '0'\nos.environ['DRIVER_STUB_SLEEP'] = '0'",
             "check": "entrypoint",
@@ -31,7 +31,7 @@ FAULTS = (
         {
             "name": "launchability-guard-removed",
             "breaks": "the folder cannot be read and cannot be launched from",
-            "file": "src/argus/driver/lib-driver-config.sh",
+            "file": "src/args/driver/lib-driver-config.sh",
             "find": 'work_preflight() {\n  PREFLIGHT_REASON=""',
             "replace": 'work_preflight() {\n  PREFLIGHT_REASON=""\n'
             "  return 0  # FAULT: guard disabled",
@@ -41,7 +41,7 @@ FAULTS = (
         {
             "name": "launchability-guard-below-reservation",
             "breaks": "the guard runs, but only after the phase is already claimed",
-            "file": "src/argus/driver/lib-driver-drive.sh",
+            "file": "src/args/driver/lib-driver-drive.sh",
             "find": "  if ! work_preflight; then\n"
             '    log "$PREFLIGHT_REASON; refusing to launch"\n'
             "    return 1\n  fi\n",
@@ -66,8 +66,8 @@ FAULTS = (
         },
         {
             "name": "config-paths-anchored-on-cwd",
-            "breaks": "relative config paths name different folders when Argus runs elsewhere",
-            "file": "src/argus/config/loader.py",
+            "breaks": "relative config paths name different folders when Args runs elsewhere",
+            "file": "src/args/config/loader.py",
             "find": "        candidate = config_dir / candidate",
             "replace": "        candidate = Path.cwd() / candidate  # FAULT: anchor on cwd",
             "check": "entrypoint",
@@ -77,8 +77,8 @@ FAULTS = (
         {
             "name": "fixture-config-not-passed-to-tools",
             "breaks": "the phase notifier does not receive the fixture config",
-            "file": "src/argus/driver/lib-driver-notify.sh",
-            "find": '  local args=("${ARGUS_CONFIG_ARGS[@]}" --phase-file "$phase_file" --event "$event" --quiet-minutes "$quiet_minutes")',
+            "file": "src/args/driver/lib-driver-notify.sh",
+            "find": '  local args=("${ARGS_CONFIG_ARGS[@]}" --phase-file "$phase_file" --event "$event" --quiet-minutes "$quiet_minutes")',
             "replace": '  local args=(--phase-file "$phase_file" --event "$event" --quiet-minutes "$quiet_minutes")  # FAULT: config not passed',
             "cases": "launch",
             # The self-test checks the notifier's real start and completion messages.
@@ -87,9 +87,9 @@ FAULTS = (
         {
             "name": "publisher-lookup-answers-nothing-found",
             "breaks": "the selector answers without its bundled publisher",
-            "file": "src/argus/phases/select.py",
-            "find": "        from argus.gitsync.review import awaiting_review",
-            "replace": "        return None  # FAULT: publisher unavailable but lookup succeeds\n        from argus.gitsync.review import awaiting_review",
+            "file": "src/args/phases/select.py",
+            "find": "        from args.gitsync.review import awaiting_review",
+            "replace": "        return None  # FAULT: publisher unavailable but lookup succeeds\n        from args.gitsync.review import awaiting_review",
             "cases": "recovery_sources",
             "expect": "--check failed on an unconfigured machine",
         },
@@ -97,7 +97,7 @@ FAULTS = (
             "name": "group-declaration-missing-swallowed",
             "breaks": "a phase with no together declaration is handed a group of "
             "itself instead of being refused",
-            "file": "src/argus/phases/group.py",
+            "file": "src/args/phases/group.py",
             "find": "        raise ReservationGroupMissing(\n"
             "            f\"{path} has no '### Reservation Group' section\", document=path\n"
             "        )",
@@ -111,7 +111,7 @@ FAULTS = (
             "name": "group-claim-not-atomic",
             "breaks": "only the first member of a group is reserved, so half a "
             "group can be claimed",
-            "file": "src/argus/board/store_group.py",
+            "file": "src/args/board/store_group.py",
             "find": "            records: list[Any] = []\n"
             "            for key in keys:\n"
             "                number = int(key)",
@@ -127,7 +127,7 @@ FAULTS = (
             "name": "group-already-completed-swallowed",
             "breaks": "a group whose every member is completed is claimed instead "
             "of being refused, so a finished group is reserved anew",
-            "file": "src/argus/select/group.py",
+            "file": "src/args/select/group.py",
             "find": "    if not remainder:",
             "replace": "    if False:  # FAULT: an all-completed group is not refused",
             "check": "phase_group",
@@ -138,7 +138,7 @@ FAULTS = (
             "name": "cooldown-refusal-swallowed",
             "breaks": "an expired claim in its cooldown is claimed instead of "
             "being refused, so two agents can run the same group",
-            "file": "src/argus/board/records.py",
+            "file": "src/args/board/records.py",
             "find": '        if existing.get("status") == EXPIRED_STATUS:\n'
             "            remaining = _cooldown_remaining(existing, number, now)\n"
             "            if remaining > 0:\n"
@@ -153,7 +153,7 @@ FAULTS = (
             "name": "release-writes-halt-marker",
             "breaks": "a release stops the run through the halt path, so it writes "
             "the halt marker instead of returning the group to the queue",
-            "file": "src/argus/driver/lib-driver-run.sh",
+            "file": "src/args/driver/lib-driver-run.sh",
             "find": '  if [ -f "$RELEASE" ]; then\n    rm -f "$RELEASE"\n'
             '  elif [ -n "$CUR_PHASE" ]; then',
             "replace": '  if false; then\n    rm -f "$RELEASE"\n'
@@ -167,7 +167,7 @@ FAULTS = (
             "name": "group-branch-ignored",
             "breaks": "a group's one branch is not asked for, so each member gets a "
             "branch of its own and the group publishes several",
-            "file": "src/argus/gitsync/mode_branch.py",
+            "file": "src/args/gitsync/mode_branch.py",
             "find": "        branch=group_branch(root, group, phases_dir) if group "
             "else None,",
             "replace": "        branch=None,  # FAULT: the group's one branch is not used",
@@ -181,7 +181,7 @@ FAULTS = (
             "breaks": "the group the board reports is not taken from the selection, so "
             "a member of a held group is run as a single phase on a branch "
             "of its own",
-            "file": "src/argus/driver/lib-driver-select-flow.sh",
+            "file": "src/args/driver/lib-driver-select-flow.sh",
             "find": '        if [ "$work_kind" = issue ]; then group_take_selection ""; else group_take_selection "$selection"; fi\n'
             '        if [ "$RECOVER_OWN_CLAIM" = 1 ] \\\n',
             "replace": "        true  # FAULT: the group array is ignored\n"
@@ -196,7 +196,7 @@ FAULTS = (
             "breaks": "the tick loop never renews a running claim, so the board "
             "expires a live run's claim and another machine may take the "
             "work",
-            "file": "src/argus/driver/lib-driver-drive.sh",
+            "file": "src/args/driver/lib-driver-drive.sh",
             "find": "  if tmux_busy; then\n    claim_renew\n    check_stall\n",
             "replace": "  if tmux_busy; then\n"
             "    true  # FAULT: the running claim is never renewed\n"
@@ -210,7 +210,7 @@ FAULTS = (
             "name": "release-keeps-manual-stop-hold",
             "breaks": "a release leaves the manual-stop hold in place, so the "
             "release the docs name as a stopped line's exit cannot free it",
-            "file": "src/argus/driver/lib-driver-control.sh",
+            "file": "src/args/driver/lib-driver-control.sh",
             "find": '  rm -f "$RUN_DIR/stopped-claim"\n'
             "  # The array the run covered, for the log line below.",
             "replace": "  # The array the run covered, for the log line below.",
@@ -222,7 +222,7 @@ FAULTS = (
         {
             "name": "selector-refusal-swallowed",
             "breaks": "a refusal with no JSON result reports a Python traceback instead of nothing",
-            "file": "src/argus/driver/lib-driver-select.sh",
+            "file": "src/args/driver/lib-driver-select.sh",
             "find": 'try:\n    print(json.load(sys.stdin).get(sys.argv[1], ""))\n'
             "except ValueError:\n    pass",
             "replace": 'print(json.load(sys.stdin).get(sys.argv[1], ""))',
@@ -239,7 +239,7 @@ FAULTS = (
             "name": "resume-record-consumed-before-the-launch",
             "breaks": "a refused resume consumes the record, so the halt it is standing "
             "on can no longer be retried",
-            "file": "src/argus/driver/lib-driver-resume.sh",
+            "file": "src/args/driver/lib-driver-resume.sh",
             "find": '  local target="$requested" run_dir reason\n  RESUME_REFUSAL=""\n',
             "replace": '  local target="$requested" run_dir reason\n'
             '  RESUME_REFUSAL=""\n'
@@ -253,7 +253,7 @@ FAULTS = (
             "name": "resume-not-run-on-a-cleared-marker",
             "breaks": "clearing the halt marker advances the queue instead of resuming "
             "the recorded phase",
-            "file": "src/argus/driver/lib-driver-drive.sh",
+            "file": "src/args/driver/lib-driver-drive.sh",
             "find": '  if [ ! -f "$HALT" ] && [ -f "$HALT_RECORD" ]; then\n'
             "    RESUME_FROM_TICK=1\n"
             "    _drive_resume\n"

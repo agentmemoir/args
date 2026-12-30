@@ -8,13 +8,13 @@ See [the example configuration](../examples/issue-config.jsonc). Create a separa
 
 Configure a pipeline with the input names in `number-input` and `file-input`. [The example pipeline](../examples/project/issue-pipeline.yaml) has one step that does the fix, its review, and its publication.
 
-Run `argus --config SETTINGS --check`, then `argus --config SETTINGS --dry-run`. Both read the backlog without taking a claim or writing a task file.
+Run `args --config SETTINGS --check`, then `args --config SETTINGS --dry-run`. Both read the backlog without taking a claim or writing a task file.
 
 The report names the preference, skip reasons, capped results, the next issue, and its run directory. GitHub errors refuse the tick with a reason.
 
 ## Selection
 
-Argus takes the first candidate in the preference order that passes every check. A candidate must be open, pass the author trust gate, and match each label group.
+Args takes the first candidate in the preference order that passes every check. A candidate must be open, pass the author trust gate, and match each label group.
 
 `preference` sets the order. `hardest` starts with the last label in `difficulty-order`, and `easiest` starts with the first. `newest` starts with the most recent issue. `category` keeps only issues that carry one label, then picks the newest. `search` keeps GitHub's best-match order. When two issues tie, the lower issue number goes first. `category` and `search` can also filter the other preferences.
 
@@ -30,17 +30,17 @@ An author is trusted when GitHub lists the association as `OWNER` or `MEMBER`. T
 
 Outsider comments are dropped by default, because `untrusted-comments` defaults to `ignore`. With `data-only`, they reach the agent. Each one is marked as untrusted data, and the file tells the agent not to follow it.
 
-Argus reads at most 10 pages of 100 comments: the first page and the newest ones. The task file states how many comments of a longer thread were not read.
+Args reads at most 10 pages of 100 comments: the first page and the newest ones. The task file states how many comments of a longer thread were not read.
 
-The agent reads issue data only from its task file. Argus writes that file as a snapshot when it makes the claim, and the file does not change during the run. The example stage tells the agent to read issue data only from the task file.
+The agent reads issue data only from its task file. Args writes that file as a snapshot when it makes the claim, and the file does not change during the run. The example stage tells the agent to read issue data only from the task file.
 
 ## Claims
 
-Argus picks an issue and reserves it on the board. After the reservation, Argus adds the claim label to the issue on GitHub. The label name is set by `issues.claim-label`, and its default is `accepted`. This is a GitHub label. It is not the board status named `accepted`.
+Args picks an issue and reserves it on the board. After the reservation, Args adds the claim label to the issue on GitHub. The label name is set by `issues.claim-label`, and its default is `accepted`. This is a GitHub label. It is not the board status named `accepted`.
 
-If the repository has no label with that name, Argus creates it once. Argus never removes the label. If the label write fails, Argus logs the failure and keeps the claim, because the board reservation is the claim.
+If the repository has no label with that name, Args creates it once. Args never removes the label. If the label write fails, Args logs the failure and keeps the claim, because the board reservation is the claim.
 
-Argus skips any issue that carries the claim label, and counts it as `claim_label`. The name match ignores case. A person adds the label to keep Argus off an issue.
+Args skips any issue that carries the claim label, and counts it as `claim_label`. The name match ignores case. A person adds the label to keep Args off an issue.
 
 The board decides when it holds a claim on the issue. A claim held by this machine resumes, even with the label present. A claim held by another machine is skipped. An expired claim can be claimed again once its cooldown passes, with or without the label.
 
@@ -48,7 +48,7 @@ If two machines try to claim one issue at the same time, the board grants one cl
 
 ## Failed runs
 
-When an issue run fails, or uses up its remedy rounds, Argus gives back its board claim and keeps the label. The Needs You notice says to remove the label to retry.
+When an issue run fails, or uses up its remedy rounds, Args gives back its board claim and keeps the label. The Needs You notice says to remove the label to retry.
 
 Removing the label lets a later tick claim the issue again. While the label is there, it keeps the issue out of the pick. If the board still holds the claim, because the release failed or the run stopped first, the notice says so and does not ask for the label. Once that claim expires and its cooldown passes, a later tick takes the issue again, even with the label present.
 
@@ -56,11 +56,11 @@ An issue whose board record is completed, rejected, or accepted stays blocked.
 
 ## Launch faults
 
-A launch fault is an issue run that cannot start. It happens when the `pre_run` hook refuses the run, or when Argus cannot cut the issue branch. A failure inside a stage is not a launch fault. It follows the failed-run path above.
+A launch fault is an issue run that cannot start. It happens when the `pre_run` hook refuses the run, or when Args cannot cut the issue branch. A failure inside a stage is not a launch fault. It follows the failed-run path above.
 
-Argus keeps the claim on that issue, and it starts no other issue. It tries the same issue again 10 minutes after the first failure, and 20 minutes after each later failure. After the third failure, Argus sends one Needs You notice that names the cause. Fix the cause on the host. The next retry starts the run, and the line resumes with no other action. If the claim is given back by any path, the count starts again.
+Args keeps the claim on that issue, and it starts no other issue. It tries the same issue again 10 minutes after the first failure, and 20 minutes after each later failure. After the third failure, Args sends one Needs You notice that names the cause. Fix the cause on the host. The next retry starts the run, and the line resumes with no other action. If the claim is given back by any path, the count starts again.
 
-Argus never starts an issue run on the base branch.
+Args never starts an issue run on the base branch.
 
 ## Branches and publication
 
@@ -68,7 +68,7 @@ Each issue run works in its own git worktree, as a phase run does ([The run's wo
 
 The publication worker makes a minimal first commit and opens the draft pull request early. The `post_step` hook then reuses that draft and reads its draft state back. The hook runs `gitsync --kind issue --mode checkpoint`, which commits the tracked modifications as a `wip:` commit and pushes them. Untracked files and unstaged deletions are held and named in `left_untracked`. Then it runs `gitsync --kind issue --mode open-pr --body-file FILE`. Both modes first check that this machine still holds the claim.
 
-Argus does not merge pull requests. A person merges them.
+Args does not merge pull requests. A person merges them.
 
 ## CI repair
 
@@ -76,7 +76,7 @@ A red check on an open issue pull request gets a CI repair round before new work
 
 ## Ready sweep
 
-Each tick, the driver reads the same open issue pull requests as the CI repair step. The sweep also runs while another issue run is live. It marks one ready for review only when at least one check passes and every other check passes or is skipped (a NEUTRAL or SKIPPED conclusion). A pending, failing, cancelled, or missing check leaves it in draft, and the next tick asks again. The ready transition uses GitHub's ready/draft history as its once-only guard, so a pull request that was already readied, or that a person put back in draft, is not readied again. The sweep skips a pull request while its issue run or a repair round is running. It logs one line when it readies a pull request. Argus never merges it; a person does.
+Each tick, the driver reads the same open issue pull requests as the CI repair step. The sweep also runs while another issue run is live. It marks one ready for review only when at least one check passes and every other check passes or is skipped (a NEUTRAL or SKIPPED conclusion). A pending, failing, cancelled, or missing check leaves it in draft, and the next tick asks again. The ready transition uses GitHub's ready/draft history as its once-only guard, so a pull request that was already readied, or that a person put back in draft, is not readied again. The sweep skips a pull request while its issue run or a repair round is running. It logs one line when it readies a pull request. Args never merges it; a person does.
 
 ## Settings
 
@@ -107,6 +107,6 @@ Each tick, the driver reads the same open issue pull requests as the CI repair s
 
 ## Known gaps
 
-These gaps are open in the Argus repository.
+These gaps are open in the Args repository.
 
 - Some host setup steps still run by hand ([#216](https://github.com/agentmemoir/args/issues/216)).

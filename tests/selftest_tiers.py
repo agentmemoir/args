@@ -37,11 +37,11 @@ from selftest_closure import case_reach
 from selftest_shards import driver_units, guard_units, shard_units
 
 ROOT = Path(__file__).resolve().parent.parent
-MAP_FILE = ROOT / "src/argus/driver/selftest-map.txt"
-DRIVER_DIR = ROOT / "src/argus/driver"
+MAP_FILE = ROOT / "src/args/driver/selftest-map.txt"
+DRIVER_DIR = ROOT / "src/args/driver"
 # Code under these prefixes can change a self-test result. A path under them that
 # nothing places makes the area run in full.
-CODE_ROOTS = ("src/argus/", "bin/")
+CODE_ROOTS = ("src/args/", "bin/")
 # A change to any of these changes how the gates run, so every area runs in full.
 WHOLE_TREE = (
     "Makefile",
@@ -58,7 +58,7 @@ GUARD_HARNESS = (
     "tests/issue_faults",
     "tests/issue_guards",
 )
-DEFAULT_FAULT_FILE = "src/argus/driver/phase-driver.sh"
+DEFAULT_FAULT_FILE = "src/args/driver/phase-driver.sh"
 # Shards per CI gate. Each shard runs on its own runner, so the gate's wall time is
 # its longest shard, not the sum.
 SHARDS = {"driver": 6, "guard": 8}
@@ -251,7 +251,7 @@ def _commands(area: str, plan: Plan) -> tuple[list[str], dict[str, str]]:
         env.pop("SELFTEST_CASES", None)
         if not plan.full:
             env["SELFTEST_CASES"] = " ".join(plan.names)
-        return [str(ROOT / "bin/argus"), "--self-test"], env
+        return [str(ROOT / "bin/args"), "--self-test"], env
     command = [sys.executable, str(ROOT / "tests/guard_faults.py")]
     if not plan.full:
         for name in plan.names:

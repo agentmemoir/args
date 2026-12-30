@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-import argus.config.cli as cfgmod
+import args.config.cli as cfgmod
 
 HERE = Path(__file__).resolve().parent
 SAMPLE = HERE.parent / "config.sample.jsonc"
@@ -138,7 +138,7 @@ def expect_error(call: Callable[[], object], needle: str) -> None:
 
 def run_cli(args: list[str], cwd: str | Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "argus.config.cli", *args],
+        [sys.executable, "-m", "args.config.cli", *args],
         cwd=cwd,
         text=True,
         capture_output=True,

@@ -13,15 +13,15 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.reservations import ReservationStore, save_reservation_file
-from argus.gitsync.git import current_branch, git
-from argus.gitsync.mode_branch import mode_branch
-from argus.gitsync.publish_phase import publish_phase
-from argus.gitsync.selftest_publish import _publish_fixture
+from args import conventions
+from args.board.reservations import ReservationStore, save_reservation_file
+from args.gitsync.git import current_branch, git
+from args.gitsync.mode_branch import mode_branch
+from args.gitsync.publish_phase import publish_phase
+from args.gitsync.selftest_publish import _publish_fixture
 from config_fixture import BASE
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver/phase-driver.sh"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver/phase-driver.sh"
 PHASE = 100441
 
 
@@ -47,7 +47,7 @@ class DriverPublication:
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("DRIVER_", "CLIO_", "ARGUS_"))
+            if not key.startswith(("DRIVER_", "CLIO_", "ARGS_"))
         }
         return subprocess.run(
             ["bash", str(driver), "--config", str(self.config), *modes],
@@ -111,7 +111,7 @@ class DriverPublication:
             published = publish_phase(
                 self.root,
                 token["phase"],
-                pull_request="https://github.com/example/argus/pull/7",
+                pull_request="https://github.com/example/args/pull/7",
             )
             assert published["state"] == "AWAITING_REVIEW", published
         self.token = tokens[0]
@@ -232,7 +232,7 @@ def driver_publication_fixture(
         if git(checkout, "diff", "--cached", "--quiet")[0] != 0:
             assert git(checkout, "commit", "-qm", "completed phase")[0] == 0
     published = publish_phase(
-        root, PHASE, pull_request="https://github.com/example/argus/pull/7"
+        root, PHASE, pull_request="https://github.com/example/args/pull/7"
     )
     assert published["state"] == "AWAITING_REVIEW", published
     token = json.loads((run / "reservation.json").read_text())
@@ -245,7 +245,7 @@ def driver_publication_fixture(
     )
 
 
-GITHUB_REMOTE = "https://github.com/example/argus.git"
+GITHUB_REMOTE = "https://github.com/example/args.git"
 
 
 def _stand_in_github(checkout: Path) -> None:

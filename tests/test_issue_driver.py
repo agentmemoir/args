@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from argus.notify.notifications import format_notification
+from args.notify.notifications import format_notification
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 
 def shell(
@@ -39,11 +39,11 @@ def shell(
     )
     script += """
 PYTHON="$TEST_PYTHON"
-ARGUS="$TEST_DRIVER/.."
+ARGS="$TEST_DRIVER/.."
 REPO="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT"
 LOG="$TEST_ROOT/driver.log"
-ARGUS_CONFIG_ARGS=(--config fixture.json)
+ARGS_CONFIG_ARGS=(--config fixture.json)
 BOARD_KIND_ARGS=()
 DRY_RUN=0
 WORK_SOURCE=issues
@@ -202,7 +202,7 @@ tmux_phase_window_alive() { return 1; }
 work_preflight() { return 0; }
 coordination_select() { cat "$TEST_ROOT/selection.json"; }
 report_needs_decision() { :; }
-SELF=argus
+SELF=args
 _drive_dry_run
 """,
         {
@@ -241,22 +241,22 @@ def test_issue_failure_notice_names_label_and_issue(event: str, tmp_path: Path) 
         run_json=tmp_path / "run.json",
         claim_label="accepted",
     )
-    assert "Remove the `accepted` label from issue #23 to let Argus retry." in message
+    assert "Remove the `accepted` label from issue #23 to let Args retry." in message
     assert "phase" not in message
 
 
 @pytest.mark.parametrize("kind", ["issue", "phase"])
 def test_failed_issue_run_returns_its_claim(kind: str, tmp_path: Path) -> None:
-    driver = Path(__file__).resolve().parents[1] / "src/argus/driver"
+    driver = Path(__file__).resolve().parents[1] / "src/args/driver"
     script = f"""
 . "{driver}/lib-driver-fence.sh"
 . "{driver}/lib-driver-launchfault.sh"
 . "{driver}/lib-driver-run.sh"
 log() {{ printf '%s\\n' "$*" >>"{tmp_path}/log"; }}
 fake_python() {{ printf '%s ' "$@" >"{tmp_path}/call"; }}
-PYTHON=fake_python ARGUS=/argus REPO=/repo RUN_DIR="{tmp_path}" CLAIM="{tmp_path}/claim"
+PYTHON=fake_python ARGS=/args REPO=/repo RUN_DIR="{tmp_path}" CLAIM="{tmp_path}/claim"
 PHASE_MACHINE_ID=m1 CLIO_RESERVATION_ID=r1 CLIO_RESERVATION_GENERATION=4
-ARGUS_CONFIG_ARGS=() BOARD_KIND_ARGS=(--issues) work_kind={kind}
+ARGS_CONFIG_ARGS=() BOARD_KIND_ARGS=(--issues) work_kind={kind}
 release_failed_issue 23
 """
     subprocess.run(["bash", "-c", script], check=True, timeout=30)
@@ -265,7 +265,7 @@ release_failed_issue 23
         assert not call.exists()
         return
     assert call.read_text().split() == [
-        "/argus/board/reservations.py",
+        "/args/board/reservations.py",
         "release-group",
         "--issues",
         "--repo-root",

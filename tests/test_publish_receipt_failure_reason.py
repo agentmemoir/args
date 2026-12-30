@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import publish
-from argus.gitsync.git import degraded
+from args.gitsync import publish
+from args.gitsync.git import degraded
 
 WARNING = "commit of run state failed (git exit 128); the next tick retries"
 

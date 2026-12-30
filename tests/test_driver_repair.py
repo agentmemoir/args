@@ -130,7 +130,7 @@ wt="$RUN_DIR/repair-worktree-7"
 git -C "$wt" -c user.name=t -c user.email=t@t commit -q --allow-empty -m edit
 git -C "$REPO" update-ref refs/remotes/origin/stale "$(git -C "$wt" rev-parse HEAD)"
 repair_worktree_remove "$wt"
-[ -n "$(git -C "$REPO" for-each-ref refs/argus/repair-backup)" ] && echo kept
+[ -n "$(git -C "$REPO" for-each-ref refs/args/repair-backup)" ] && echo kept
 """,
     )
     assert out.split() == ["kept"]
@@ -147,7 +147,7 @@ wt="$RUN_DIR/repair-worktree-7"
 git -C "$wt" -c user.name=t -c user.email=t@t commit -q --allow-empty -m edit
 git -C "$wt" push -q origin HEAD:refs/heads/feature/fixture
 repair_worktree_remove "$wt"
-[ -z "$(git -C "$REPO" for-each-ref refs/argus/repair-backup)" ] && echo none
+[ -z "$(git -C "$REPO" for-each-ref refs/args/repair-backup)" ] && echo none
 """,
     )
     assert out.split() == ["none"]
@@ -243,7 +243,7 @@ wt="$RUN_DIR/repair-worktree-7"
 git -C "$wt" -c user.name=t -c user.email=t@t commit -q --allow-empty -m edit
 git -C "$wt" push -q origin HEAD:refs/pull/7/head
 repair_worktree_remove "$wt"
-[ -n "$(git -C "$REPO" for-each-ref refs/argus/repair-backup)" ] && echo kept
+[ -n "$(git -C "$REPO" for-each-ref refs/args/repair-backup)" ] && echo kept
 """,
     )
     assert out.split() == ["kept"]
@@ -263,7 +263,7 @@ wt="$RUN_DIR/repair-worktree-7"
 echo merged >"$wt/merged.txt"
 git -C "$wt" add merged.txt
 repair_worktree_remove "$wt" none
-[ -z "$(git -C "$REPO" for-each-ref refs/argus/repair-backup)" ] && echo none
+[ -z "$(git -C "$REPO" for-each-ref refs/args/repair-backup)" ] && echo none
 """,
     )
     assert out.split() == ["none"]
@@ -280,7 +280,7 @@ repair_worktree_add 7 feature/fixture
 wt="$RUN_DIR/repair-worktree-7"
 echo edit >"$wt/edit.txt"
 repair_worktree_remove "$wt"
-[ -n "$(git -C "$REPO" for-each-ref refs/argus/repair-backup)" ] && echo kept
+[ -n "$(git -C "$REPO" for-each-ref refs/args/repair-backup)" ] && echo kept
 """,
     )
     assert out.split()[-1] == "kept"

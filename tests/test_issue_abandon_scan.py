@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The board scan reads issue run folders, so abandon can park an issue with no live claim."""
 
-from argus import conventions
-from argus.board.scan import scan_claims
+from args import conventions
+from args.board.scan import scan_claims
 from test_issue_publication_fixture import Publication
 from test_issue_publication_fixture import (
     publication_fixture as publication_fixture,  # noqa: F401

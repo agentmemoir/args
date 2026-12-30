@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from argus import hooks_setup
+from args import hooks_setup
 
 
 @pytest.mark.parametrize("locked", [".", "sub"])

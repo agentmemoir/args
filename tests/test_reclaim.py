@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from argus.reclaim import Tally, reclaim
+from args.reclaim import Tally, reclaim
 
-SCRIPT = Path(__file__).resolve().parents[1] / "src/argus/reclaim.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "src/args/reclaim.py"
 DAY = 86400
 OLD = time.time() - 10 * DAY
 NEW = time.time() - DAY

@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board.core import GROUP_HEARTBEAT_WINDOW_S
-from argus.board.store import ReservationStore
+from args.board.core import GROUP_HEARTBEAT_WINDOW_S
+from args.board.store import ReservationStore
 from driver_maintenance_support import shell
 from driver_publication_fixture import DriverPublication
 from driver_publication_fixture import (
@@ -145,8 +145,8 @@ def test_the_next_claim_is_not_trapped_by_a_stopped_park(
     # The board times a park with two constants. Both are set to zero here, so the
     # expiry and the next claim run in one step, without a wait. Once the stopped
     # park has expired, the next claim takes the phase.
-    monkeypatch.setattr("argus.board.records.GROUP_HEARTBEAT_WINDOW_S", 0)
-    monkeypatch.setattr("argus.board.records.GROUP_COOLDOWN_S", 0)
+    monkeypatch.setattr("args.board.records.GROUP_HEARTBEAT_WINDOW_S", 0)
+    monkeypatch.setattr("args.board.records.GROUP_COOLDOWN_S", 0)
     fixture = driver_publication
     add_phase(fixture, NUMBER, "stopped")
     store = ReservationStore(fixture.root)

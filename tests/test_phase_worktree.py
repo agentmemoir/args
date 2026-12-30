@@ -24,7 +24,7 @@ from test_issue_tick import (
 
 PHASE = 100001
 NAME = f"phase-{PHASE}-greet"
-WORKTREE = f".argus-worktrees/phase-{PHASE}"
+WORKTREE = f".args-worktrees/phase-{PHASE}"
 PIPELINE = """version: 1
 run_dir: data/runs/phase-{phase_number:06d}
 inputs:
@@ -84,7 +84,7 @@ def project(
     (tmp_path / "machine.id").write_text(MACHINE + "\n", encoding="utf-8")
     if glide is None:
         source = exec_dir / "glide.py"
-        gitsync = str(ROOT / "src/argus/gitsync/main.py")
+        gitsync = str(ROOT / "src/args/gitsync/main.py")
         source.write_text(
             f"GITSYNC = {gitsync!r}\n" + GLIDE.replace("PHASE", str(PHASE)),
             encoding="utf-8",
@@ -138,8 +138,8 @@ def run(config: Path, *command: str, **env: str) -> subprocess.CompletedProcess[
     )
 
 
-def argus(config: Path, *flags: str, **env: str) -> subprocess.CompletedProcess[str]:
-    return run(config, str(ROOT / "bin/argus"), "--config", str(config), *flags, **env)
+def args(config: Path, *flags: str, **env: str) -> subprocess.CompletedProcess[str]:
+    return run(config, str(ROOT / "bin/args"), "--config", str(config), *flags, **env)
 
 
 def worktree(config: Path, action: str) -> str:
@@ -147,7 +147,7 @@ def worktree(config: Path, action: str) -> str:
         config,
         sys.executable,
         "-P",
-        str(ROOT / "src/argus/phase_worktree.py"),
+        str(ROOT / "src/args/phase_worktree.py"),
         action,
         "--config",
         str(config),
@@ -166,7 +166,7 @@ def test_a_phase_run_commits_and_pushes_from_its_worktree(
     tmux_dir: Path,  # noqa: F811
 ) -> None:
     root, config = project(tmp_path, exec_dir)
-    tick = argus(config, TMUX_TMPDIR=str(tmux_dir))
+    tick = args(config, TMUX_TMPDIR=str(tmux_dir))
     state = root / "data/runs/driver-state"
     deadline = time.monotonic() + 90
     ended = root / f"data/runs/phase-{PHASE}/run.json"
@@ -257,7 +257,7 @@ def test_the_driver_logs_why_no_worktree_is_used(
     script = """
 source "$1"
 log() { printf 'log: %s\\n' "$*"; }
-PYTHON="$2" ARGUS="$3" ARGUS_CONFIG_ARGS=(--config "$4") REPO="$5" RUN_DIR="$6"
+PYTHON="$2" ARGS="$3" ARGS_CONFIG_ARGS=(--config "$4") REPO="$5" RUN_DIR="$6"
 phase_worktree_session 100001 plans/phase-100001-greet.md
 printf '%s\\n' "$PHASE_WORKTREE"
 """
@@ -267,9 +267,9 @@ printf '%s\\n' "$PHASE_WORKTREE"
         "-c",
         script,
         "bash",
-        str(ROOT / "src/argus/driver/lib-driver-worktree.sh"),
+        str(ROOT / "src/args/driver/lib-driver-worktree.sh"),
         sys.executable,
-        str(ROOT / "src/argus"),
+        str(ROOT / "src/args"),
         str(config),
         str(root),
         str(tmp_path / "driver"),
@@ -296,7 +296,7 @@ def test_a_linked_exclude_file_or_info_folder_is_not_written_through(
         name.unlink()
     name.symlink_to(shared if linked == "info/exclude" else outside)
     done = run(
-        config, sys.executable, "-P", str(ROOT / "src/argus/phase_worktree.py"),
+        config, sys.executable, "-P", str(ROOT / "src/args/phase_worktree.py"),
         "open", "--config", str(config), "--root", str(root), "--phase", str(PHASE),
     )  # fmt: skip
     assert done.returncode == 1, done.stdout + done.stderr
@@ -309,7 +309,7 @@ def test_a_glide_without_run_root_is_refused_before_any_claim(
     tmp_path: Path, exec_dir: Path
 ) -> None:
     _root, config = project(tmp_path, exec_dir, glide="echo '--repo DIR'\n")
-    tick = argus(config)
+    tick = args(config)
     log = config.parent / "root/data/runs/driver-state/driver.log"
     output = tick.stdout + tick.stderr + log.read_text(encoding="utf-8")
     assert "has no 'run --run-root' flag" in output, output

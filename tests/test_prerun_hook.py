@@ -1,13 +1,13 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for the pre_run hook that `argus --check` runs before the first tick."""
+"""Tests for the pre_run hook that `args --check` runs before the first tick."""
 
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HELPER = ROOT / "src/argus/prerun_hook.py"
+HELPER = ROOT / "src/args/prerun_hook.py"
 ACTION = "action: fix the pre_run hook so it exits 0, then run --check again"
 
 

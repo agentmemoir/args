@@ -23,7 +23,7 @@ import pytest
 import test_stop_tripwire
 from stop_taxonomy_data import ALLOWLIST_ROWS
 
-ROOT = Path(__file__).resolve().parents[1] / "src/argus"
+ROOT = Path(__file__).resolve().parents[1] / "src/args"
 PACKAGES = ("board", "config", "issues", "select")
 
 PY_RULES = {
@@ -60,8 +60,8 @@ RULE_KINDS: dict[str, str] = {
 
 REASON_KINDS: dict[str, str] = {
     "operator": "an operator command, usage, or manual stop",
-    "own-state": "argus's own state or a narrow lost-work stop",
-    "reservation": "argus's own reservation, running job, or board lock",
+    "own-state": "args's own state or a narrow lost-work stop",
+    "reservation": "args's own reservation, running job, or board lock",
     "start-time": "start-time configuration or usage; names the key and fix",
     "repair": "a report-only retry or refusal the caller continues",
 }

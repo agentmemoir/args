@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import schedule_check
+from args import schedule_check
 
-ENTRY = "/opt/argus/bin/argus"
+ENTRY = "/opt/args/bin/args"
 
 
 def _completed(
@@ -26,7 +26,7 @@ def _flock_installed(_name: str) -> str:
 
 
 def test_an_active_line_for_this_config_is_present(tmp_path: Path) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     text = f"*/5 * * * * {ENTRY} --config {config}\n"
     assert schedule_check.runs_config(text, config)
@@ -34,7 +34,7 @@ def test_an_active_line_for_this_config_is_present(tmp_path: Path) -> None:
 
 
 def test_a_commented_line_or_another_config_does_not_count(tmp_path: Path) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     other = tmp_path / "other.jsonc"
     assert not schedule_check.runs_config(
@@ -48,7 +48,7 @@ def test_a_commented_line_or_another_config_does_not_count(tmp_path: Path) -> No
 def test_a_missing_line_gives_one_needs_you_with_the_line_and_the_check(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     monkeypatch.setattr(schedule_check, "read_crontab", lambda: ("none", ""))
     line = schedule_check.report(config, tmp_path / "state", ENTRY)
@@ -61,7 +61,7 @@ def test_a_missing_line_gives_one_needs_you_with_the_line_and_the_check(
 def test_an_unreadable_crontab_is_unknown_not_present(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
 
     def cannot_run(*_args: object, **_kwargs: object) -> None:
@@ -85,7 +85,7 @@ def test_no_crontab_for_the_user_reads_as_none(monkeypatch: pytest.MonkeyPatch) 
 def test_the_exact_line_uses_flock_when_it_is_installed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
 
     monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
     lock = (tmp_path / "state").resolve() / "cron.lock"
@@ -101,7 +101,7 @@ def test_the_exact_line_uses_flock_when_it_is_installed(
 def test_the_line_runs_a_tick_when_the_cron_lock_name_is_no_link(
     tmp_path: Path, exec_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     run_dir = tmp_path / "state"
     run_dir.mkdir()
@@ -131,7 +131,7 @@ def test_the_line_runs_a_tick_when_the_cron_lock_name_is_no_link(
 def test_the_line_runs_a_tick_without_flock_on_a_linked_cron_lock(
     tmp_path: Path, exec_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     run_dir = tmp_path / "state"
     run_dir.mkdir()
@@ -177,7 +177,7 @@ def test_a_named_pipe_at_the_cron_lock_name_is_never_opened_by_flock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     run_dir = tmp_path / "state"
     run_dir.mkdir()
@@ -201,7 +201,7 @@ def test_a_regular_cron_lock_still_runs_under_flock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(schedule_check.shutil, "which", _flock_installed)
-    config = tmp_path / "argus.jsonc"
+    config = tmp_path / "args.jsonc"
     config.write_text("{}\n", encoding="utf-8")
     run_dir = tmp_path / "state"
     run_dir.mkdir()

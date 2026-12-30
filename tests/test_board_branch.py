@@ -10,15 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.git import _git, git_binary
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.state import _empty_state, state_rel
-from argus.board.store import ReservationStore
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.git import _git, git_binary
+from args.board.selftest_fixture import _git_test_repo
+from args.board.state import _empty_state, state_rel
+from args.board.store import ReservationStore
 
 BRANCH = "fixture-board"
-BACKUP = f"{BRANCH}--argus-backup"
+BACKUP = f"{BRANCH}--args-backup"
 STATE = "coordination/phases.json"
 
 
@@ -265,7 +265,7 @@ def test_a_backup_push_timeout_still_takes_the_board_write(
 
     # Patch where ``branch`` looks the name up, so only the backup push fails;
     # every other git call still reaches the real runner.
-    monkeypatch.setattr("argus.board.branch._git", timeout_backup_push)
+    monkeypatch.setattr("args.board.branch._git", timeout_backup_push)
     record = store.reserve(100040, "server-01")
     assert record["reservation_id"]
     state, _commit = store.read()
@@ -275,7 +275,7 @@ def test_a_backup_push_timeout_still_takes_the_board_write(
 
 def test_cli_module_runs_and_reports_a_missing_command(tmp_path: Path) -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "argus.board.cli"],
+        [sys.executable, "-m", "args.board.cli"],
         cwd=tmp_path,
         env=dict(os.environ),
         stdin=subprocess.DEVNULL,
@@ -294,13 +294,13 @@ def _module_prog() -> str:
     # __main__ code. Before Python 3.14 that is the file name; from 3.14 on it is
     # "<python> -m <module>". See https://docs.python.org/3.14/whatsnew/3.14.html#argparse
     if sys.version_info >= (3, 14):
-        return f"{Path(sys.executable).name} -m argus.board.cli"
+        return f"{Path(sys.executable).name} -m args.board.cli"
     return "cli.py"
 
 
 def test_cli_module_serves_the_show_subcommand(tmp_path: Path) -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "argus.board.cli", "show", "--help"],
+        [sys.executable, "-m", "args.board.cli", "show", "--help"],
         cwd=tmp_path,
         env=dict(os.environ),
         stdin=subprocess.DEVNULL,

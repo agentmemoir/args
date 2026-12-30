@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync.mode_peek_ci import mode_peek_ci
+from args.gitsync.mode_peek_ci import mode_peek_ci
 from gh_mode_support import (
     BRANCH,
     STUB_PEEK_CI,
@@ -263,7 +263,7 @@ def test_a_closed_pull_request_has_no_checks_in_flight(workspace: Workspace) -> 
                 "number": 9,
                 "state": "MERGED",
                 "isDraft": False,
-                "url": "https://github.com/example/argus/pull/9",
+                "url": "https://github.com/example/args/pull/9",
             }
         ]
     )

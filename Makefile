@@ -1,4 +1,4 @@
-# Argus development commands. Packaging is a separate step.
+# Args development commands. Packaging is a separate step.
 #
 # uv is the toolchain for the tooling (see pyproject.toml): `make self-test` and
 # the wheel run through `uv run`, which installs the project and the dev group.
@@ -20,8 +20,8 @@ LINE_EXEMPT :=
         self-test identifiers leakscan noexecscan guard-faults test-all wheel install-check
 install:
 	install -d "$(DESTDIR)$(BINDIR)"
-	ln -sf "$(CURDIR)/bin/argus" "$(DESTDIR)$(BINDIR)/argus"
-	@printf 'Installed argus in %s; add this folder to PATH.\n' "$(BINDIR)"
+	ln -sf "$(CURDIR)/bin/args" "$(DESTDIR)$(BINDIR)/args"
+	@printf 'Installed args in %s; add this folder to PATH.\n' "$(BINDIR)"
 
 sync:
 	$(UV) sync
@@ -38,7 +38,7 @@ fmt-check:
 
 # Type checking in mypy strict mode (see pyproject.toml). CI runs it.
 typecheck:
-	$(RUN) mypy src/argus
+	$(RUN) mypy src/args
 
 # pyright, strict: the checker behind Pylance (see pyright.json). The editor
 # uses the same level through .vscode/settings.json.
@@ -85,16 +85,16 @@ changelog-check: ## Fail on a bad changelog fragment
 quick: lint fmt-check typecheck typecheck-strict lines prose changelog-check
 
 # self-test and guard-faults take many minutes, so they run in CI, which sets
-# CI. They refuse to start anywhere else unless ARGUS_ALLOW_LOCAL=1 is set.
-ci_only = @if [ -z "$$CI" ] && [ "$$ARGUS_ALLOW_LOCAL" != 1 ]; then printf 'make %s runs in CI; set ARGUS_ALLOW_LOCAL=1 to run it here\n' '$@' >&2; exit 1; fi
+# CI. They refuse to start anywhere else unless ARGS_ALLOW_LOCAL=1 is set.
+ci_only = @if [ -z "$$CI" ] && [ "$$ARGS_ALLOW_LOCAL" != 1 ]; then printf 'make %s runs in CI; set ARGS_ALLOW_LOCAL=1 to run it here\n' '$@' >&2; exit 1; fi
 
 # A tick reads one configuration file, so the readiness report and the dry run
 # read the file named by CONFIG. --self-test reads no file.
 check:
-	bin/argus --config "$(CONFIG)" --check
+	bin/args --config "$(CONFIG)" --check
 
 dry-run:
-	bin/argus --config "$(CONFIG)" --dry-run
+	bin/args --config "$(CONFIG)" --dry-run
 
 # Remove the halt and stall markers. The halt record beside them goes too, but
 # only when the phase it names never started, which is the case `--resume`
@@ -102,7 +102,7 @@ dry-run:
 # resumable phase keeps its record, so a halt cannot be lost silently. Every
 # removal is printed.
 clear-halt:
-	bin/argus --config "$(CONFIG)" --clear-halt
+	bin/args --config "$(CONFIG)" --clear-halt
 
 # The example must load and pass the readiness report on any machine. A real
 # project names its own Glide command; `examples/check-bin` puts a stand-in
@@ -132,18 +132,18 @@ example-check:
 	@grep -qx 'runs/' examples/project/board/.git/info/exclude || echo 'runs/' >> examples/project/board/.git/info/exclude
 	@git -C examples/project/phases add -A
 	@git -C examples/project/phases rev-parse -q --verify HEAD >/dev/null 2>&1 \
-		|| git -C examples/project/phases -c user.email=argus@example.invalid \
-			-c user.name=argus commit -q -m 'example phases checkout'
-	@PATH="$(CURDIR)/examples/check-bin:$$PATH" $(RUN) bin/argus --config examples/argus-config.jsonc --check
-	@$(RUN) python -c 'from pathlib import Path; from argus import conventions; from argus.board.git import assert_public_separate; conventions.configure_from_file("examples/argus-config.jsonc"); board = conventions.board_repo(); privates = {"phases": conventions.phases_repo()}; privates.update({"board": board} if board else {}); assert_public_separate(Path(conventions.setting("repo-root")), privates); print("example destinations are separate: " + ", ".join(sorted(privates)))'
+		|| git -C examples/project/phases -c user.email=args@example.invalid \
+			-c user.name=args commit -q -m 'example phases checkout'
+	@PATH="$(CURDIR)/examples/check-bin:$$PATH" $(RUN) bin/args --config examples/args-config.jsonc --check
+	@$(RUN) python -c 'from pathlib import Path; from args import conventions; from args.board.git import assert_public_separate; conventions.configure_from_file("examples/args-config.jsonc"); board = conventions.board_repo(); privates = {"phases": conventions.phases_repo()}; privates.update({"board": board} if board else {}); assert_public_separate(Path(conventions.setting("repo-root")), privates); print("example destinations are separate: " + ", ".join(sorted(privates)))'
 
 self-test:
 	$(ci_only)
 	$(RUN) python scripts/driver_cases.py
 	$(RUN) python tests/test_entrypoint.py
-	$(RUN) python -m argus.select.group --self-test
-	$(RUN) python -m argus.gitsync.main --self-test
-	$(RUN) python -m argus.issues.selftest
+	$(RUN) python -m args.select.group --self-test
+	$(RUN) python -m args.gitsync.main --self-test
+	$(RUN) python -m args.issues.selftest
 
 # The published folder must carry no identifier: no home path, no numeric
 # account or channel id, and no notification default or literal that is not a
@@ -175,7 +175,7 @@ guard-faults:
 test-all:
 	$(RUN) python scripts/test_all.py
 
-# The package: a wheel whose console script is `argus`, for `pip install .` and
+# The package: a wheel whose console script is `args`, for `pip install .` and
 # `uv tool install .`. `install` above stays the development link, so an edit is
 # live without reinstalling. A wrong mapping produces a wheel with no files in
 # it without an error, so this target checks the wheel it just built against
@@ -195,7 +195,7 @@ install-check: wheel
 # with the reason each one ran. BASE is the ref the change starts from. Pull requests
 # run these. The full targets above run everything, on a schedule and on main.
 # The guard run patches driver source in place, as the full run does, so it takes
-# the same CI-only guard and the same ARGUS_ALLOW_LOCAL override.
+# the same CI-only guard and the same ARGS_ALLOW_LOCAL override.
 BASE ?= origin/main
 .PHONY: self-test-quick guard-faults-quick
 self-test-quick:

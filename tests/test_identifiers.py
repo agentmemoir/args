@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The published folder must carry no identifier of any kind.
 
-Argus is on its way into a public repository: a package anyone can install,
+Args is on its way into a public repository: a package anyone can install,
 generic to any project. Its author's accounts, machines, paths and personal
 names must not appear in it, not even as a default a machine falls back to. The
 two values this issue removed - a Hermes profile name and a Discord channel id,

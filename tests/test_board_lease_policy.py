@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import (
+from args import conventions
+from args.board.core import (
     GROUP_COOLDOWN_S,
     GROUP_HEARTBEAT_WINDOW_S,
     GROUP_START_WINDOW_S,
@@ -18,8 +18,8 @@ from argus.board.core import (
     ReservationCooldown,
     ReservationFenced,
 )
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.store import ReservationStore
+from args.board.selftest_fixture import _git_test_repo
+from args.board.store import ReservationStore
 
 EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)
 

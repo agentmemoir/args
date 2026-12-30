@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Check the argus.config command line: formats, flags, and the default file."""
+"""Check the args.config command line: formats, flags, and the default file."""
 
 import copy
 import json
@@ -8,7 +8,7 @@ import shlex
 import tempfile
 from pathlib import Path
 
-from argus.config import cli as cfgmod
+from args.config import cli as cfgmod
 from config_fixture import BASE, check, run_cli, sample_in, write
 
 
@@ -24,7 +24,7 @@ def test_shell_format():
         check("RECOVER_OWN_CLAIM=0" in out, out)
         check("NOTIFY_DISABLED=0" in out, out)
         check("PHASE_MACHINE_ID=sample-machine" in out, out)
-        check("ARGUS_SOURCE_REPO='file'" in out, out)
+        check("ARGS_SOURCE_REPO='file'" in out, out)
         check("BOARD_REPO=" in out, out)
 
 
@@ -97,7 +97,7 @@ def test_cli_flag_beats_file():
             tmp,
         )
         check(result.returncode == 0, result.stderr)
-        check("ARGUS_SOURCE_REPO='flag'" in result.stdout, result.stdout)
+        check("ARGS_SOURCE_REPO='flag'" in result.stdout, result.stdout)
         check(f"REPO={shlex.quote(str(other))}" in result.stdout, result.stdout)
         check("DRIVER=phases" in result.stdout, result.stdout)
         check("PHASE_INCLUDE=( 'work-*.md' )" in result.stdout, result.stdout)

@@ -8,9 +8,9 @@ import time
 from collections.abc import Mapping
 from pathlib import Path
 
-from argus.config.schema import SHELL_VARS
+from args.config.schema import SHELL_VARS
 
-ARGUS = Path(__file__).resolve().parents[1]
+ARGS = Path(__file__).resolve().parents[1]
 CONFIG_ENV_NAMES = frozenset(SHELL_VARS.values())
 
 
@@ -83,7 +83,7 @@ def write_config(
 ) -> None:
     """Write a hand-edited-style JSONC config. Relative paths resolve against it."""
     (path.parent / "machine-id").write_text("fixture-machine\n", encoding="utf-8")
-    path.write_text(f"""// Argus configuration for the entrypoint fixture.
+    path.write_text(f"""// Args configuration for the entrypoint fixture.
 // Every relative path below resolves against the folder holding THIS file.
 {{
   "repo-root": "{project.relative_to(path.parent)}",
@@ -122,7 +122,7 @@ def write_config(
   }},
 
   "tmux": {{
-    "session": "argus-equivalence-fixture",
+    "session": "args-equivalence-fixture",
     "width": 164,
     "height": 56,
     "idle-window": "idle",

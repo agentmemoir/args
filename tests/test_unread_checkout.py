@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.git import _assert_private_boundary  # pyright: ignore[reportPrivateUsage]
-from argus.gitsync.git import ReadFailed
-from argus.gitsync.sync import separation_reason
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.git import _assert_private_boundary  # pyright: ignore[reportPrivateUsage]
+from args.gitsync.git import ReadFailed
+from args.gitsync.sync import separation_reason
 
 
 def _checkout(path: Path) -> Path:

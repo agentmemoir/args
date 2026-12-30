@@ -21,8 +21,8 @@ def test_repair_reads_fetches_and_pushes_through_a_remote_not_named_origin(
     origin, seed, repo = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "repo"
     _git("init", "-q", "--bare", "-b", "main", str(origin))
     _git("init", "-q", "-b", "main", str(seed))
-    _git("config", "user.name", "argus-test", cwd=seed)
-    _git("config", "user.email", "argus-test@example.com", cwd=seed)
+    _git("config", "user.name", "args-test", cwd=seed)
+    _git("config", "user.email", "args-test@example.com", cwd=seed)
     (seed / "app.txt").write_text("one\n")
     (seed / ".gitignore").write_text("/state\n")
     _git("add", "app.txt", ".gitignore", cwd=seed)

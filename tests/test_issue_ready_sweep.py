@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-import argus.gitsync.group_review as group_review
-from argus.gitsync import modes
+import args.gitsync.group_review as group_review
+from args.gitsync import modes
 
 PULL_REQUEST = "https://github.com/agentmemoir/args/pull/77"
 DRAFT: dict[str, Any] = {"state": "OPEN", "is_draft": True, "events": []}

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board import branch
-from argus.board.core import CoordinationUnavailable
+from args import conventions
+from args.board import branch
+from args.board.core import CoordinationUnavailable
 
 BRANCH = "fixture-claims"
 READERS = 2

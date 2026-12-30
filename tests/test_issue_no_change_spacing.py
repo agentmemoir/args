@@ -8,7 +8,7 @@ for the attempt record through pass_time, so no test sleeps.
 
 import json
 
-from argus.issues.no_change import ATTEMPTS_FILE
+from args.issues.no_change import ATTEMPTS_FILE
 from issues_fixture import fixture_update
 from no_change_fixture import Case
 from no_change_fixture import case as case  # noqa: F401

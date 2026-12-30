@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync.fence import phase_fence
-from argus.gitsync.mode_branch import mode_branch
-from argus.gitsync.mode_clean import mode_checkpoint, mode_clean
-from argus.gitsync.modes import mode_tidy
+from args.gitsync.fence import phase_fence
+from args.gitsync.mode_branch import mode_branch
+from args.gitsync.mode_clean import mode_checkpoint, mode_clean
+from args.gitsync.modes import mode_tidy
 from driver_fence_fixture import (
     PHASE,
     Board,
@@ -70,7 +70,7 @@ def test_tidy_without_a_phase_never_reads_the_fence(
     def spy(*args: object) -> None:
         read.append(args)
 
-    monkeypatch.setattr("argus.gitsync.modes.phase_fence", spy)
+    monkeypatch.setattr("args.gitsync.modes.phase_fence", spy)
     with contextlib.suppress(Exception):
         mode_tidy(tmp_path)
     assert read == []
@@ -153,7 +153,7 @@ def test_checkpoint_without_a_phase_never_reads_the_fence(
     def spy(*args: object) -> None:
         read.append(args)
 
-    monkeypatch.setattr("argus.gitsync.mode_clean.phase_fence", spy)
+    monkeypatch.setattr("args.gitsync.mode_clean.phase_fence", spy)
     with contextlib.suppress(Exception):
         mode_checkpoint(tmp_path / "not-a-repo")
     assert read == []
@@ -214,12 +214,12 @@ def test_reserve_phase_writes_the_reservation_the_branch_fence_reads(
     fence refused with COORDINATION_UNAVAILABLE and every later check failed on
     a branch that was never cut.
     """
-    from argus.gitsync.selftest_fixture import _reserve_phase
+    from args.gitsync.selftest_fixture import _reserve_phase
 
     root = make_repo(tmp_path, monkeypatch)
     _RecordingBoard.branches = []
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", _RecordingBoard)
-    _reserve_phase(root, 100030, machine_id="argus-selftest", branch="fixture-claims")
+    monkeypatch.setattr("args.board.reservations.ReservationStore", _RecordingBoard)
+    _reserve_phase(root, 100030, machine_id="args-selftest", branch="fixture-claims")
 
     written = run_path(root, 100030) / "reservation.json"
     assert json.loads(written.read_text())["reservation_id"] == "rsv-fixture"

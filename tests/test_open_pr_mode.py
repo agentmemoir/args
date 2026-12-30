@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.conventions import phase_run_dir
-from argus.gitsync.git import ConfigError, git
-from argus.gitsync.mode_open_pr import mode_open_pr
+from args import conventions
+from args.conventions import phase_run_dir
+from args.gitsync.git import ConfigError, git
+from args.gitsync.mode_open_pr import mode_open_pr
 from driver_fence_fixture import Board
 from gh_mode_support import (
     BRANCH,
@@ -56,7 +56,7 @@ def held_phase(workspace: Workspace, monkeypatch: pytest.MonkeyPatch) -> None:
         "phase": "100440",
     }
     (run / "reservation.json").write_text(json.dumps(reservation), encoding="utf-8")
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", Board)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", Board)
 
 
 def test_creates_a_draft_and_reports_what_the_read_back_says(

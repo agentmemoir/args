@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions, hooks_setup
+from args import conventions, hooks_setup
 
 CHECK_SCRIPT = """\
 import pathlib, sys
@@ -307,7 +307,7 @@ def test_a_configured_git_that_cannot_run_is_a_named_refusal(
     checkout: dict[str, Path], monkeypatch: pytest.MonkeyPatch, fault: str
 ) -> None:
     # Given a refusing hook and a commands.git that cannot run, when the hook
-    # install is asked for, then Argus refuses by name and does not crash or install.
+    # install is asked for, then Args refuses by name and does not crash or install.
     command = checkout["run_dir"] / "no-git"
     if fault == "not executable":
         command.write_text("", encoding="utf-8")

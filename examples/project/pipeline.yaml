@@ -1,11 +1,11 @@
 # Example pipeline: one step, ended by its signal.
 #
-# Argus passes this file to the configured `glide` command as
+# Args passes this file to the configured `glide` command as
 # `glide run --pipeline <file> --input ticket=<n> --input document=<file>`.
 # A step's `stage` path resolves relative to this file's own directory, so the
 # stages folder sits beside it.
 version: 1
-description: A worked example of an Argus-managed pipeline.
+description: A worked example of an Args-managed pipeline.
 
 # Where this run's prompts, run logs, ledger, and artifacts live.
 run_dir: "runs/example-{ticket:06d}"

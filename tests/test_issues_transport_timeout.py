@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from argus.issues import transport
+from args.issues import transport
 
 
 class _ExitedAtDeadline:

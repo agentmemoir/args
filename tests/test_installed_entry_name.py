@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from argus import cli
+from args import cli
 
 
 def test_the_installed_command_exports_its_own_path(
     exec_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    script = exec_dir / "argus"
+    script = exec_dir / "args"
     script.write_text("#!/bin/sh\n", encoding="utf-8")
     script.chmod(0o755)
     runs: list[list[str]] = []
@@ -24,11 +24,11 @@ def test_the_installed_command_exports_its_own_path(
         runs.append(list(argv))
 
     monkeypatch.setattr(os, "execvp", _record)
-    monkeypatch.delenv("ARGUS_ENTRY", raising=False)
+    monkeypatch.delenv("ARGS_ENTRY", raising=False)
     try:
         cli.main()
-        assert os.environ.get("ARGUS_ENTRY") == str(script.resolve())
+        assert os.environ.get("ARGS_ENTRY") == str(script.resolve())
         assert runs and runs[0][0] == "bash"
         assert runs[0][-1] == "--check"
     finally:
-        os.environ.pop("ARGUS_ENTRY", None)
+        os.environ.pop("ARGS_ENTRY", None)

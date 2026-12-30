@@ -8,12 +8,12 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.issue_paths import issue_branch
-from argus.issues.client import SEARCH_FIELDS, IssueClient
-from argus.issues.task import normalize, render, task_path, write
-from argus.issues.transport import IssuesUnavailable
-from argus.issues.trust import Trust
+from args import conventions
+from args.gitsync.issue_paths import issue_branch
+from args.issues.client import SEARCH_FIELDS, IssueClient
+from args.issues.task import normalize, render, task_path, write
+from args.issues.transport import IssuesUnavailable
+from args.issues.trust import Trust
 from issues_fixture import (
     GROUPS,
     SENTINEL,

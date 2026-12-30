@@ -14,7 +14,7 @@ import datetime as _datetime
 import json
 from pathlib import Path
 
-from argus.board.store import ReservationStore
+from args.board.store import ReservationStore
 from driver_maintenance_support import shell
 from driver_publication_fixture import DriverPublication
 from driver_publication_fixture import (

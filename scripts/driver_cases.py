@@ -28,8 +28,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CASES_FILE = ROOT / "src" / "argus" / "driver" / "lib-selftest.sh"
-DRIVER = ROOT / "bin" / "argus"
+CASES_FILE = ROOT / "src" / "args" / "driver" / "lib-selftest.sh"
+DRIVER = ROOT / "bin" / "args"
 #: Hang guard for one job. A job that runs past it fails with a reason.
 JOB_TIMEOUT_S = 900
 #: Cases that run in one process, in declared order. See the docstring.
@@ -103,7 +103,7 @@ def run_job(names: tuple[str, ...], log_dir: Path) -> Result:
 def main() -> int:
     started = time.monotonic()
     workers = os.cpu_count() or 1
-    log_dir = Path(tempfile.mkdtemp(prefix="argus-driver-jobs-"))
+    log_dir = Path(tempfile.mkdtemp(prefix="args-driver-jobs-"))
     units = jobs(declared_cases())
     results: list[Result] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:

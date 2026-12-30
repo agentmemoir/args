@@ -2,22 +2,22 @@
 
 # Args
 
-Argus is an unattended phase driver for developers who run coding-agent pipelines without a person at the keyboard. A tick selects one work item, reserves it on the shared Git board, launches the pipeline in tmux, watches the run, and publishes the result.
+Args is an unattended phase driver for developers who run coding-agent pipelines without a person at the keyboard. A tick selects one work item, reserves it on the shared Git board, launches the pipeline in tmux, watches the run, and publishes the result.
 
-<p><img src="docs/assets/demo.gif" alt="Terminal: make example-check prints the Argus readiness report; the next_phase and coordination self-tests pass." width="816"></p>
+<p><img src="docs/assets/demo.gif" alt="Terminal: make example-check prints the Args readiness report; the next_phase and coordination self-tests pass." width="816"></p>
 
 A blocked or failed run writes a halt marker, and a later tick checks published work before it starts more. When a phase's remedy loop runs out of rounds with findings still open, that run ends `remedy_escalated`, records the open findings for a person, and releases its claim, so the line continues to the next phase.
 
 ## Install
 
-Argus needs Bash 4.4 or newer, Git, tmux, and Python 3.11 or newer with PyYAML. macOS ships bash 3.2 as `/bin/bash`, so install a newer one (for example `brew install bash`) and put it first on PATH. The publisher uses the `gh` you configure; notifications are optional.
+Args needs Bash 4.4 or newer, Git, tmux, and Python 3.11 or newer with PyYAML. macOS ships bash 3.2 as `/bin/bash`, so install a newer one (for example `brew install bash`) and put it first on PATH. The publisher uses the `gh` you configure; notifications are optional.
 
 ```sh
 make install                     # link this working tree onto PATH
-argus --config ~/etc/project-argus.jsonc --check
+args --config ~/etc/project-args.jsonc --check
 ```
 
-`make install` links the source command into `~/.local/bin`; add that folder to `PATH`. Use `BINDIR` to choose another folder. Edits in the tree are live. `pip install .` and `uv tool install .` install Argus as a package with a console script instead, and `make wheel` builds that package.
+`make install` links the source command into `~/.local/bin`; add that folder to `PATH`. Use `BINDIR` to choose another folder. Edits in the tree are live. `pip install .` and `uv tool install .` install Args as a package with a console script instead, and `make wheel` builds that package.
 
 ## Quickstart
 
@@ -25,14 +25,14 @@ The repository ships a worked example, so you can read a real readiness report b
 
 ```sh
 make example-check
-# → prints the readiness report for examples/argus-config.jsonc
+# → prints the readiness report for examples/args-config.jsonc
 ```
 
 `make example-check` loads the bundled configuration and runs the readiness report. Exit status is the verdict. It needs no Glide installed, because the report only asks whether the configured command resolves.
 
-## Why Argus?
+## Why Args?
 
-Reach for Argus when you already run a coding-agent pipeline and want the work to move without a person at the keyboard. It owns the loop around your pipeline: picking the next item, holding a claim so two machines never run the same item, watching for a stall, and publishing the finished branch. Your pipeline, its stages, and its hooks stay project content, so Argus needs no project `scripts/` folder.
+Reach for Args when you already run a coding-agent pipeline and want the work to move without a person at the keyboard. It owns the loop around your pipeline: picking the next item, holding a claim so two machines never run the same item, watching for a stall, and publishing the finished branch. Your pipeline, its stages, and its hooks stay project content, so Args needs no project `scripts/` folder.
 
 ## Documentation
 
@@ -50,4 +50,4 @@ Full documentation is in [`docs/`](docs/README.md). Beyond a plain run, the mode
 
 ## Contributing and license
 
-PRs are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems through [SECURITY.md](SECURITY.md). Argus carries the [Apache License 2.0](LICENSE).
+PRs are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems through [SECURITY.md](SECURITY.md). Args carries the [Apache License 2.0](LICENSE).

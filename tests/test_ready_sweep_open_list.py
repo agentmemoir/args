@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 
-import argus.gitsync.group_review as group_review
-from argus import conventions
-from argus.gitsync import gh_open, modes
+import args.gitsync.group_review as group_review
+from args import conventions
+from args.gitsync import gh_open, modes
 
 PHASE = 100501
 SIBLING = 100500

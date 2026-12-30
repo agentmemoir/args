@@ -11,10 +11,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from argus.config.schema import SHELL_VARS
-from argus.exec_tempdir import make_exec_dir
+from args.config.schema import SHELL_VARS
+from args.exec_tempdir import make_exec_dir
 
-DRIVER = Path("src/argus/driver/phase-driver.sh")
+DRIVER = Path("src/args/driver/phase-driver.sh")
 
 #: One hard stop for a single fault's check. The checks carry their own smaller
 #: timeouts; this catches a hang. It is a cap, not a budget: the slowest
@@ -74,7 +74,7 @@ def apply_fault(path: Path, fault: dict[str, Any]) -> None:
 #: Environment names a fault's self-test must not inherit from its caller. A
 #: setting the machine exports would otherwise let the host, and not the fault,
 #: decide the result; the fixture points the driver at its own value instead.
-_SCRUBBED_PREFIXES = ("CLIO_", "PHASE_", "DRIVER_", "ARGUS_")
+_SCRUBBED_PREFIXES = ("CLIO_", "PHASE_", "DRIVER_", "ARGS_")
 _SCRUBBED_NAMES = frozenset(
     {
         *SHELL_VARS.values(),
@@ -106,7 +106,7 @@ def _short_tmp_parent() -> str | None:
 def _isolated_env(scratch: str, tmux: str) -> dict[str, str]:
     """This process's environment, with one fault's own scratch space.
 
-    The caller's Argus settings are dropped; `TMPDIR` points inside `scratch`
+    The caller's Args settings are dropped; `TMPDIR` points inside `scratch`
     and `TMUX_TMPDIR` at `tmux`, so this fault's fixtures and its tmux server
     cannot collide with another fault's or with a live line's. The socket base
     is separate because a unix socket path is capped and the fixture path is
@@ -146,7 +146,7 @@ def run_selftest(
     """Run the self-test in a one-fault scratch space and return its output.
 
     Returns ``(lines, exit status)``. The self-test never sees this machine's
-    Argus settings, and its fixtures and tmux sessions are its own, so the same
+    Args settings, and its fixtures and tmux sessions are its own, so the same
     fault produces the same result whatever ran before it. ``cases`` names the
     driver self-test cases to run; the driver check reads it, the others do not.
     """
@@ -170,7 +170,7 @@ def run_selftest(
             sys.executable,
             "-c",
             "import sys; sys.path.insert(0, sys.argv[1]); "
-            "from argus.issues.selftest import main; sys.exit(main())",
+            "from args.issues.selftest import main; sys.exit(main())",
             str(repo / "src"),
         ]
         if check == "issues"

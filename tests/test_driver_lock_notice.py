@@ -27,7 +27,7 @@ def _notices(tmp_path: Path) -> list[str]:
 def _notice(shown: str) -> str:
     return (
         f"NOTIFY Needs You. Lock file {shown} is a symbolic link, "
-        "so Argus starts no work. Action: remove the link."
+        "so Args starts no work. Action: remove the link."
     )
 
 
@@ -66,8 +66,8 @@ def test_a_notice_that_could_not_be_sent_is_tried_again(tmp_path: Path) -> None:
     [
         ("cron.lock", "cron.lock in the run-state folder"),
         (
-            ".git/argus-driver-checkout.lock",
-            "argus-driver-checkout.lock in the git directory",
+            ".git/args-driver-checkout.lock",
+            "args-driver-checkout.lock in the git directory",
         ),
     ],
 )
@@ -103,5 +103,5 @@ def test_a_tick_with_a_non_regular_cron_lock_claims_nothing_and_raises_the_notic
     assert "SELECT" not in events, events
     assert _notices(tmp_path) == [
         "NOTIFY Needs You. Lock file cron.lock in the run-state folder is not a "
-        "regular file, so Argus starts no work. Action: remove it."
+        "regular file, so Args starts no work. Action: remove it."
     ]

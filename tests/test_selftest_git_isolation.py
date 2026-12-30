@@ -6,7 +6,7 @@ A host's global git config would reach every fixture repository a self-test or a
 test builds. A machine-wide ``core.hooksPath`` starts its hooks inside each
 fixture git call, which made the readiness report several times slower on the
 machine this was reported from, and a hook that fails, or a signing format with no
-key, fails a run for a reason that is not in Argus.
+key, fails a run for a reason that is not in Args.
 
 The hostile config below is such a setting: a global ``core.hooksPath`` whose
 ``reference-transaction`` hook fails every git command that reads it. A run that
@@ -23,10 +23,10 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync import selftest as gitsync_selftest
+from args.gitsync import selftest as gitsync_selftest
 from driver_maintenance_support import shell
 
-ARGUS = Path(__file__).resolve().parents[1]
+ARGS = Path(__file__).resolve().parents[1]
 
 #: Every git command that reads this hook fails.
 FAILING_HOOK = "#!/bin/sh\nexit 1\n"
@@ -78,8 +78,8 @@ def test_self_test_ignores_the_host_global_git_config(
         TMPDIR=str(scratch),
     )
     result = subprocess.run(
-        [sys.executable, str(ARGUS / "src/argus" / entry), self_test_arg],
-        cwd=ARGUS,
+        [sys.executable, str(ARGS / "src/args" / entry), self_test_arg],
+        cwd=ARGS,
         env=env,
         capture_output=True,
         text=True,
@@ -100,8 +100,8 @@ def test_the_driver_self_test_ignores_the_host_global_git_config(
         SELFTEST_CASES="git_ceiling",
     )
     result = subprocess.run(
-        [sys.executable, str(ARGUS / "bin/argus"), "--self-test"],
-        cwd=ARGUS,
+        [sys.executable, str(ARGS / "bin/args"), "--self-test"],
+        cwd=ARGS,
         env=env,
         capture_output=True,
         text=True,
@@ -136,7 +136,7 @@ def test_the_suite_ignores_the_host_global_git_config(tmp_path: Path) -> None:
     )
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", test],
-        cwd=ARGUS,
+        cwd=ARGS,
         env=dict(os.environ, GIT_CONFIG_GLOBAL=str(config)),
         capture_output=True,
         text=True,

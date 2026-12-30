@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from argus.gitsync.git import ConfigError
-from argus.gitsync.mode_clean import mode_clean
-from argus.gitsync.modes import result_exit_code
+from args.gitsync.git import ConfigError
+from args.gitsync.mode_clean import mode_clean
+from args.gitsync.modes import result_exit_code
 from driver_fence_fixture import PHASE, foreign_claim, head_sha, make_claim, make_repo
 
 

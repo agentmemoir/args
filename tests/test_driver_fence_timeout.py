@@ -21,9 +21,9 @@ from pathlib import Path
 
 import pytest
 
-from argus.exec_tempdir import exec_tempdir
+from args.exec_tempdir import exec_tempdir
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 # Resolved before the test narrows PATH to a directory holding only `sleep`.
 BASH = shutil.which("bash")
 
@@ -46,11 +46,11 @@ HARNESS = """
 set -euo pipefail
 . "$TEST_DRIVER/lib-driver-fence.sh"
 PYTHON="$FENCE_STUB"
-ARGUS="$TEST_DRIVER/.."
+ARGS="$TEST_DRIVER/.."
 REPO="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT"
 PHASE_MACHINE_ID=fixture
-ARGUS_CONFIG_ARGS=(--config fixture.json)
+ARGS_CONFIG_ARGS=(--config fixture.json)
 BOARD_KIND_ARGS=()
 rc=0
 board_assert_owner_cmd 100020 rsv-fixture 7 || rc=$?
@@ -94,7 +94,7 @@ def _run(tmp_path: Path) -> tuple[subprocess.CompletedProcess[str], float]:
             "FENCE_STUB_STATE": os.environ["FENCE_STUB_STATE"],
             "FENCE_STUB_SLEEP": os.environ["FENCE_STUB_SLEEP"],
             "FENCE_STUB_EXIT": os.environ["FENCE_STUB_EXIT"],
-            "ARGUS_FENCE_TIMEOUT_S": os.environ["ARGUS_FENCE_TIMEOUT_S"],
+            "ARGS_FENCE_TIMEOUT_S": os.environ["ARGS_FENCE_TIMEOUT_S"],
         },
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -117,7 +117,7 @@ def test_a_hung_board_is_killed_and_refused(
         monkeypatch,
         FENCE_STUB_SLEEP="60",
         FENCE_STUB_EXIT="0",
-        ARGUS_FENCE_TIMEOUT_S="5",
+        ARGS_FENCE_TIMEOUT_S="5",
     )
 
     done, elapsed = _run(tmp_path)
@@ -143,7 +143,7 @@ def test_a_board_that_answers_keeps_its_own_status(
         monkeypatch,
         FENCE_STUB_SLEEP="0",
         FENCE_STUB_EXIT="7",
-        ARGUS_FENCE_TIMEOUT_S="20",
+        ARGS_FENCE_TIMEOUT_S="20",
     )
 
     done, _elapsed = _run(tmp_path)

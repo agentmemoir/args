@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A hook command that Argus stops leaves no process behind to change anything."""
+"""A hook command that Args stops leaves no process behind to change anything."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions, hooks_setup, prerun_hook
+from args import conventions, hooks_setup, prerun_hook
 
 # $0 is a named pipe and $1 the file that the child would write later. The shell
 # and everything it starts hold the pipe open until they end. Nothing starts after
@@ -174,7 +174,7 @@ CALLS = {
     "install": """
 import sys
 from pathlib import Path
-from argus import conventions, hooks_setup
+from args import conventions, hooks_setup
 conventions._settings = {"commands.git": "git"}
 hooks_setup.ensure_hooks(
     Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:]
@@ -182,7 +182,7 @@ hooks_setup.ensure_hooks(
 """,
     "pre_run": """
 import sys
-from argus import prerun_hook
+from args import prerun_hook
 prerun_hook.main(["--pipeline", sys.argv[3], "--override", sys.argv[1] + "/none"])
 """,
 }

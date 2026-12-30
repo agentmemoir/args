@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 PRELUDE = r"""
 source "$1/lib-driver-checkout.sh"
@@ -67,7 +67,7 @@ done
 
 HELD_TICK = r"""
 set -euo pipefail
-DRIVER=phase; ARGUS_CONFIG_FILE=; CONFIG_PRECEDENCE=; DRY_RUN=0
+DRIVER=phase; ARGS_CONFIG_FILE=; CONFIG_PRECEDENCE=; DRY_RUN=0
 log_changed() { :; }
 phases_dir() { :; }
 heartbeat() { echo heartbeat; }
@@ -90,7 +90,7 @@ LEAVING_TICK = r"""
 set -euo pipefail
 source "$1/lib-driver-notify.sh"
 source "$1/lib-driver-repair.sh"
-CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere; ARGUS="$1/.."
+CMD_GIT="$4"; CMD_HERMES="$4"; PROFILE=fixture; WF=/elsewhere; ARGS="$1/.."
 LOG="$RUN_DIR/driver.log"
 exec 3>"$RUN_DIR/cron.lock" 8>"$RUN_DIR/checkout.lock"
 driver_flock 3; driver_flock 8
@@ -174,7 +174,7 @@ if ( driver_lock_take >/dev/null 2>&1 ); then echo "a second driver took the loc
 
 SAY = 'log_print() { printf "%s\\n" "$*"; }\nnotify() { :; }\n'
 LINKED = (
-    "argus: lock file driver.lock in the run-state folder is a symbolic link; "
+    "args: lock file driver.lock in the run-state folder is a symbolic link; "
     "remove it and run again\n"
 )
 

@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board import branch, fetch_lock
-from argus.board.core import CoordinationUnavailable
+from args.board import branch, fetch_lock
+from args.board.core import CoordinationUnavailable
 
 REF = "refs/remotes/origin/fixture-claims"
 
@@ -123,7 +123,7 @@ def test_a_link_at_the_lock_name_is_refused_and_nothing_is_made_at_its_target(
     with pytest.raises(CoordinationUnavailable) as refused:
         branch._fetch_branch_ref(private, "origin", "fixture-claims")
     assert str(refused.value) == (
-        "lock file argus-board-fetch.lock in the board's git directory is a "
+        "lock file args-board-fetch.lock in the board's git directory is a "
         "symbolic link; remove it and run again"
     )
     assert git.fetch_calls == 0

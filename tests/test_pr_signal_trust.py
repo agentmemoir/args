@@ -5,8 +5,8 @@
 from pathlib import Path
 from typing import Any
 
-from argus import conventions
-from argus.gitsync.pr_signal_trust import Visibility, adapt, build_visibility
+from args import conventions
+from args.gitsync.pr_signal_trust import Visibility, adapt, build_visibility
 
 
 class _Stub:

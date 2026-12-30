@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-PHASE_TMUX = REPO / "src/argus/driver/phase-tmux.sh"
+PHASE_TMUX = REPO / "src/args/driver/phase-tmux.sh"
 SESSION = "ar-size-test"
 DEFAULT_SIZE = "200x50"
 
@@ -39,10 +39,10 @@ TMUX_HEIGHT=50
 REPO="$WORK"
 RUN_DIR="$WORK"
 LOG="$WORK/driver.log"
-ARGUS="$WORK"
-ARGUS_DRIVER=/bin
+ARGS="$WORK"
+ARGS_DRIVER=/bin
 TMUX_IDLE_SCRIPT=cat
-ARGUS_CONFIG_ARGS=()
+ARGS_CONFIG_ARGS=()
 log() { :; }
 . "$PHASE_TMUX"
 tmux_session_ensure
@@ -65,7 +65,7 @@ def test_windows_follow_the_attached_client_and_have_no_fixed_size(
     tmux = shutil.which("tmux")
     if tmux is None:
         pytest.skip("tmux is needed to run a real server")
-    server = f"argus-size-{os.getpid()}"
+    server = f"args-size-{os.getpid()}"
     calls = tmp_path / "calls.txt"
     calls.touch()
     env = {key: value for key, value in os.environ.items() if key != "TMUX"}
@@ -232,7 +232,7 @@ def test_the_text_walk_never_enters_the_build_tree(
 ) -> None:
     """A self-test folder under src/target that is removed during the walk is never reached."""
     build_tree = tmp_path / "src" / "target"
-    gone = build_tree / "argus-selftest-race"
+    gone = build_tree / "args-selftest-race"
     (gone / "deep").mkdir(parents=True)
     (gone / "deep" / "seed.md").write_text("ok", encoding="utf-8")
     real_is_file = Path.is_file

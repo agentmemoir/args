@@ -18,7 +18,7 @@ import pytest
 from stop_allowlist import STOP_ALLOWLIST
 from stop_allowlist_gitsync import STOP_ALLOWLIST_GITSYNC
 
-ROOT = Path(__file__).resolve().parents[1] / "src/argus"
+ROOT = Path(__file__).resolve().parents[1] / "src/args"
 DRIVER = ROOT / "driver"
 GITSYNC = ROOT / "gitsync"
 

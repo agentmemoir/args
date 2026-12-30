@@ -15,8 +15,8 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync.fence import phase_fence
-from argus.gitsync.mode_clean import mode_clean
+from args.gitsync.fence import phase_fence
+from args.gitsync.mode_clean import mode_clean
 from driver_fence_fixture import (
     PHASE,
     RecordedBoard,
@@ -68,7 +68,7 @@ def _dirty_claim(
     git(tmp_path, "init", "-q", "--bare", "remote.git")
     git(root, "remote", "add", "origin", str(tmp_path / "remote.git"))
     git(root, "push", "-q", "-u", "origin", "main")
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", RecordedBoard)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", RecordedBoard)
     monkeypatch.setattr(RecordedBoard, "records", records)
     (run_path(root) / "escalation.json").write_text('{"open": 1}\n')
     return root

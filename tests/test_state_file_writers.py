@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from argus.atomic_file import replace_text
-from argus.board.files import save_reservation_file
-from argus.board.state import _write_state_file
-from argus.gitsync.pending_limit import _save  # pyright: ignore[reportPrivateUsage]
-from argus.gitsync.repair_round import save_record
+from args.atomic_file import replace_text
+from args.board.files import save_reservation_file
+from args.board.state import _write_state_file
+from args.gitsync.pending_limit import _save  # pyright: ignore[reportPrivateUsage]
+from args.gitsync.repair_round import save_record
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 RESERVATION = {"issue": 1, "machine_id": "m", "reservation_id": "r", "generation": 1}
 
@@ -87,7 +87,7 @@ SHELL = """
 for name in log run halt-record job abandon; do . "$DRIVER/lib-driver-$name.sh"; done
 log() { printf '%s\\n' "$*"; }; ts() { printf fixture-time; }
 run_dir_of() { printf '%s' "$ROOT/run"; }
-ARGUS="$DRIVER/.."; RUN_DIR="$ROOT/run"; HALT="$RUN_DIR/halted"; CLAIM="$RUN_DIR/claim"
+ARGS="$DRIVER/.."; RUN_DIR="$ROOT/run"; HALT="$RUN_DIR/halted"; CLAIM="$RUN_DIR/claim"
 HALT_RECORD="$RUN_DIR/halted.json"; mkdir -p "$RUN_DIR"
 # The writer below reads the same two numbers after RANDOM is seeded again.
 RANDOM=7; next="$$.$RANDOM$RANDOM"; RANDOM=7

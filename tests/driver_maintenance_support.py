@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 
 def make_checkout(root: Path) -> None:
@@ -35,14 +35,14 @@ if [ -f "$TEST_DRIVER/lib-driver-maintenance.sh" ]; then
   . "$TEST_DRIVER/lib-driver-maintenance.sh"
 fi
 PYTHON="$TEST_PYTHON"
-ARGUS="$TEST_DRIVER/.."
+ARGS="$TEST_DRIVER/.."
 REPO="$TEST_ROOT"; RUN_DIR="$TEST_ROOT"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"
 CLAIM="$RUN_DIR/claim"; CURRENT="$RUN_DIR/current"
 PIDFILE="$RUN_DIR/pid"; STALL="$RUN_DIR/stall"; LOCK="$RUN_DIR/lock"
 GROUPFILE="$RUN_DIR/group"; GROUPBRANCH="$RUN_DIR/group-branch"
 DRY_RUN=0; MERGE_CHECK_MAX=5; work_kind=phase; WORK_SOURCE=phases
-ARGUS_CONFIG_ARGS=(--config fixture.json); GITSYNC_KIND_ARGS=(); WORK_SOURCE_FLAGS=()
+ARGS_CONFIG_ARGS=(--config fixture.json); GITSYNC_KIND_ARGS=(); WORK_SOURCE_FLAGS=()
 PHASE_MACHINE_ID=fixture; SESSION=fixture
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }
 log_changed() { shift; log "$*"; }

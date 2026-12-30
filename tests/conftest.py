@@ -5,7 +5,7 @@
 A test that runs a stub CLI writes an executable file and puts it on PATH. Some
 hosts mount their temporary storage `noexec`, where the file mode is correct and
 the kernel refuses, so that stub must live in a directory the host really runs:
-`exec_dir` gives one, probed by `argus.exec_tempdir`, and removes it with the
+`exec_dir` gives one, probed by `args.exec_tempdir`, and removes it with the
 test. Do not write an executable into `tmp_path`; that is the failure this
 fixture exists to remove.
 """
@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from argus.board.git import isolate_self_test_git
-from argus.exec_tempdir import exec_tempdir
+from args.board.git import isolate_self_test_git
+from args.exec_tempdir import exec_tempdir
 
 # No test may depend on the host's git config, such as a signing format or a global
 # hook: every git command a test starts reads only the repository's own config.

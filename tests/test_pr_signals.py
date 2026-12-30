@@ -10,18 +10,18 @@ from typing import Any, TextIO
 
 import pytest
 
-from argus.atomic_file import LockRefused
-from argus.gitsync import pr_signal_fetch
-from argus.gitsync.pr_signal_diff import diff_snapshots
-from argus.gitsync.pr_signal_store import (
+from args.atomic_file import LockRefused
+from args.gitsync import pr_signal_fetch
+from args.gitsync.pr_signal_diff import diff_snapshots
+from args.gitsync.pr_signal_store import (
     EVENTS_FILE,
     LOCK_FILE,
     SNAPSHOT_FILE,
     read_snapshot,
     snapshot_lock,
 )
-from argus.gitsync.pr_signal_trust import Visibility
-from argus.gitsync.pr_signals import watch_pull_request
+from args.gitsync.pr_signal_trust import Visibility
+from args.gitsync.pr_signals import watch_pull_request
 
 REF = {"host": None, "owner": "example-org", "repo": "example-repo", "number": 7}
 

@@ -16,11 +16,11 @@ import pytest
 from driver_checkout_support import make_checkout, run_as, start_holder, stop_holder
 
 REFUSAL = (
-    "argus: checkout is in use by driver config config-a.jsonc; "
+    "args: checkout is in use by driver config config-a.jsonc; "
     "give each driver its own checkout"
 )
 LINKED = (
-    "argus: lock file argus-driver-checkout.lock in the git directory is a symbolic "
+    "args: lock file args-driver-checkout.lock in the git directory is a symbolic "
     "link; remove it and run again"
 )
 
@@ -81,7 +81,7 @@ def test_the_lock_file_names_the_holder_config_basename(tmp_path: Path) -> None:
     repo = make_checkout(tmp_path / "repo")
     holder = start_holder(repo, tmp_path / "a" / "config-a.jsonc")
     try:
-        lock = repo / ".git" / "argus-driver-checkout.lock"
+        lock = repo / ".git" / "args-driver-checkout.lock"
         assert lock.read_text() == "config-a.jsonc\n"
     finally:
         stop_holder(holder)
@@ -107,7 +107,7 @@ def test_a_link_at_the_lock_name_is_refused_and_nothing_is_made_at_its_target(
     outside = tmp_path / "outside.txt"
     if not dangling:
         outside.write_text("token-abc123\n")
-    lock = repo / ".git" / "argus-driver-checkout.lock"
+    lock = repo / ".git" / "args-driver-checkout.lock"
     lock.symlink_to(outside)
     run = run_as(
         repo,
@@ -128,7 +128,7 @@ def test_a_live_lock_is_not_replaced_when_its_name_becomes_a_link(
     tmp_path: Path,
 ) -> None:
     repo = make_checkout(tmp_path / "repo")
-    lock = repo / ".git" / "argus-driver-checkout.lock"
+    lock = repo / ".git" / "args-driver-checkout.lock"
     holder = start_holder(repo, tmp_path / "a" / "config-a.jsonc")
     try:
         lock.replace(tmp_path / "moved.lock")
@@ -147,7 +147,7 @@ def test_a_live_lock_is_not_replaced_when_its_name_becomes_a_link(
 
 def test_the_holder_name_replaces_an_older_longer_one(tmp_path: Path) -> None:
     repo = make_checkout(tmp_path / "repo")
-    lock = repo / ".git" / "argus-driver-checkout.lock"
+    lock = repo / ".git" / "args-driver-checkout.lock"
     lock.write_text("a-much-longer-earlier-name.jsonc\n")
     run = run_as(repo, tmp_path / "b" / "b.jsonc", "driver_checkout_take\n")
     assert run.returncode == 0, run.stderr
@@ -187,6 +187,6 @@ def test_a_failed_holder_read_does_not_call_the_lock_a_link(tmp_path: Path) -> N
         "PYTHON=false\ndriver_checkout_refusal\n",
     )
     assert run.stdout.strip() == (
-        "argus: checkout is in use by driver config another config; "
+        "args: checkout is in use by driver config another config; "
         "give each driver its own checkout"
     ), run.stderr

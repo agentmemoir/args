@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import pr_mergeable
+from args.gitsync import pr_mergeable
 
 
 def _gh(

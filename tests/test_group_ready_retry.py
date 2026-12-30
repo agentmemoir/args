@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-import argus.gitsync.group_review as group_review
+import args.gitsync.group_review as group_review
 
 URL = "https://github.com/example-org/example-repo/pull/7"
 MEMBERS = ["100500", "100501"]

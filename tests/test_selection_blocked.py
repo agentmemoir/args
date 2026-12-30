@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.phases import runstate
-from argus.phases.evidence import is_done, needs_decision
-from argus.phases.server import select_server_phase
+from args import conventions
+from args.phases import runstate
+from args.phases.evidence import is_done, needs_decision
+from args.phases.server import select_server_phase
 
 APPROVAL_TICKED = "- [x] Required approval is obtained"
 APPROVAL_EMPTY = "- [ ] Required approval is obtained"

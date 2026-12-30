@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN_LIB = ROOT / "src/argus/driver/lib-driver-run.sh"
+RUN_LIB = ROOT / "src/args/driver/lib-driver-run.sh"
 
 # The run library is sourced. Its neighbours are shell stubs, and the Python the
 # escalation runs is a recorder that writes its arguments to a file.
@@ -24,12 +24,12 @@ tmux_set_title() { :; }
 notify_phase() { :; }
 log() { printf 'log: %s\n' "$*"; }
 work_kind=phase
-ARGUS_CONFIG_ARGS=(--config config.json)
+ARGS_CONFIG_ARGS=(--config config.json)
 REPO="$STAGE_ROOT/repo"
 WF="$STAGE_ROOT/wf"
 RUN_DIR="$STAGE_ROOT/run"
 PYTHON="$RECORDER"
-ARGUS="$STAGE_ROOT/argus"
+ARGS="$STAGE_ROOT/args"
 mkdir -p "$RUN_DIR"
 handle_escalation 1 phase-000001.md
 """

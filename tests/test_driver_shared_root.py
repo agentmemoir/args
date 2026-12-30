@@ -38,7 +38,7 @@ printf 'rc=%s drive_rc=%s\\n' "$rc" "$_DRIVE_RC"
 """
 
 REFUSAL = (
-    "argus: checkout is in use by driver config config-a.jsonc; "
+    "args: checkout is in use by driver config config-a.jsonc; "
     "give each driver its own checkout"
 )
 

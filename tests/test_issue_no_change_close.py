@@ -7,10 +7,10 @@ Git remotes, and the real git checks run. Only GitHub and the notice channel are
 and recover-own-claim is false.
 """
 
-from argus import conventions
-from argus.gitsync.git import current_branch, git
-from argus.gitsync.issue_modes import mode_issue_branch
-from argus.issues.no_change import CLOSED_FILE
+from args import conventions
+from args.gitsync.git import current_branch, git
+from args.gitsync.issue_modes import mode_issue_branch
+from args.issues.no_change import CLOSED_FILE
 from issues_fixture import argv, comment_row, fixture_update
 from no_change_fixture import (
     BRANCH,
@@ -48,11 +48,11 @@ def test_a_checked_run_closes_and_the_second_tick_launches_the_next_issue(
     comment = closes[0][closes[0].index("--comment") + 1]
     assert "- The issue branch has zero commits past its base." in comment
     assert "- The working tree is clean." in comment
-    assert "- No Argus pull request exists for this issue." in comment
+    assert "- No Args pull request exists for this issue." in comment
     # This config sets no commands.reply-check, so no reason is posted.
     assert "The agent's reason is not shown" in comment
     assert "main.rs" not in comment
-    assert "To undo this, reopen the issue. Argus then starts a new run." in comment
+    assert "To undo this, reopen the issue. Args then starts a new run." in comment
 
     assert case.tick() == str(NEXT)
     assert case.notes() == []
@@ -79,7 +79,7 @@ def test_the_next_issue_gets_its_branch_from_the_finished_checkout(case: Case) -
 
 
 def test_a_reopened_issue_starts_a_new_run_after_the_release(case: Case) -> None:
-    # Given Argus closed the issue and released it, when it is reopened, then the next
+    # Given Args closed the issue and released it, when it is reopened, then the next
     # tick claims it, and the earlier close does not repeat.
     case.tick()
     case.tick()
@@ -91,7 +91,7 @@ def test_a_reopened_issue_starts_a_new_run_after_the_release(case: Case) -> None
 
 def test_a_reopen_before_the_release_starts_a_new_run(case: Case) -> None:
     # Given a person reopens the issue before the next tick releases it, when ticks
-    # run, then the run is released, Argus does not close it again, and a tick claims it.
+    # run, then the run is released, Args does not close it again, and a tick claims it.
     case.tick()
     case.github_says("OPEN")
     assert case.tick() == str(NEXT)
@@ -166,7 +166,7 @@ def test_a_long_thread_never_gets_a_second_closing_comment(case: Case) -> None:
 
 
 def test_an_issue_already_closed_gets_no_comment_and_no_notice(case: Case) -> None:
-    # Given a valid reason and an issue a person closed, when the hold runs, then Argus
+    # Given a valid reason and an issue a person closed, when the hold runs, then Args
     # writes nothing, and the release path frees the claim on the next tick.
     case.github_says("CLOSED")
     case.hold()
@@ -195,7 +195,7 @@ def test_a_failed_close_retries_then_raises_one_notice_and_one_comment(
     assert ["--comment" in row for row in closes] == [True, False, False]
     assert case.notes() == [
         f"Needs You. Issue #{DONE} ends with no pull request and no code change, and "
-        "Argus could not close it after 3 attempts (command_failed). Action: close the "
+        "Args could not close it after 3 attempts (command_failed). Action: close the "
         "issue. Check: the claim label is gone after the next tick."
     ]
     # The person closes it, and the release path needs nothing else.
@@ -290,9 +290,9 @@ def test_a_lapsed_claim_that_cannot_close_raises_one_notice(case: Case) -> None:
 
 
 def test_a_lapsed_claim_with_an_edit_in_its_worktree_closes_nothing(case: Case) -> None:
-    tree = case.root / ".argus-worktrees" / f"issue-{KEY}"
+    tree = case.root / ".args-worktrees" / f"issue-{KEY}"
     exclude = case.root / ".git/info/exclude"
-    exclude.write_text(exclude.read_text("utf-8") + "/.argus-worktrees/\n", "utf-8")
+    exclude.write_text(exclude.read_text("utf-8") + "/.args-worktrees/\n", "utf-8")
     assert git(case.root, "checkout", "-q", "main")[0] == 0
     assert git(case.root, "worktree", "add", "-q", str(tree), BRANCH)[0] == 0
     (tree / "scratch.txt").write_text("left over\n", encoding="utf-8")

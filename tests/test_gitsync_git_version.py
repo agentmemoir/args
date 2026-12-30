@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from argus.gitsync import git_version
+from args.gitsync import git_version
 
 NEEDS = "2.38 or newer is needed for merge-tree --write-tree"
 

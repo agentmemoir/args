@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.branch import ensure_phase_branch
-from argus.gitsync.git import git, push_moved
-from argus.gitsync.group_publication import _push_one
-from argus.gitsync.receipts import _published_head
-from argus.gitsync.selftest_fixture import (
+from args import conventions
+from args.gitsync.branch import ensure_phase_branch
+from args.gitsync.git import git, push_moved
+from args.gitsync.group_publication import _push_one
+from args.gitsync.receipts import _published_head
+from args.gitsync.selftest_fixture import (
     BOARD_REL,
     _configure_self_test,
     _init_remote,

@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""`argus --check` runs the pipeline's pre_run hook through the real entry point."""
+"""`args --check` runs the pipeline's pre_run hook through the real entry point."""
 
 import json
 import subprocess
@@ -109,7 +109,7 @@ def build(tmp_path: Path, stub: Path, hook: list[str] | None) -> tuple[Path, Pat
 
 def check(config: Path, root: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(ROOT / "bin/argus"), "--config", str(config), "--check"],
+        [str(ROOT / "bin/args"), "--config", str(config), "--check"],
         cwd=root,
         env={**self_test_env(config.parent), "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,

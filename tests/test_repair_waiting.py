@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import repair_cli
+from args.gitsync import repair_cli
 
 GREEN: list[dict[str, Any]] = [{"name": "test", "bucket": "pass", "link": ""}]
 PENDING: list[dict[str, Any]] = [{"name": "test", "bucket": "pending", "link": ""}]

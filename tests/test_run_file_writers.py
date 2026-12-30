@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from argus.atomic_file import LockRefused, append_inside
-from argus.board.remedy import RECORD_NAME, record_escalation
-from argus.gitsync.pr_signal_store import EVENTS_FILE, append_log
-from argus.gitsync.repair_refusal import save_snapshot
+from args.atomic_file import LockRefused, append_inside
+from args.board.remedy import RECORD_NAME, record_escalation
+from args.gitsync.pr_signal_store import EVENTS_FILE, append_log
+from args.gitsync.repair_refusal import save_snapshot
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 SETUP = """set -euo pipefail
 for name in log checkout drive fence run select control halt-record; do
@@ -26,10 +26,10 @@ done
 . "$DRIVER/phase-tmux.sh"
 ts() { printf fixture-time; }
 notify() { :; }
-DRY_RUN=0; REPO="$ROOT"; ARGUS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase
+DRY_RUN=0; REPO="$ROOT"; ARGS="$DRIVER/.."; PHASE_MACHINE_ID=m; work_kind=phase
 RUN_DIR="$ROOT/run"; LOG="$RUN_DIR/driver.log"; LOCK="$RUN_DIR/driver.lock"
 CLAIM="$RUN_DIR/claim"; HALT="$RUN_DIR/halted"; WORK_SOURCE_FLAGS=()
-ARGUS_CONFIG_ARGS=(); BOARD_KIND_ARGS=()
+ARGS_CONFIG_ARGS=(); BOARD_KIND_ARGS=()
 phase_run_dir() { printf '%s' "$RUN_DIR"; }
 """
 

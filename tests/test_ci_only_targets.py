@@ -18,7 +18,7 @@ TARGETS = [
     ("self-test", "python scripts/driver_cases.py"),
     ("guard-faults", "python tests/guard_faults.py"),
 ]
-CLEARED = ("CI", "ARGUS_ALLOW_LOCAL", "MAKEFLAGS", "MAKELEVEL")
+CLEARED = ("CI", "ARGS_ALLOW_LOCAL", "MAKEFLAGS", "MAKELEVEL")
 
 
 def run_make(target: str, extra: dict[str, str]) -> subprocess.CompletedProcess[str]:
@@ -42,13 +42,13 @@ def test_refuses_outside_ci(target: str, first_command: str) -> None:
     proc = run_make(target, {})
     assert proc.returncode != 0, proc.stdout
     assert f"make {target} runs in CI" in proc.stderr
-    assert "ARGUS_ALLOW_LOCAL=1" in proc.stderr
+    assert "ARGS_ALLOW_LOCAL=1" in proc.stderr
     assert first_command not in proc.stdout
 
 
 @pytest.mark.parametrize(
     "extra",
-    [{"CI": "true"}, {"ARGUS_ALLOW_LOCAL": "1"}],
+    [{"CI": "true"}, {"ARGS_ALLOW_LOCAL": "1"}],
     ids=["ci", "override"],
 )
 @pytest.mark.parametrize(("target", "first_command"), TARGETS)

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The public repository must contain nothing from a host's private tree.
 
-Argus is developed alongside a private host project, and this repository is
+Args is developed alongside a private host project, and this repository is
 world-readable and permanent. Every commit is a publication, so a leak is not a
 bug to fix later -- it is already out.
 
@@ -270,7 +270,7 @@ def test_the_fallback_walk_never_enters_the_build_tree(
 ) -> None:
     """The fallback walk never reaches a self-test folder under src/target."""
     build_tree = tmp_path / "src" / "target"
-    gone = build_tree / "argus-selftest-race"
+    gone = build_tree / "args-selftest-race"
     (gone / "deep").mkdir(parents=True)
     (gone / "deep" / "seed.txt").write_text("ok", encoding="utf-8")
     (tmp_path / "keep.md").write_text("ok", encoding="utf-8")

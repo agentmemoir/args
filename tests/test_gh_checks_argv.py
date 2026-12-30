@@ -21,9 +21,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.exec_tempdir import exec_tempdir
-from argus.gitsync.gh_checks import gh_pull_request_checks
+from args import conventions
+from args.exec_tempdir import exec_tempdir
+from args.gitsync.gh_checks import gh_pull_request_checks
 
 CHECKS = ["pr", "checks", "7", "--json", "bucket,state,name,link"]
 

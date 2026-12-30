@@ -11,7 +11,7 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "src/argus"
+ROOT = Path(__file__).resolve().parents[1] / "src/args"
 
 # A redirect to a named file, or a command that writes one.
 SHELL_WRITER = re.compile(

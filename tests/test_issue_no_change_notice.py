@@ -12,16 +12,16 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.issues.completed_run import REASON_CAP, checked_no_change_reason
+from args import conventions
+from args.issues.completed_run import REASON_CAP, checked_no_change_reason
 from config_fixture import BASE
 
-ARGUS = Path(__file__).resolve().parents[1] / "src" / "argus"
-LIB = ARGUS / "driver" / "lib-driver-job.sh"
+ARGS = Path(__file__).resolve().parents[1] / "src" / "args"
+LIB = ARGS / "driver" / "lib-driver-job.sh"
 TASK = "issue-315-fix-thing.md"
 BRANCH = "issue/315-fix-thing"
 OLD_TEXT = (
-    "Needs You. Issue #315 finished its run with no pull request. Argus starts no new "
+    "Needs You. Issue #315 finished its run with no pull request. Args starts no new "
     "run for it. Action: remove the claim label to retry."
 )
 REASON = "The flag already exists."
@@ -111,7 +111,7 @@ def _hold(
             'stub_verdict() { [ "$VERDICT" != fail ] || return 1; printf "%s" "$VERDICT"; }',
             "ISSUE_PR_VERDICT_CMD=stub_verdict",
             f'source "{LIB}"',
-            'ARGUS_CONFIG_ARGS=(--config "$CONFIG")',
+            'ARGS_CONFIG_ARGS=(--config "$CONFIG")',
             'issue_no_change_close() { printf "%s" "$3" >"$RUN_DIR/closed-reason"; printf closed; }',
             f"issue_completed_hold 315 {TASK}",
         ]
@@ -123,7 +123,7 @@ def _hold(
         "VERDICT": verdict,
         "RUN_DIR": str(driver_run),
         "PYTHON": sys.executable,
-        "ARGUS": str(ARGUS),
+        "ARGS": str(ARGS),
         "REPO": str(checkout),
         "CMD_GIT": "git",
         "CONFIG": str(_config(checkout, run, tmp_path, **extra)),
@@ -135,8 +135,8 @@ def _hold(
 def _worktree_run(checkout: Path, tmp_path: Path) -> tuple[Path, Path]:
     """The main checkout on main, the run in its worktree, its state elsewhere."""
     _git(checkout, "checkout", "-q", "main")
-    (checkout / ".git/info/exclude").write_text("/.argus-worktrees/\n", "utf-8")
-    tree = checkout / ".argus-worktrees" / "issue-000315"
+    (checkout / ".git/info/exclude").write_text("/.args-worktrees/\n", "utf-8")
+    tree = checkout / ".args-worktrees" / "issue-000315"
     _git(checkout, "worktree", "add", "-q", str(tree), BRANCH)
     vault = tmp_path / "vault"
     _git(tmp_path, "init", "-q", str(vault))

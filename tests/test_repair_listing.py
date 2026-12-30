@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import gh_read, repair_cli
+from args.gitsync import gh_read, repair_cli
 
 SAME: dict[str, Any] = {
     "headRefName": "issue/7-fix-ci",

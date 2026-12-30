@@ -15,14 +15,14 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationUnavailable
-from argus.board.files import _runstate_remote  # pyright: ignore[reportPrivateUsage]
-from argus.gitsync.git import git
-from argus.gitsync.mode_clean import mode_clean
-from argus.gitsync.runstate import commit_leftover_run_state
-from argus.gitsync.runstate import runstate_repo as derived_runstate_repo
-from argus.gitsync.selftest_fixture import _init_remote
+from args import conventions
+from args.board.core import CoordinationUnavailable
+from args.board.files import _runstate_remote  # pyright: ignore[reportPrivateUsage]
+from args.gitsync.git import git
+from args.gitsync.mode_clean import mode_clean
+from args.gitsync.runstate import commit_leftover_run_state
+from args.gitsync.runstate import runstate_repo as derived_runstate_repo
+from args.gitsync.selftest_fixture import _init_remote
 
 PHASE = 100761
 
@@ -104,7 +104,7 @@ def test_mode_clean_commits_in_the_checkout_that_holds_the_run_dir(
             }
         )
     )
-    monkeypatch.setattr("argus.board.reservations.ReservationStore", _Board)
+    monkeypatch.setattr("args.board.reservations.ReservationStore", _Board)
 
     result = mode_clean(public, PHASE)
     assert result["ok"], result

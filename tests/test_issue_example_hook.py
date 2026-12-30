@@ -38,7 +38,7 @@ def _fake_gitsync(
         calls.append(argv)
         if argv[0] == "git":
             return subprocess.CompletedProcess(argv, 0, "issue/248-fixture\n", "")
-        if "argus.gitsync.base_sync_cli" in argv:
+        if "args.gitsync.base_sync_cli" in argv:
             returncode, text = base_sync
             return subprocess.CompletedProcess(argv, returncode, text, "")
         gitsync_calls.append(argv)
@@ -52,7 +52,7 @@ def _fake_gitsync(
 
 def test_example_hook_points_at_a_script_that_exists() -> None:
     # glide runs the hook from the example's repo-root (examples/project), so the
-    # path is resolved there, not from the Argus root.
+    # path is resolved there, not from the Args root.
     hook = yaml.safe_load(PIPELINE.read_text(encoding="utf-8"))["hooks"]["post_step"]
     assert hook[0] == "python3", hook
     assert (REPO / "examples" / "project" / hook[1]).is_file(), hook
@@ -63,7 +63,7 @@ def test_gitsync_modes_read_the_configuration_the_driver_loaded(
 ) -> None:
     ok = (0, {"ok": True, "state": "OPEN"})
     calls = _fake_gitsync(monkeypatch, [ok, ok])
-    monkeypatch.setenv("ARGUS_CONFIG_FILE", "/cfg/issue-config.jsonc")
+    monkeypatch.setenv("ARGS_CONFIG_FILE", "/cfg/issue-config.jsonc")
     assert _load_hook().main() == 0
     modes = [c for c in calls if "--config" in c]
     assert len(modes) == 3, calls
@@ -102,7 +102,7 @@ def test_base_sync_runs_before_open_pr_on_success(
     ok = (0, {"ok": True, "state": "OPEN"})
     calls = _fake_gitsync(monkeypatch, [ok, ok])
     assert _load_hook().main() == 0
-    base = [i for i, call in enumerate(calls) if "argus.gitsync.base_sync_cli" in call]
+    base = [i for i, call in enumerate(calls) if "args.gitsync.base_sync_cli" in call]
     pr = [i for i, call in enumerate(calls) if "open-pr" in call]
     assert base and pr and base[0] < pr[0], calls
     assert calls[base[0]][-4:] == ["--repo", ".", "--pr-branch", "issue/248-fixture"]

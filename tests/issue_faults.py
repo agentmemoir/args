@@ -5,7 +5,7 @@
 ISSUE_FAULTS = (
     {
         "name": "issue-trust-disabled",
-        "file": "src/argus/issues/trust.py",
+        "file": "src/args/issues/trust.py",
         "find": "        return association in associations or login.lower() in authors",
         "replace": "        return True  # FAULT: admit every author",
         "breaks": "an untrusted reporter becomes eligible",
@@ -15,7 +15,7 @@ ISSUE_FAULTS = (
     },
     {
         "name": "issue-delimiter-unescaped",
-        "file": "src/argus/issues/task.py",
+        "file": "src/args/issues/task.py",
         "find": ').replace("<<<", "<‹‹")',
         "replace": ")  # FAULT: delimiter left intact",
         "breaks": "remote text can forge a trusted delimiter",
@@ -25,7 +25,7 @@ ISSUE_FAULTS = (
     },
     {
         "name": "issue-byte-cap-disabled",
-        "file": "src/argus/issues/task.py",
+        "file": "src/args/issues/task.py",
         "find": "    carried = raw if remaining is None else raw[:remaining]",
         "replace": "    carried = raw  # FAULT: byte cap disabled",
         "breaks": "an oversized body is carried without a cap",
@@ -35,7 +35,7 @@ ISSUE_FAULTS = (
     },
     {
         "name": "issue-preference-unvalidated",
-        "file": "src/argus/issues/source.py",
+        "file": "src/args/issues/source.py",
         "find": "        if self.preference not in PREFERENCES:",
         "replace": "        if False:  # FAULT: unknown preference accepted",
         "breaks": "an unknown ordering silently becomes eligible",
@@ -45,7 +45,7 @@ ISSUE_FAULTS = (
     },
     {
         "name": "issue-task-containment-disabled",
-        "file": "src/argus/issues/task.py",
+        "file": "src/args/issues/task.py",
         "find": "    if path in checkouts or not any(path.is_relative_to(one) for one in checkouts):",
         "replace": "    if False:  # FAULT: permit snapshots outside the checkout",
         "breaks": "remote issue text can be saved outside its checkout",
@@ -55,7 +55,7 @@ ISSUE_FAULTS = (
     },
     {
         "name": "issue-preflight-disabled",
-        "file": "src/argus/driver/lib-driver-issues.sh",
+        "file": "src/args/driver/lib-driver-issues.sh",
         "find": "issue_preflight() {",
         "replace": "issue_preflight() {\n  return 0  # FAULT: launch checks disabled",
         "breaks": "missing commands or task folders can pass preflight",
@@ -66,7 +66,7 @@ ISSUE_FAULTS = (
     },
     {
         "name": "issue-board-namespace-shared",
-        "file": "src/argus/board/state.py",
+        "file": "src/args/board/state.py",
         "find": 'conventions.setting("board.issues-file" if issues else "board.file")',
         "replace": 'conventions.setting("board.file")  # FAULT: shared namespace',
         "breaks": "phase and issue claims use the same state file",

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.git import git
-from argus.gitsync.publish_phase import publish_phase
-from argus.gitsync.selftest_publish import _publish_fixture
+from args import conventions
+from args.gitsync.git import git
+from args.gitsync.publish_phase import publish_phase
+from args.gitsync.selftest_publish import _publish_fixture
 
 
 @pytest.fixture(autouse=True)

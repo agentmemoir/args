@@ -13,7 +13,7 @@ RESUME_FAULTS = (
     {
         "name": "resume-gate-accepts-a-damaged-run",
         "breaks": "a damaged run.json is resumed as an interrupted run",
-        "file": "src/argus/driver/lib-driver-halt-record.sh",
+        "file": "src/args/driver/lib-driver-halt-record.sh",
         "find": '  if [ -f "$run_dir/run.json" ]; then\n',
         "replace": "  if false; then  # FAULT: a present run.json is not refused\n",
         "cases": "resume",  # selftest_resume_gate_cases
@@ -23,7 +23,7 @@ RESUME_FAULTS = (
     {
         "name": "resume-consumes-an-unowned-record",
         "breaks": "a resume deletes a halt record that names another phase",
-        "file": "src/argus/driver/lib-driver-resume.sh",
+        "file": "src/args/driver/lib-driver-resume.sh",
         "find": '  if [ "$HALT_REC_PHASE" = "$number" ] && [ -n "$record_identity" ] \\\n',
         "replace": '  if [ -n "$record_identity" ] \\\n',
         "cases": "resume",  # selftest_case_resume cross-phase
@@ -33,7 +33,7 @@ RESUME_FAULTS = (
     {
         "name": "resume-group-not-read",
         "breaks": "a resumed member of a reservation group cuts a branch of its own",
-        "file": "src/argus/driver/lib-driver-resume.sh",
+        "file": "src/args/driver/lib-driver-resume.sh",
         "find": '  if [ "${work_kind:-phase}" != issue ] && ! group_take_declared "$number"; then\n',
         "replace": "  if false; then  # FAULT: the resume runs without the group\n",
         "cases": "group_resume",  # selftest_case_group_resume
@@ -43,7 +43,7 @@ RESUME_FAULTS = (
     {
         "name": "resume-fence-reply-not-parsed",
         "breaks": "the fence parser drops the piped reply",
-        "file": "src/argus/driver/lib-driver-fence.sh",
+        "file": "src/args/driver/lib-driver-fence.sh",
         "find": "    data = json.load(sys.stdin)\n",
         "replace": "    data = {}  # FAULT: the piped reply is dropped\n",
         "cases": "resume",  # selftest_resume_fence_cases
@@ -53,8 +53,8 @@ RESUME_FAULTS = (
     {
         "name": "abandon-orphan-check-skipped",
         "breaks": "abandon parks a phase with a live orphaned pid",
-        "file": "src/argus/driver/lib-driver-abandon.sh",
-        "find": "  driver_orphan_check || { printf 'argus abandon: a phase run is alive with no window (orphaned); not abandoning\\n' >&2; exit 1; }\n",
+        "file": "src/args/driver/lib-driver-abandon.sh",
+        "find": "  driver_orphan_check || { printf 'args abandon: a phase run is alive with no window (orphaned); not abandoning\\n' >&2; exit 1; }\n",
         "replace": "  true  # FAULT: the orphan check is skipped\n",
         "cases": "abandon",  # selftest_case_abandon
         "verdict": "driver self-test:",
@@ -63,8 +63,8 @@ RESUME_FAULTS = (
     {
         "name": "abandon-skips-the-driver-lock",
         "breaks": "abandon runs without taking the shared driver lock",
-        "file": "src/argus/driver/lib-driver-abandon.sh",
-        "find": "  driver_lock_take || { printf 'argus abandon: another driver instance holds the lock; try again\\n' >&2; exit 1; }\n",
+        "file": "src/args/driver/lib-driver-abandon.sh",
+        "find": "  driver_lock_take || { printf 'args abandon: another driver instance holds the lock; try again\\n' >&2; exit 1; }\n",
         "replace": "  true  # FAULT: the shared lock is not taken\n",
         "cases": "abandon",  # selftest_case_abandon lock case
         "verdict": "driver self-test:",

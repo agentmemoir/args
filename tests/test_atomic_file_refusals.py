@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from argus.atomic_file import append_inside
+from args.atomic_file import append_inside
 
 
 def test_an_append_inside_ends_a_last_line_that_has_no_newline(tmp_path: Path) -> None:
@@ -36,7 +36,7 @@ def test_a_named_pipe_is_refused_without_waiting(tmp_path: Path, call: str) -> N
     code = (
         "import sys\n"
         "from pathlib import Path\n"
-        "from argus import atomic_file\n"
+        "from args import atomic_file\n"
         "path = Path(sys.argv[1])\n"
         "try:\n"
         f"    {call}\n"

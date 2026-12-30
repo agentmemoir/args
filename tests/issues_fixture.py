@@ -9,8 +9,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from argus.board.reservations import ReservationConflict
-from argus.exec_tempdir import exec_tempdir
+from args.board.reservations import ReservationConflict
+from args.exec_tempdir import exec_tempdir
 
 SENTINEL = "REMOTE_TEXT_SENTINEL"
 GROUPS = {
@@ -51,7 +51,7 @@ def comment_row(
     kind: str = "User",
     association: str = "OWNER",
 ) -> dict[str, Any]:
-    """One comment as the GitHub REST API returns it, with the fields Argus reads."""
+    """One comment as the GitHub REST API returns it, with the fields Args reads."""
     return {
         "id": number,
         "body": body,
@@ -160,7 +160,7 @@ elif args[0] == "api":
     result = [[]]
 elif args[:2] == ["issue", "close"]:
     if "--comment" in args:
-        add_comment(args[args.index("--comment") + 1], "argus")
+        add_comment(args[args.index("--comment") + 1], "args")
     if mode == "close-failure":
         print("close refused", file=sys.stderr)
         sys.exit(1)

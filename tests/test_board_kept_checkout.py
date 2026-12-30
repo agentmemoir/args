@@ -17,15 +17,15 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board import filecommit
-from argus.board.core import WORKTREE_PREFIX, CoordinationUnavailable
-from argus.board.git import _git
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.store import ReservationStore
-from argus.board.worktree import sweep_stale_worktrees
+from args import conventions
+from args.board import filecommit
+from args.board.core import WORKTREE_PREFIX, CoordinationUnavailable
+from args.board.git import _git
+from args.board.selftest_fixture import _git_test_repo
+from args.board.store import ReservationStore
+from args.board.worktree import sweep_stale_worktrees
 
-KEPT = "refs/argus/coordination-kept"
+KEPT = "refs/args/coordination-kept"
 
 
 @pytest.fixture

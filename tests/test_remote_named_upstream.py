@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import base_sync as bs
-from argus.gitsync.git import default_remote, integration_branch
-from argus.gitsync.issue_paths import issue_branch
-from argus.gitsync.open_pr_ready import unpushed_refusal
-from argus.issues.completed_run import checked_no_change_reason
+from args import conventions
+from args.gitsync import base_sync as bs
+from args.gitsync.git import default_remote, integration_branch
+from args.gitsync.issue_paths import issue_branch
+from args.gitsync.open_pr_ready import unpushed_refusal
+from args.issues.completed_run import checked_no_change_reason
 
 TASK = "issue-248-remote-name.md"
 BRANCH = "feature/remote-name"
@@ -31,8 +31,8 @@ def _git(cwd: Path, *args: str) -> str:
 
 
 def _identity(repo: Path) -> None:
-    _git(repo, "config", "user.name", "argus-test")
-    _git(repo, "config", "user.email", "argus-test@example.com")
+    _git(repo, "config", "user.name", "args-test")
+    _git(repo, "config", "user.email", "args-test@example.com")
 
 
 def _commit(repo: Path, name: str, text: str) -> None:
@@ -171,5 +171,5 @@ def test_the_example_post_step_reads_the_upstream_remote_and_configured_git(
     spec.loader.exec_module(module)
     monkeypatch.chdir(clone["work"])
     assert module.no_change_verified() is True
-    monkeypatch.setenv("ARGUS_GIT", str(clone["root"] / "no-git"))
+    monkeypatch.setenv("ARGS_GIT", str(clone["root"] / "no-git"))
     assert module.no_change_verified() is False

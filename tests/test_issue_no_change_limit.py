@@ -6,7 +6,7 @@ The real driver selection, the real hold, the real board, and the real git check
 run. GitHub and the notice channel are fakes, as in the no-change close tests.
 """
 
-from argus.issues.no_change import ATTEMPTS_FILE, CLOSED_FILE
+from args.issues.no_change import ATTEMPTS_FILE, CLOSED_FILE
 from issues_fixture import fixture_update
 from no_change_fixture import DONE, KEY, NEXT, NO_REASON_NOTICE, Case
 from no_change_fixture import case as case  # noqa: F401

@@ -16,11 +16,11 @@ def test_claim_start_running_stops_the_launch_when_the_renew_refuses(
     the helper fails closed: it names the refusal with its action and returns
     non-zero, which is the signal the caller launches nothing on.
     """
-    driver = Path(__file__).resolve().parents[1] / "src/argus/driver"
+    driver = Path(__file__).resolve().parents[1] / "src/args/driver"
     script = f"""
 set -euo pipefail
 . "{driver}/lib-driver-session-claim.sh"
-ARGUS="{driver.parent}"
+ARGS="{driver.parent}"
 PYTHON="{sys.executable}"
 REPO="{tmp_path}"
 PHASE_MACHINE_ID="selftest-machine"

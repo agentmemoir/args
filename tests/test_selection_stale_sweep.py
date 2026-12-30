@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.board.selftest_fixture import _git_test_repo
-from argus.board.store import ReservationStore
-from argus.phases.server import select_server_phase
+from args import conventions
+from args.board.selftest_fixture import _git_test_repo
+from args.board.store import ReservationStore
+from args.phases.server import select_server_phase
 from test_selection_blocked import phase_file
 
 EPOCH = dt.datetime(2026, 1, 1, tzinfo=dt.UTC)

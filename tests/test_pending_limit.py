@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import pending_limit
+from args.gitsync import pending_limit
 
 PR = "https://github.com/o/r/pull/7"
 HEAD = "a" * 40
@@ -45,7 +45,7 @@ def test_a_new_head_restarts_the_clock_and_clears_the_old_notice(
     pending_limit.step(path, PR, HEAD, PENDING, LIMIT + 1)
     out = pending_limit.step(path, PR, NEXT, PENDING, LIMIT + 100)
     assert out == {
-        "cleared": f"Argus cleared the pending-check notice for {PR}: the head moved."
+        "cleared": f"Args cleared the pending-check notice for {PR}: the head moved."
     }
     assert pending_limit.step(path, PR, NEXT, PENDING, 2 * LIMIT + 100) == {}
     assert "notice" in pending_limit.step(path, PR, NEXT, PENDING, 2 * LIMIT + 101)
@@ -59,7 +59,7 @@ def test_a_finished_check_clears_the_notice_and_never_repeats_for_that_head(
     pending_limit.step(path, PR, HEAD, PENDING, LIMIT + 1)
     out = pending_limit.step(path, PR, HEAD, PASSED, LIMIT + 10)
     assert out == {
-        "cleared": f"Argus cleared the pending-check notice for {PR}: no check is pending."
+        "cleared": f"Args cleared the pending-check notice for {PR}: no check is pending."
     }
     assert pending_limit.step(path, PR, HEAD, PENDING, 4 * LIMIT) == {}
 

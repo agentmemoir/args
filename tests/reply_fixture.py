@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import pr_signal_reply
-from argus.gitsync.pr_signal_store import SNAPSHOT_FILE
+from args.gitsync import pr_signal_reply
+from args.gitsync.pr_signal_store import SNAPSHOT_FILE
 
 REF = {"host": None, "owner": "example-org", "repo": "example-repo", "number": 7}
 

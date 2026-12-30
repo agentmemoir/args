@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import runstate
-from argus.gitsync.git import git
+from args import conventions
+from args.gitsync import runstate
+from args.gitsync.git import git
 
 
 def _repo(tmp_path: Path) -> Path:

@@ -1,6 +1,6 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""`argus --check` fails the report when tmux or PyYAML is missing."""
+"""`args --check` fails the report when tmux or PyYAML is missing."""
 
 import json
 import os
@@ -76,7 +76,7 @@ def _report(
     """
     env = {**os.environ} if real_self_tests else self_test_env(config.parent)
     return subprocess.run(
-        [str(ROOT / "bin/argus"), "--config", str(config), "--check"],
+        [str(ROOT / "bin/args"), "--config", str(config), "--check"],
         cwd=root,
         env={**env, "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,
@@ -220,7 +220,7 @@ def test_dry_run_names_the_repair_a_completed_halt_record_launches(
     }
     (state / "halted.json").write_text(json.dumps(record), encoding="utf-8")
     done = subprocess.run(
-        [str(ROOT / "bin/argus"), "--config", str(config), "--dry-run"],
+        [str(ROOT / "bin/args"), "--config", str(config), "--dry-run"],
         cwd=root,
         env={**os.environ, "DISABLE_NOTIFY": "1"},
         stdin=subprocess.DEVNULL,

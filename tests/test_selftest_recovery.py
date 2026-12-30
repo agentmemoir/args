@@ -30,10 +30,10 @@ from pathlib import Path
 
 import pytest
 
-from argus.exec_tempdir import candidate_bases
+from args.exec_tempdir import candidate_bases
 
-ARGUS = Path(__file__).resolve().parents[1]
-LIB = ARGUS / "src/argus/driver/lib-selftest-recover.sh"
+ARGS = Path(__file__).resolve().parents[1]
+LIB = ARGS / "src/args/driver/lib-selftest-recover.sh"
 
 #: A pid no process can hold: a pid is 32-bit, and no host lets it get this large,
 #: so a fixture that records it always reads as abandoned. A real pid that has
@@ -86,7 +86,7 @@ def _sessions(tmux: str, socket: str) -> list[str]:
 
 def _fixture(base: Path, name: str, pid: int) -> tuple[Path, str]:
     """One fixture directory with a record naming ``pid``, and its socket base."""
-    fixture = base / f"argus-selftest-{name}"
+    fixture = base / f"args-selftest-{name}"
     socket = fixture / "tmux"
     socket.mkdir(parents=True)
     (fixture / "owner").write_text(f"pid={pid}\nsocket={socket}\n", encoding="utf-8")
@@ -105,7 +105,7 @@ def _session(tmux: str, socket: str, name: str) -> None:
 
 def _recover(base: Path, **extra: str) -> subprocess.CompletedProcess[str]:
     """Run the sweep with its bases narrowed to one base of this test's own."""
-    env = dict(os.environ, ARGUS_SELFTEST_BASES=str(base), **extra)
+    env = dict(os.environ, ARGS_SELFTEST_BASES=str(base), **extra)
     return subprocess.run(
         [
             "bash",
@@ -207,7 +207,7 @@ def test_the_sweep_bases_are_the_ones_the_helper_chooses(
                 os.environ,
                 TMPDIR=str(base),
                 PYTHON=sys.executable,
-                ARGUS=str(ARGUS / "src/argus"),
+                ARGS=str(ARGS / "src/args"),
             ),
             capture_output=True,
             text=True,

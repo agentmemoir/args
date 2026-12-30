@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from argus.notify import notifications
-from argus.notify.notifications import format_notification
+from args.notify import notifications
+from args.notify.notifications import format_notification
 from config_fixture import write
 from config_issue_fixture import issue_document
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 
 def run_issue_session(tmp_path: Path, state: str, released: bool) -> str:
@@ -31,11 +31,11 @@ for name in lib-driver-log lib-driver-run lib-driver-halt-record lib-driver-laun
   . "$TEST_DRIVER/$name.sh"
 done
 PYTHON="$TEST_PYTHON"
-ARGUS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"; WF="$TEST_ROOT"
+ARGS="$TEST_DRIVER/.."; REPO="$TEST_ROOT"; WF="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT/run"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"
 CLAIM="$RUN_DIR/claim"; CURRENT="$RUN_DIR/current"; PIDFILE="$RUN_DIR/pid"
-DRY_RUN=0; work_kind=issue; ARGUS_CONFIG_ARGS=(); PHASE_MACHINE_ID=m1
+DRY_RUN=0; work_kind=issue; ARGS_CONFIG_ARGS=(); PHASE_MACHINE_ID=m1
 CLIO_RESERVATION_ID=r1; CLIO_RESERVATION_GENERATION=4
 log() { printf '%s\\n' "$*" >>"$RUN_DIR/events"; }
 ts() { printf fixture-time; }
@@ -113,7 +113,7 @@ def test_a_held_claim_notice_does_not_promise_a_label_retry(
 ) -> None:
     released = notice(event, tmp_path, held=False)
     held = notice(event, tmp_path, held=True)
-    assert "Remove the `taken` label from issue #23 to let Argus retry." in released
+    assert "Remove the `taken` label from issue #23 to let Args retry." in released
     assert "label from issue" not in held
     assert "could not give back its board claim" in held
     assert "even with the claim label" in held

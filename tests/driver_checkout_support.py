@@ -11,11 +11,11 @@ from pathlib import Path
 
 from driver_fence_fixture import git
 
-LIB = Path(__file__).resolve().parents[1] / "src/argus/driver/lib-driver-checkout.sh"
+LIB = Path(__file__).resolve().parents[1] / "src/args/driver/lib-driver-checkout.sh"
 
 PRELUDE = """
 set -u
-REPO="$TEST_REPO"; PYTHON="$TEST_PYTHON"; ARGUS_CONFIG_FILE="$TEST_CONFIG"
+REPO="$TEST_REPO"; PYTHON="$TEST_PYTHON"; ARGS_CONFIG_FILE="$TEST_CONFIG"
 . "$TEST_LIB"
 """
 

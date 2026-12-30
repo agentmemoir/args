@@ -169,11 +169,11 @@ def backlog(tmp_path: Path, exec_dir: Path) -> Path:
     return tmp_path
 
 
-def argus(
+def args(
     base: Path, tmux_dir: Path, *flags: str, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(ROOT / "bin/argus"), "--config", str(base / "config.json"), *flags],
+        [str(ROOT / "bin/args"), "--config", str(base / "config.json"), *flags],
         cwd=base / "root",
         env={
             **(os.environ if env is None else env),
@@ -206,14 +206,14 @@ def test_issue_tick_claims_one_issue_and_launches_only_the_stub(
     phase_fence = board / "runs/phase-100001/reservation.json"
     phase_fence.parent.mkdir()
     phase_fence.write_text("existing phase fence\n")
-    tick = argus(backlog, tmux_dir)
+    tick = args(backlog, tmux_dir)
     log_path = board / "runs/driver-state/driver.log"
     log = log_path.read_text(encoding="utf-8") if log_path.exists() else ""
     assert tick.returncode == 0, (tick.stderr, log)
     assert phase_fence.read_text() == "existing phase fence\n"
     assert "reserved issue 100001 (board/tasks/" in log, log
     # The issue branch is cut in the run's worktree; the main checkout stays.
-    tree = backlog / "root/.argus-worktrees/issue-100001"
+    tree = backlog / "root/.args-worktrees/issue-100001"
     head = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
     assert head.startswith("issue/100001-"), (head, log)
     assert git(backlog / "root", "rev-parse", "--abbrev-ref", "HEAD") == "master\n"
@@ -255,7 +255,7 @@ def test_a_launch_fault_halt_selects_no_issue_and_writes_no_label(
     (state / "halted").write_text("launch fault: issue 100000 attempt 1 rc=2\n")
     (state / "launch-fault").write_text("100000 1 9999999999 0\n")
     (state / "claim").write_text("100000\tr1\t4\n")
-    tick = argus(backlog, tmux_dir)
+    tick = args(backlog, tmux_dir)
     log = (state / "driver.log").read_text(encoding="utf-8")
     assert tick.returncode == 0, (tick.stderr, log)
     assert "no new work" in log, log
@@ -279,7 +279,7 @@ def test_readiness_report_names_the_github_failure(
     subprocess.run(
         [
             sys.executable,
-            str(ROOT / "src/argus/select/next_phase.py"),
+            str(ROOT / "src/args/select/next_phase.py"),
             "--config",
             str(backlog / "config.json"),
             "--source",
@@ -292,7 +292,7 @@ def test_readiness_report_names_the_github_failure(
         check=True,
     )
     fixture_update(backlog, mode="failure", error=error)
-    report = argus(backlog, tmux_dir, "--check", env=self_test_env(backlog))
+    report = args(backlog, tmux_dir, "--check", env=self_test_env(backlog))
     assert report.returncode != 0, report.stdout
     refused = [
         line
@@ -322,7 +322,7 @@ def _next_phase_without_board(config: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             sys.executable,
-            str(ROOT / "src/argus/select/next_phase.py"),
+            str(ROOT / "src/args/select/next_phase.py"),
             "--config",
             str(config),
             "--source",

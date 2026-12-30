@@ -1,16 +1,16 @@
-# The Argus and Glide Philosophy
+# The Args and Glide Philosophy
 
 **Version 1.0.** 2026-10-19.
 
-**What this is.** The beliefs that decide how Argus and Glide behave. It is not a plan or a style guide. It holds the rules that every plan must obey. It is the source every contributor reads before changing what Argus or Glide does.
+**What this is.** The beliefs that decide how Args and Glide behave. It is not a plan or a style guide. It holds the rules that every plan must obey. It is the source every contributor reads before changing what Args or Glide does.
 
-**Who reads it.** Anyone who designs, writes, reviews, or operates Argus or Glide, whether a person or an agent. Read it before you change Argus or Glide, and quote the belief you followed.
+**Who reads it.** Anyone who designs, writes, reviews, or operates Args or Glide, whether a person or an agent. Read it before you change Args or Glide, and quote the belief you followed.
 
 ## The parts, and who decides
 
 **The operator** is whoever answers the message. It makes no difference whether that is a person or an agent. One surface serves both. The operator owns the work and the limits.
 
-**Argus** is the driver. It owns the loop: it picks the next item, holds the claim, watches the run, recovers a fault, publishes the result, and tells the operator. Argus is code. Its decisions are predictable and repeatable.
+**Args** is the driver. It owns the loop: it picks the next item, holds the claim, watches the run, recovers a fault, publishes the result, and tells the operator. Args is code. Its decisions are predictable and repeatable.
 
 **glide** is the engine. It runs one pipeline and reports signals through hooks. It knows nothing about the operator's roadmap, claims, or publication.
 
@@ -18,15 +18,15 @@
 
 The rule is short: **the control plane is code, and the work is a model.** Never swap them.
 
-When this document says "Argus", it means the driver. When it says "glide", it means the engine. When it says "the system", it means Argus, glide, and the pipeline together, which is what the operator experiences.
+When this document says "Args", it means the driver. When it says "glide", it means the engine. When it says "the system", it means Args, glide, and the pipeline together, which is what the operator experiences.
 
-Five words recur. A *phase* is one item of work. A *claim* is a lease on one phase, so two machines never run it twice. A *tick* is one scheduled pass of the driver. A *contributor* changes Argus or glide: a person or an agent. A *helper* answers a Needs You message.
+Five words recur. A *phase* is one item of work. A *claim* is a lease on one phase, so two machines never run it twice. A *tick* is one scheduled pass of the driver. A *contributor* changes Args or glide: a person or an agent. A *helper* answers a Needs You message.
 
 ## 1. The system is a colleague on the night shift
 
 You hand over the work. It carries the work.
 
-The colleague is the whole system, not one model inside it. Argus and glide are its steady hands, and they keep the promise while the work changes from run to run.
+The colleague is the whole system, not one model inside it. Args and glide are its steady hands, and they keep the promise while the work changes from run to run.
 
 A colleague is not a tool you drive, and not a servant you watch. You give the work and the limits. The system decides how to do the work. It works while you sleep. It speaks when it matters, and stays quiet when it does not.
 
@@ -36,7 +36,7 @@ This belief settles tone. A message does not flatter. The driver and engine do n
 
 ## 2. The operator's time is the first cost
 
-Every minute spent configuring, watching, or rescuing Argus or glide is a minute the system failed to save.
+Every minute spent configuring, watching, or rescuing Args or glide is a minute the system failed to save.
 
 This belief outranks elegance, cleverness, and feature count. When a design saves the operator one step and costs the code one ugly branch, take the branch.
 
@@ -50,22 +50,22 @@ This forbids:
 
 A fault is not news until the system cannot fix it.
 
-Argus and glide expect a messy world: a half-written file, an old lock, a machine that restarted, a model that answered badly. These are normal. Recovery is the normal path.
+Args and glide expect a messy world: a half-written file, an old lock, a machine that restarted, a model that answered badly. These are normal. Recovery is the normal path.
 
 Take one stale lock, left by a publish that died, written four wrong ways and one right way.
 
-- **Report instead of retry:** "Phase 12 is blocked: a lock from phase 11 is still held. Clear it and retry." Argus could clear it alone.
-- **Ask instead of act:** "A lock from phase 11 is still held. Should Argus clear it?" The operator must answer a question about the system's own mess.
+- **Report instead of retry:** "Phase 12 is blocked: a lock from phase 11 is still held. Clear it and retry." Args could clear it alone.
+- **Ask instead of act:** "A lock from phase 11 is still held. Should Args clear it?" The operator must answer a question about the system's own mess.
 - **Repair in silence:** no message and no record. The run moves on, and the operator later finds a lock released and cannot tell who released it.
 - **Retry without a limit:** the same attempt every ten seconds for six hours. By morning the log holds 2,000 identical lines, and the phase never moved.
 
-Argus gives one fault three attempts: now, after 10 minutes, and after 20. Then it raises Needs You with the cause and the attempts it made.
+Args gives one fault three attempts: now, after 10 minutes, and after 20. Then it raises Needs You with the cause and the attempts it made.
 
 A text conflict is work, not a decision. The system resolves it or hands it to the agents inside the phase. A conflict of intent is a decision, and it goes to the operator.
 
 The good line records the repair after the fact, and asks for nothing:
 
-> "Phase 12 hit a stale lock from phase 11. Argus cleared it and resumed at 02:14. No action needed."
+> "Phase 12 hit a stale lock from phase 11. Args cleared it and resumed at 02:14. No action needed."
 
 A fault is done when the operator needs to do nothing, and can still see what happened.
 
@@ -115,7 +115,7 @@ Take two phases that disagree about the product, written four bad ways and one g
 
 The good line names the cause, says what the system will not decide, and gives one command:
 
-> "Phase 12 is waiting: phase 11 removed the retry cap, and phase 12 adds one back. The system will not choose your intent. Action: pick one, then run `argus --resume 12`."
+> "Phase 12 is waiting: phase 11 removed the retry cap, and phase 12 adds one back. The system will not choose your intent. Action: pick one, then run `args --resume 12`."
 
 A message is done when a tired operator knows what to type after one read.
 
@@ -127,7 +127,7 @@ This forbids: a message that explains the code instead of the situation, and a s
 
 Versatility is one product that fits many places, not many options.
 
-Argus and glide have a good default for every common case. A knob exists only when a real user needs it and can name it.
+Args and glide have a good default for every common case. A knob exists only when a real user needs it and can name it.
 
 Take a first run on a new machine, designed four wrong ways and one right way.
 
@@ -144,22 +144,22 @@ A default is done when a fresh machine runs with no config, and the line says wh
 
 This forbids: a required setting, and a knob added for a case nobody reported.
 
-## 7. The operator owns the why; Argus and glide own the how
+## 7. The operator owns the why; Args and glide own the how
 
 The operator decides what work matters.
 
-Argus decides how the work moves: the order, the claim, the recovery, and the publication. glide decides how the pipeline executes: stage flow, agent invocation, and hook dispatch.
+Args decides how the work moves: the order, the claim, the recovery, and the publication. glide decides how the pipeline executes: stage flow, agent invocation, and hook dispatch.
 
 Take one empty queue, handled four wrong ways and one right way.
 
-- **Invent work:** "No open phase, so Argus started one it found useful." Nobody asked for it.
+- **Invent work:** "No open phase, so Args started one it found useful." Nobody asked for it.
 - **Change the goal:** the phase asked for a fix. The fix was hard, so the system shipped a smaller feature instead.
 - **Reorder:** phase 11 is skipped because phase 12 looks more urgent.
 - **Widen scope:** a refactor nobody asked for arrives inside the phase's pull request.
 
 The good line stops at the edge of its authority:
 
-> "No open phase. Argus is watching your list. Nothing new was started."
+> "No open phase. Args is watching your list. Nothing new was started."
 
 The system stays inside its authority when every item it ran can be found in the operator's own list.
 
@@ -182,7 +182,7 @@ Take one missing token, shown four wrong ways and one right way.
 
 The good line is one state with one action:
 
-> "Needs You. Phase 12 cannot reach the remote: no token is set. Action: set `GITHUB_TOKEN`, then run `argus --resume 12`."
+> "Needs You. Phase 12 cannot reach the remote: no token is set. Action: set `GITHUB_TOKEN`, then run `args --resume 12`."
 
 A state is done when its name tells the operator what to do: nothing, or one action.
 
@@ -192,7 +192,7 @@ Working and Waiting ask for nothing. A state that asks for action belongs in Nee
 
 ## 9. Boring is a feature
 
-The operator should be able to predict what Argus and glide do.
+The operator should be able to predict what Args and glide do.
 
 Clever ideas belong inside the work. They do not belong in the contract.
 
@@ -245,7 +245,7 @@ Take four maintenance burdens, and one promise kept.
 
 The good line is a month of quiet:
 
-> "30 days, no hand. Argus swept 3 stale claims, re-pinned once, and recovered 2 faults. Nothing to run."
+> "30 days, no hand. Args swept 3 stale claims, re-pinned once, and recovered 2 faults. Nothing to run."
 
 Maintenance is done when the operator can leave for a month, and no ritual is owed.
 
@@ -343,4 +343,4 @@ If a design fails this test, it is not ready, however clever it is.
 
 When the code and this document disagree, the code is the defect.
 
-Next: `docs/running.md` for the operator path, and `docs/paths-and-ownership.md` for the state Argus owns.
+Next: `docs/running.md` for the operator path, and `docs/paths-and-ownership.md` for the state Args owns.

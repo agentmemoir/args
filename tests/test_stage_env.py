@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JOB_LIB = ROOT / "src/argus/driver/lib-driver-job.sh"
+JOB_LIB = ROOT / "src/args/driver/lib-driver-job.sh"
 
 # The job library is sourced, its neighbours are stubbed, and the glide command is
 # a shell function, so the test runs no program from a temporary folder.
@@ -30,8 +30,8 @@ glide_inputs=(--input ticket=1)
 RUN_DIR="$STAGE_ROOT"
 REPO="$STAGE_ROOT"
 PYTHON="$PY"
-ARGUS="$STUBS"
-ARGUS_CONFIG_ARGS=(--config config.json)
+ARGS="$STUBS"
+ARGS_CONFIG_ARGS=(--config config.json)
 glide_run_once
 """
 

@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from argus.notify.notifications import format_notification
+from args.notify.notifications import format_notification
 from driver_maintenance_support import make_checkout
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 REFUSING_TOOL = """import json, sys
 mode = sys.argv[sys.argv.index("--mode") + 1]
@@ -51,7 +51,7 @@ def cut_branch(
     tmp_path: Path, kind: str, released: bool, tool_source: str = REFUSING_TOOL
 ) -> tuple[str, str]:
     make_checkout(tmp_path)
-    tool = tmp_path / "argus/gitsync/main.py"
+    tool = tmp_path / "args/gitsync/main.py"
     tool.parent.mkdir(parents=True, exist_ok=True)
     tool.write_text(tool_source, encoding="utf-8")
     script = """
@@ -60,14 +60,14 @@ for name in lib-driver-log lib-driver-select lib-driver-checkout lib-driver-driv
   lib-driver-halt-record lib-driver-launchfault; do
   . "$TEST_DRIVER/$name.sh"
 done
-PYTHON="$TEST_PYTHON"; ARGUS="$TEST_ROOT/argus"; REPO="$TEST_ROOT"
+PYTHON="$TEST_PYTHON"; ARGS="$TEST_ROOT/args"; REPO="$TEST_ROOT"
 RUN_DIR="$TEST_ROOT/run"; mkdir -p "$RUN_DIR"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"; CLAIM="$RUN_DIR/claim"
 ts() { printf fixture-time; }
 tmux_set_title() { :; }
 phase_run_dir() { printf '%s' "$RUN_DIR"; }
 notify() { printf 'notice=%s\n' "$1" | head -1 >>"$RUN_DIR/events"; }
-work_kind="$TEST_KIND"; ARGUS_CONFIG_ARGS=(); GITSYNC_KIND_ARGS=()
+work_kind="$TEST_KIND"; ARGS_CONFIG_ARGS=(); GITSYNC_KIND_ARGS=()
 number=23; rel=tasks/issue-000023-fix.md
 reservation_id=r1; reservation_generation=4
 log() { printf 'log=%s\\n' "$*" >>"$RUN_DIR/events"; }
@@ -213,7 +213,7 @@ def test_the_notice_names_one_cause_and_one_action(held: bool) -> None:
     assert "nothing ran on the base branch" in text
     assert "Cause: issue run directory must be inside the checkout." in text
     assert "Action: fix the cause." in text
-    retry = "Remove the `taken` label from issue #23 to let Argus retry."
+    retry = "Remove the `taken` label from issue #23 to let Args retry."
     assert (retry in text) is not held
     assert "No action is needed" not in text
     assert text.count("Action:") == 1

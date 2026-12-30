@@ -10,10 +10,10 @@ so no host path, phase number, or nonce is committed here.
 
 The test skips unless these are set:
 
-* ``ARGUS_COPY_RUN``      the run directory to copy (read-only input)
-* ``ARGUS_COPY_PIPELINE`` the pipeline file the run belongs to
-* ``ARGUS_GLIDE_PROJECT`` a glide checkout, run through ``uv``
-* ``ARGUS_COPY_PHASE_FILE`` the phases file name the pipeline binds
+* ``ARGS_COPY_RUN``      the run directory to copy (read-only input)
+* ``ARGS_COPY_PIPELINE`` the pipeline file the run belongs to
+* ``ARGS_GLIDE_PROJECT`` a glide checkout, run through ``uv``
+* ``ARGS_COPY_PHASE_FILE`` the phases file name the pipeline binds
 
 A phase advance is recorded in ``run.json`` and the ledger; glide clears the
 resume snapshot when it advances through ``--mark-done``, so that assertion is
@@ -33,15 +33,15 @@ from typing import cast
 
 import pytest
 
-LIVE = os.environ.get("ARGUS_COPY_RUN")
-PIPELINE = os.environ.get("ARGUS_COPY_PIPELINE")
-GLIDE = os.environ.get("ARGUS_GLIDE_PROJECT")
-PHASE_FILE = os.environ.get("ARGUS_COPY_PHASE_FILE")
+LIVE = os.environ.get("ARGS_COPY_RUN")
+PIPELINE = os.environ.get("ARGS_COPY_PIPELINE")
+GLIDE = os.environ.get("ARGS_GLIDE_PROJECT")
+PHASE_FILE = os.environ.get("ARGS_COPY_PHASE_FILE")
 
 pytestmark = pytest.mark.skipif(
     not (LIVE and PIPELINE and GLIDE and PHASE_FILE),
-    reason="set ARGUS_COPY_RUN, ARGUS_COPY_PIPELINE, ARGUS_GLIDE_PROJECT, "
-    "and ARGUS_COPY_PHASE_FILE to run the copy proof",
+    reason="set ARGS_COPY_RUN, ARGS_COPY_PIPELINE, ARGS_GLIDE_PROJECT, "
+    "and ARGS_COPY_PHASE_FILE to run the copy proof",
 )
 
 

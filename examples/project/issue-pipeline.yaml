@@ -1,10 +1,10 @@
 # Example issue pipeline: one step carries the whole issue workflow.
 #
-# Argus passes this file to the configured `glide` command with the inputs named
+# Args passes this file to the configured `glide` command with the inputs named
 # by `issues.number-input` and `issues.file-input`. A step's `stage` path
 # resolves relative to this file's own directory.
 version: 1
-description: A worked example of an Argus-managed issue pipeline.
+description: A worked example of an Args-managed issue pipeline.
 
 run_dir: "runs/issue-{issue_number:06d}"
 

@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.receipts import _phase_run_entries
+from args import conventions
+from args.gitsync.receipts import _phase_run_entries
 
 
 @pytest.fixture

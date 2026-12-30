@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync.repair_round import (
+from args.gitsync.repair_round import (
     decide,
     escalation_text,
     failing_checks,
@@ -121,7 +121,7 @@ def test_escalation_names_the_counts_and_the_last_refusal() -> None:
 
 
 def test_a_refused_launch_is_taken_back_and_recorded() -> None:
-    from argus.gitsync.repair_round import refuse
+    from args.gitsync.repair_round import refuse
 
     record = refuse(
         {"attempts": [1000.0, 1600.0]}, "the tmux window did not open", 1700.0

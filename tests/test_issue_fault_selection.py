@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.issues.source import IssuesSource
+from args import conventions
+from args.issues.source import IssuesSource
 from issues_fixture import Board, fake_gh, fixture_update, issue, settings
 
 EASY, FREE = 100001, 100002
@@ -29,7 +29,7 @@ def repo(
     # The driver's own state folder, which the listing's count file is kept in.
     values["driver.state"] = "state"
     previous = conventions.override(values)
-    monkeypatch.setattr("argus.issues.source.ReservationStore", _board)
+    monkeypatch.setattr("args.issues.source.ReservationStore", _board)
     hard = issue(
         FREE, labels=[{"name": n} for n in ("bug", "area:store", "difficulty:hard")]
     )

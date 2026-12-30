@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.issues.client import IssueClient
-from argus.issues.filter import eligible
-from argus.issues.trust import Trust
+from args import conventions
+from args.issues.client import IssueClient
+from args.issues.filter import eligible
+from args.issues.trust import Trust
 from issues_fixture import GROUPS, fake_gh, issue, settings
 
 APP_SPELLINGS = ["github-actions[bot]", "app/github-actions"]

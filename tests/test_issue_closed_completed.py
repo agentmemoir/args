@@ -15,15 +15,15 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.board.core import CoordinationError, _Mutation
-from argus.board.reservations import ReservationStore
-from argus.board.worktree import _transaction
-from argus.gitsync.selftest_fixture import _configure_self_test, _init_remote
-from argus.issues.claims import save
-from argus.issues.client import IssueClient
-from argus.issues.source import IssuesSource
-from argus.issues.transport import IssuesUnavailable
+from args import conventions
+from args.board.core import CoordinationError, _Mutation
+from args.board.reservations import ReservationStore
+from args.board.worktree import _transaction
+from args.gitsync.selftest_fixture import _configure_self_test, _init_remote
+from args.issues.claims import save
+from args.issues.client import IssueClient
+from args.issues.source import IssuesSource
+from args.issues.transport import IssuesUnavailable
 from issues_fixture import argv, fake_gh, fixture_update, issue, settings
 
 DONE = 100001

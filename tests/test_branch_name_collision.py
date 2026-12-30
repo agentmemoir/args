@@ -11,14 +11,14 @@ from pathlib import Path
 
 import pytest
 
-import argus.gitsync.mode_branch as mode_branch_module
-from argus import conventions
-from argus.gitsync.paths import (
+import args.gitsync.mode_branch as mode_branch_module
+from args import conventions
+from args.gitsync.paths import (
     assert_group_branch_unique,
     assert_phase_branch_unique,
     group_branch,
 )
-from argus.gitsync.selftest_fixture import _write_group_phases
+from args.gitsync.selftest_fixture import _write_group_phases
 
 
 @pytest.fixture(autouse=True)

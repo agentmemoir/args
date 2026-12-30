@@ -19,7 +19,7 @@ from pathlib import Path
 
 from driver_maintenance_support import shell
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 PHASE = 100042
 

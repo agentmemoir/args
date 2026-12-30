@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import git as gitsync_git
-from argus.issues.completed_run import checked_no_change_reason
+from args import conventions
+from args.gitsync import git as gitsync_git
+from args.issues.completed_run import checked_no_change_reason
 from test_issue_no_change_notice import (
     BRANCH,
     OLD_TEXT,

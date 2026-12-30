@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import base_sync_cli, repair_cli
-from argus.gitsync.git import ConfigError, git
-from argus.gitsync.mode_clean import mode_clean
+from args import conventions
+from args.gitsync import base_sync_cli, repair_cli
+from args.gitsync.git import ConfigError, git
+from args.gitsync.mode_clean import mode_clean
 from driver_fence_fixture import PHASE, make_repo
 
 

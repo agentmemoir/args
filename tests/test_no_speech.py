@@ -30,7 +30,7 @@ def test_no_test_replaces_the_path_that_holds_the_stub() -> None:
 def test_no_driver_shell_names_a_command_say() -> None:
     calls = [
         f"{path.name}:{number}"
-        for path in sorted((ROOT / "src/argus").rglob("*.sh"))
+        for path in sorted((ROOT / "src/args").rglob("*.sh"))
         for number, line in enumerate(path.read_text("utf-8").splitlines(), 1)
         if not line.lstrip().startswith("#") and SAY_COMMAND.search(line)
     ]

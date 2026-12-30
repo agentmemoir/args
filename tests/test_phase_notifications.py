@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from argus import conventions
-from argus.notify.notifications import (
+from args import conventions
+from args.notify.notifications import (
     default_run_json,
     display_title,
     format_duration,

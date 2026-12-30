@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking a look at argus. The contribution path is short.
+Thanks for taking a look at args. The contribution path is short.
 
 ## Toolchain
 
@@ -33,7 +33,7 @@ make self-test     # CI only: the driver, the reservation group, and the sync se
 make guard-faults  # CI only: break every launch guard and require a named failure
 ```
 
-`make self-test` and `make guard-faults` take many minutes, so they run in CI. Outside CI (when the `CI` variable is unset) they stop at once with a one-line message. Set `ARGUS_ALLOW_LOCAL=1` to run one locally anyway. `uv run python tests/guard_faults.py --only NAME` runs a single fault and is not blocked.
+`make self-test` and `make guard-faults` take many minutes, so they run in CI. Outside CI (when the `CI` variable is unset) they stop at once with a one-line message. Set `ARGS_ALLOW_LOCAL=1` to run one locally anyway. `uv run python tests/guard_faults.py --only NAME` runs a single fault and is not blocked.
 
 `make wheel` builds the package and checks that the driver ships inside; `make install-check` installs that wheel into a clean environment and runs the installed console script. CI runs the lint, format, type, line-limit, prose, and changelog-fragment checks, `make leakscan`, `make example-check`, `make install-check`, `make self-test`, and `make guard-faults`.
 
@@ -42,7 +42,7 @@ make guard-faults  # CI only: break every launch guard and require a named failu
 - **One formatter: `ruff format`, 88 columns.** Never hand-format.
 - **Types: mypy at its default level over the package, pyright strict over the package and the suite.** `make typecheck` and `make typecheck-strict` must pass. A shipped `py.typed` is the open step of the recorded target.
 - **No Python file may exceed 350 lines**, comments and blank lines included. `make lines` must pass. New files must fit; the files still above the limit are listed in the Makefile and shrink one per session.
-- **Argus names no project layout.** Every path and command comes from the configuration file; a missing required key stops the tick instead of a guessed default.
+- **Args names no project layout.** Every path and command comes from the configuration file; a missing required key stops the tick instead of a guessed default.
 - **Apply the rules to new and refactored code.** Do not bury a refactor in a formatter diff, and do not mass-reformat in the same change as a behaviour fix.
 
 ## Changelog

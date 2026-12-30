@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from argus.config import cli as cfgmod
+from args.config import cli as cfgmod
 from config_fixture import BASE, write
 
 
@@ -125,7 +125,7 @@ def test_overlay_source_and_settings_path_appear_in_report(tmp_path: Path) -> No
     )
     config = cfgmod.load(path)
     assert "driver.include\toverlay\toverlay-*.md" in cfgmod.report_lines(config)
-    assert "ARGUS_SOURCE_PHASE_INCLUDE='overlay'" in cfgmod.shell_lines(config)
+    assert "ARGS_SOURCE_PHASE_INCLUDE='overlay'" in cfgmod.shell_lines(config)
     assert (
         f"machine.settings-file\tfile\t{tmp_path / 'machines/worker.jsonc'}"
         in cfgmod.report_lines(config)

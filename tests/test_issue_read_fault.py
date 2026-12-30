@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import issue_read_fault, repair_cli
-from argus.issues import evidence
+from args import conventions
+from args.gitsync import issue_read_fault, repair_cli
+from args.issues import evidence
 
 WAIT = 10 * 60  # the spacing that PHILOSOPHY.md section 3 names: 10 minutes
 FAIL: tuple[None, str] = (None, "gh ran the list and failed (gh exited 1)")

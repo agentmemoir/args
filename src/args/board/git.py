@@ -1,0 +1,213 @@
+# Copyright 2026 Agent Memoir (https://agentmemoir.com/)
+# SPDX-License-Identifier: Apache-2.0
+"""The git command runner, the remote facts, and the public/private boundary."""
+
+import os
+import re
+import subprocess
+import urllib.parse
+from collections.abc import Mapping
+from pathlib import Path
+
+from args import conventions
+from args.board.core import GIT_TIMEOUT_S, CoordinationUnavailable, _safe_detail
+from args.disk_read import has_no_git_entry
+
+
+def git_binary() -> str:
+    """The git command named in the loaded config."""
+    binary: str = conventions.setting("commands.git")
+    return binary
+
+
+def isolate_self_test_git() -> None:
+    """Run git with one fixed configuration for the rest of this self-test run.
+
+    A self-test builds scratch repositories and runs hundreds of git commands in
+    them. Without this, each of those commands also reads this machine's global
+    and system config, so a machine-wide ``core.hooksPath`` starts its hooks
+    inside every fixture: a host whose hooks run a script pays a process per hook
+    per git call, which made the readiness report several times slower, and a
+    hook that fails makes both self-tests fail for a reason that is not in Args.
+    ``GIT_CONFIG_GLOBAL`` at ``os.devnull`` and ``GIT_CONFIG_NOSYSTEM`` leave only
+    the repository's own config, which is where every fixture's identity already
+    lives; the installed-package exercise sets the same two variables.
+
+    Repository-local config outranks both, so the repository-local
+    ``core.hooksPath`` the rejected-push check installs keeps working, and the
+    empty repository-local identity the failed-commit check sets is still the
+    last word.
+
+    Self-tests and the test suite only. A real run's git calls keep the machine's
+    configuration.
+    """
+    os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
+    os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
+
+
+def _git(
+    repo: str | Path, *args: str, timeout: int = GIT_TIMEOUT_S
+) -> tuple[int, str, str]:
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        result = subprocess.run(
+            [git_binary(), "-C", str(repo), *args],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=env,
+        )
+    except FileNotFoundError as exc:
+        raise CoordinationUnavailable("git is not on PATH") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise CoordinationUnavailable(
+            f"git {' '.join(args)} timed out after {timeout}s"
+        ) from exc
+    return result.returncode, result.stdout.strip(), result.stderr.strip()
+
+
+def _is_git_repo(path: str | Path) -> bool:
+    rc, out, _ = _git(path, "rev-parse", "--is-inside-work-tree")
+    return rc == 0 and out == "true"
+
+
+# What follows the remote name in one line of ``git remote -v``. A partial clone's
+# filter follows "(fetch)", and a remote with no URL has nothing there.
+_REMOTE_ENTRY = re.compile(r"(?P<url>.*) \((?P<use>fetch|push)\)(?: \[.*\])?")
+
+
+def listed_remote_urls(listing: str, *, push: bool) -> list[tuple[str, str]]:
+    """The (remote, URL) pairs for fetch, or push, in ``git remote -v`` output.
+
+    That one command answers for every remote ``git remote`` lists, wherever its
+    URL is configured, with ``pushurl`` and the URL rewrites applied. ``git
+    remote get-url`` fails for a remote that only the global config defines.
+
+    Raises ValueError for a URL it cannot read whole.
+    """
+    wanted = "push" if push else "fetch"
+    pairs: list[tuple[str, str]] = []
+    for line in listing.splitlines():
+        name, _, entry = line.partition("\t")
+        if not entry:
+            continue
+        match = _REMOTE_ENTRY.fullmatch(entry)
+        if match is None:
+            raise ValueError(f"cannot read a URL of remote {name!r}")
+        if match["use"] == wanted:
+            pairs.append((name, match["url"]))
+    return pairs
+
+
+def _all_remote_urls(repo: str | Path, *, push: bool = False) -> list[str]:
+    """Every fetch (or push) URL of every remote the checkout configures.
+
+    Separation is a property of the two repositories' configured destinations,
+    not of the branch either happens to be on, so the proof reads all of them.
+    A read that fails or only warns refuses: part of the set proves nothing.
+    """
+    rc, out, err = _git(repo, "remote", "-v")
+    if rc != 0 or err:
+        raise CoordinationUnavailable(
+            f"cannot read the remote URLs of {repo}: {_safe_detail(err)}"
+        )
+    try:
+        pairs = listed_remote_urls(out, push=push)
+    except ValueError as exc:
+        raise CoordinationUnavailable(f"{exc} in {repo}") from exc
+    return [url for _, url in pairs]
+
+
+_SCP_URL = re.compile(r"^(?:[^/@]+@)?(?P<host>[^/:]+):(?P<path>.*)$")
+
+
+def canonical_remote_url(value: str | None, checkout: str | Path) -> str:
+    """One string for each Git destination, whatever notation names it.
+
+    The https, ssh and scp-style (`git@host:owner/repo`) addresses of one
+    repository give the same string, as do the forms with or without a trailing
+    `.git` or slash. The scheme, user and port are dropped and the rest is
+    lowercased. A relative local path is read from ``checkout``, as Git does. The
+    comparison errs toward equality, because equality refuses the publish and
+    inequality lets it through.
+    """
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if "://" in value:
+        parsed = urllib.parse.urlsplit(value)
+        if parsed.scheme == "file":
+            return str(Path(parsed.path).expanduser().resolve())
+        host, path = parsed.hostname or "", parsed.path
+    else:
+        match = _SCP_URL.match(value)
+        if match is None:
+            return str((Path(checkout) / Path(value).expanduser()).resolve())
+        host, path = match["host"], match["path"]
+    path = path.strip("/").lower().removesuffix(".git")
+    return f"{host.lower()}/{path}"
+
+
+def _url_sets(repo: str | Path) -> tuple[set[str], set[str]]:
+    """The canonical fetch and push destinations of every remote on ``repo``."""
+    fetch = {canonical_remote_url(url, repo) for url in _all_remote_urls(repo)}
+    pushed = _all_remote_urls(repo, push=True)
+    push = {canonical_remote_url(url, repo) for url in pushed}
+    return fetch, push
+
+
+def assert_public_separate(public: str | Path, privates: Mapping[str, Path]) -> None:
+    """Refuse when the public checkout shares a Git destination with a private one.
+
+    The public destination must differ from each private destination; the
+    private checkouts may share one among themselves, so they are never compared
+    with each other. Separation is a property of the configured destinations,
+    read from every remote, not of the branches or the layout. Every checkout
+    must carry both a fetch and a push URL, or the proof is impossible and the
+    check fails closed.
+    """
+    public_fetch, public_push = _url_sets(public)
+    if not public_fetch or not public_push:
+        raise CoordinationUnavailable(
+            "cannot prove separate Git destinations for the public repository"
+        )
+    for role, path in privates.items():
+        fetch, push = _url_sets(path)
+        if not fetch or not push:
+            raise CoordinationUnavailable(
+                f"cannot prove separate Git destinations for the {role} repository"
+            )
+        if public_push & push or public_push & fetch or public_fetch & push:
+            raise CoordinationUnavailable(
+                f"public and {role} repositories share a Git push/fetch destination"
+            )
+
+
+def _assert_private_boundary(root: str | Path, private: str | Path) -> None:
+    # Only a directory with its own `.git` entry is the public repository. A
+    # plain directory inside an enclosing repository has that repository's
+    # remotes, and the supported layout is a checkout root. The disk answers, so
+    # a checkout that git cannot read reaches the proof and is refused there.
+    #
+    # This is the board's own proof, and it names exactly the two checkouts the
+    # board reads and writes. The phases repository is not one of them: a board
+    # store must not depend on the phases configuration, so the phases checkout
+    # is proved at its own write, in the phases index.
+    if has_no_git_entry(Path(root)):
+        return
+    assert_public_separate(Path(root), {"board": Path(private)})
+
+
+def _head(repo: str | Path) -> str | None:
+    rc, out, _ = _git(repo, "rev-parse", "HEAD")
+    return out if rc == 0 and out else None
+
+
+__all__ = [
+    "_assert_private_boundary",
+    "_git",
+    "_head",
+    "_is_git_repo",
+    "assert_public_separate",
+    "isolate_self_test_git",
+]

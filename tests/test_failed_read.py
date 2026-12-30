@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync.git import (
+from args import conventions
+from args.gitsync.git import (
     ConfigError,
     ReadFailed,
     default_remote,
@@ -18,9 +18,9 @@ from argus.gitsync.git import (
     git_read,
     is_git_repo,
 )
-from argus.gitsync.merge import conflicts_left
-from argus.gitsync.runstate import commit_leftover_run_state, runstate_repo
-from argus.select.next_phase import main
+from args.gitsync.merge import conflicts_left
+from args.gitsync.runstate import commit_leftover_run_state, runstate_repo
+from args.select.next_phase import main
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -227,7 +227,7 @@ def test_a_line_ending_warning_on_a_whole_read_is_not_a_failed_read(
     repo: Path, monkeypatch: pytest.MonkeyPatch, warning: str
 ) -> None:
     """Git exits 0 with its whole answer and only reports the working copy."""
-    monkeypatch.setattr("argus.gitsync.git.git", _git_exits_zero_with(f"{warning}\n"))
+    monkeypatch.setattr("args.gitsync.git.git", _git_exits_zero_with(f"{warning}\n"))
     assert git_read(repo, "diff", "--name-only", "--diff-filter=U") == "a.txt\n"
 
 
@@ -235,6 +235,6 @@ def test_another_warning_beside_a_line_ending_warning_is_still_a_failed_read(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     stderr = f"{LINE_ENDING_WARNINGS[0]}\nwarning: injected\n"
-    monkeypatch.setattr("argus.gitsync.git.git", _git_exits_zero_with(stderr))
+    monkeypatch.setattr("args.gitsync.git.git", _git_exits_zero_with(stderr))
     with pytest.raises(ConfigError, match="injected"):
         git_read(repo, "diff", "--name-only", "--diff-filter=U")

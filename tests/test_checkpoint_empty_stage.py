@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from argus import conventions
-from argus.gitsync import mode_clean
-from argus.gitsync.branch import ensure_phase_branch
-from argus.gitsync.mode_clean import mode_checkpoint
-from argus.gitsync.selftest_fixture import BOARD_REL, _configure_self_test, _init_remote
+from args import conventions
+from args.gitsync import mode_clean
+from args.gitsync.branch import ensure_phase_branch
+from args.gitsync.mode_clean import mode_checkpoint
+from args.gitsync.selftest_fixture import BOARD_REL, _configure_self_test, _init_remote
 
 BRANCH = "feature/group-cache-warm"
 # What the pre-commit hooks printed on the failed attempts in the incident.

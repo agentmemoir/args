@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from argus.gitsync import pr_head
+from args.gitsync import pr_head
 
 SHA = "c" * 40
 

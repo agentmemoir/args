@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 TIME_LIMIT_S = 10
 
 PRELUDE = r"""
@@ -85,11 +85,11 @@ def test_checkout_take_and_refusal_name_a_non_regular_lock(
     repo = tmp_path / "repo"
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    _entry(repo / ".git" / "argus-driver-checkout.lock", kind)
+    _entry(repo / ".git" / "args-driver-checkout.lock", kind)
     run = _run(
         "driver_checkout_take || driver_checkout_refusal\n", tmp_path / "state", repo
     )
     assert run.stdout.splitlines()[-1] == (
-        f"argus: lock file argus-driver-checkout.lock in the git directory {NOT_REGULAR}"
+        f"args: lock file args-driver-checkout.lock in the git directory {NOT_REGULAR}"
     ), run.stderr
     assert run.stderr == ""

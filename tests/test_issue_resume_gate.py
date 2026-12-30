@@ -1,9 +1,9 @@
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""A halted issue run is never resumed while an Argus pull request owns the issue.
+"""A halted issue run is never resumed while an Args pull request owns the issue.
 
 The resume path asks the selection gate before it launches: an open (draft or
-ready) or merged Argus pull request means no resume, and a check that cannot
+ready) or merged Args pull request means no resume, and a check that cannot
 answer means no resume either.
 """
 
@@ -14,13 +14,13 @@ from pathlib import Path
 
 import pytest
 
-DRIVER = Path(__file__).resolve().parents[1] / "src/argus/driver"
+DRIVER = Path(__file__).resolve().parents[1] / "src/args/driver"
 
 SCRIPT = """
 for name in lib-driver-log lib-driver-run lib-driver-halt-record lib-driver-resume; do
   . "$TEST_DRIVER/$name.sh"
 done
-PYTHON="$TEST_PYTHON"; ARGUS="$TEST_ROOT"; REPO="$TEST_ROOT"; ARGUS_CONFIG_ARGS=()
+PYTHON="$TEST_PYTHON"; ARGS="$TEST_ROOT"; REPO="$TEST_ROOT"; ARGS_CONFIG_ARGS=()
 RUN_DIR="$TEST_ROOT/run"; mkdir -p "$RUN_DIR"; LOG="$RUN_DIR/log"
 HALT="$RUN_DIR/halted"; HALT_RECORD="$RUN_DIR/halted.json"; : >"$HALT_RECORD"
 work_kind=issue; PHASE_FILE_INPUT=issue_file
@@ -67,7 +67,7 @@ def resume(tmp_path: Path, owns: str, from_tick: str) -> str:
 def test_a_halted_issue_owned_by_a_pull_request_is_not_resumed(
     tmp_path: Path, owns: str, from_tick: str, record: str
 ) -> None:
-    # Given a halted issue run whose issue has an open or merged Argus pull request,
+    # Given a halted issue run whose issue has an open or merged Args pull request,
     # or whose check cannot answer, when the resume runs, then nothing launches.
     # From the tick, an owned issue's halt record is consumed, so the line goes on.
     out = resume(tmp_path, owns, from_tick)

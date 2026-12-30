@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from argus.config import cli as cfgmod
+from args.config import cli as cfgmod
 from config_fixture import BASE, write
 from config_issue_fixture import issue_document
 
@@ -275,7 +275,7 @@ def test_issue_shell_and_report_render_structured_values(tmp_path: Path) -> None
     assert "ISSUES_REPO=example/project" in lines
     assert "ISSUES_PREFERENCE=newest" in lines
     assert "ISSUES_TIMEOUT=30" in lines
-    assert "ARGUS_SOURCE_ISSUES_TIMEOUT='default'" in lines
+    assert "ARGS_SOURCE_ISSUES_TIMEOUT='default'" in lines
     groups = [
         line
         for line in cfgmod.report_lines(config)

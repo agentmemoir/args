@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # Copyright 2026 Agent Memoir (https://agentmemoir.com/)
 # SPDX-License-Identifier: Apache-2.0
-"""Tests for explicit Argus settings and paths."""
+"""Tests for explicit Args settings and paths."""
 
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from argus import conventions
-from argus.board import reservations as board
-from argus.notify import notifications as notify
-from argus.phases import source as phases_source
-from argus.select import policy, work_source
+from args import conventions
+from args.board import reservations as board
+from args.notify import notifications as notify
+from args.phases import source as phases_source
+from args.select import policy, work_source
 
 
 class ConventionTests(unittest.TestCase):
