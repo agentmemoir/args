@@ -143,5 +143,10 @@ job_completed_issue src/args/driver/lib-driver-run-session.sh
 repair_round src/args/driver/lib-selftest-repair.sh
 repair_round src/args/driver/lib-driver-repair.sh
 repair_round src/args/driver/lib-driver-repair-keep.sh
+repair_round src/args/driver/lib-driver-repair-reads.sh
+repair_round src/args/driver/lib-driver-repair-worktree.sh
+repair_round src/args/driver/lib-driver-repair-launch.sh
+repair_round src/args/driver/lib-driver-repair-tick.sh
+repair_round src/args/driver/lib-driver-repair-session.sh
 repair_round src/args/driver/lib-driver-worktree.sh
 repair_round src/args/gitsync/repair_cli.py

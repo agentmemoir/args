@@ -40,7 +40,7 @@ SHELL_ALLOWED = {
     'lib-driver-legacy.sh|{ exec 7<>"$1"; } 2>/dev/null && driver_fd_is_regular 7 || exit 4',
     # The worktree's own link to its run-folder top: it is made only in a worktree
     # just added, and the round refuses when Git does not ignore the link.
-    'lib-driver-repair.sh|ln -s "$REPO/$top" "$wt/$top"',
+    'lib-driver-repair-worktree.sh|ln -s "$REPO/$top" "$wt/$top"',
     # The shared helper.
     'lib-driver-run-file.sh|"${@:2}" >"$1"',
     'lib-driver-run-file.sh|"${@:2}" 2>"$1"',
