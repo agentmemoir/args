@@ -4,26 +4,41 @@
 
 Args is an unattended phase driver for developers who run coding-agent pipelines without a person at the keyboard. A tick selects one work item, reserves it on the shared Git board, launches the pipeline in tmux, watches the run, and publishes the result.
 
-<p><img src="docs/assets/demo.gif" alt="Terminal: make example-check prints the Args readiness report; the next_phase and coordination self-tests pass." width="816"></p>
-
-A blocked or failed run writes a halt marker, and a later tick checks published work before it starts more. When a phase's remedy loop runs out of rounds with findings still open, that run ends `remedy_escalated`, records the open findings for a person, and releases its claim, so the line continues to the next phase.
-
 ## Install
 
-Args needs Bash 4.4 or newer, Git, tmux, and Python 3.11 or newer with PyYAML. macOS ships bash 3.2 as `/bin/bash`, so install a newer one (for example `brew install bash`) and put it first on PATH. The publisher uses the `gh` you configure; notifications are optional.
+With [uv](https://docs.astral.sh/uv/):
 
 ```sh
-make install                     # link this working tree onto PATH
+uv tool install git+https://github.com/agentmemoir/args@v0.2.0
+```
+
+With pip, inside a virtual environment:
+
+```sh
+pip install git+https://github.com/agentmemoir/args@v0.2.0
+```
+
+Releases are published on [GitHub](https://github.com/agentmemoir/args/releases).
+
+Args needs Bash 4.4 or newer, Git, tmux, and Python 3.11 or newer. macOS ships Bash 3.2 as `/bin/bash`, so install a newer one (for example `brew install bash`) and put it first on PATH. The publisher uses the `gh` you configure; notifications are optional.
+
+Then check your configuration:
+
+```sh
 args --config ~/etc/project-args.jsonc --check
 ```
 
-`make install` links the source command into `~/.local/bin`; add that folder to `PATH`. Use `BINDIR` to choose another folder. Edits in the tree are live. `pip install .` and `uv tool install .` install Args as a package with a console script instead, and `make wheel` builds that package.
+<p><img src="docs/assets/demo.gif" alt="Terminal: make example-check prints the Args readiness report; the next_phase and coordination self-tests pass." width="816"></p>
+
+A blocked or failed run writes a halt marker, and a later tick checks published work before it starts more. When a phase's remedy loop runs out of rounds with findings still open, that run ends `remedy_escalated`, records the open findings for a person, and releases its claim, so the line continues to the next phase.
 
 ## Quickstart
 
 The repository ships a worked example, so you can read a real readiness report before you write a configuration of your own:
 
 ```sh
+git clone https://github.com/agentmemoir/args.git
+cd args
 make example-check
 # → prints the readiness report for examples/args-config.jsonc
 ```
