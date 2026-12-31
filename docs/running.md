@@ -8,6 +8,26 @@ Each driver needs its own checkout. Give every driver config its own `repo-root`
 
 ## Install
 
+### From a release
+
+With [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv tool install git+https://github.com/agentmemoir/args@v0.2.0
+```
+
+With pip, inside a virtual environment:
+
+```sh
+pip install git+https://github.com/agentmemoir/args@v0.2.0
+```
+
+Releases are published on [GitHub](https://github.com/agentmemoir/args/releases).
+
+### From a checkout
+
+For work on Args, install from a checkout:
+
 ```sh
 make install                     # link this working tree onto PATH
 args --config ~/etc/project-args.jsonc --check
