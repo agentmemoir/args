@@ -166,7 +166,9 @@ for helper in \
   lib-driver-config.sh lib-driver-legacy.sh lib-driver-run-file.sh lib-driver-log.sh lib-driver-notify.sh \
   lib-driver-run.sh lib-driver-run-session.sh lib-driver-job.sh lib-driver-select.sh lib-driver-check.sh \
   lib-driver-drive.sh lib-driver-control.sh lib-driver-dryrun.sh lib-driver-select-flow.sh \
-  lib-driver-select-stub.sh lib-driver-select-real.sh lib-driver-maintenance.sh lib-driver-repair.sh lib-driver-repair-keep.sh lib-driver-launch.sh \
+  lib-driver-select-stub.sh lib-driver-select-real.sh lib-driver-maintenance.sh lib-driver-repair.sh lib-driver-repair-keep.sh \
+  lib-driver-repair-reads.sh lib-driver-repair-worktree.sh lib-driver-repair-launch.sh \
+  lib-driver-repair-tick.sh lib-driver-repair-session.sh lib-driver-launch.sh \
   lib-driver-halt-record.sh lib-driver-fence.sh lib-driver-worktree.sh \
   lib-driver-resume.sh lib-driver-abandon.sh lib-driver-estimate.sh \
   lib-selftest-timing.sh lib-selftest.sh lib-selftest-launch.sh lib-selftest-flow.sh \
